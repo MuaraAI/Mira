@@ -56,3 +56,23 @@ async def test_cache_graceful_on_redis_error():
         await cache.set("any_key", {"foo": "bar"})
 
 
+@pytest.mark.asyncio
+async def test_cache_corrupt_json_is_cache_miss_not_500():
+    """Entri korup harus jadi cache miss, bukan error yang merambat ke endpoint."""
+    mock_redis = AsyncMock()
+    mock_redis.get.return_value = "{not valid json"
+    with patch("redis.asyncio.from_url", return_value=mock_redis):
+        cache = CacheManager("redis://127.0.0.1:6379/2")
+        assert await cache.get_fresh("any_key") is None
+        assert await cache.get_lgg("any_key") is None
+
+
+@pytest.mark.asyncio
+async def test_cache_set_non_serializable_does_not_raise():
+    mock_redis = AsyncMock()
+    with patch("redis.asyncio.from_url", return_value=mock_redis):
+        cache = CacheManager("redis://127.0.0.1:6379/2")
+        await cache.set("any_key", {"bad": object()})
+    assert mock_redis.set.call_count == 0
+
+

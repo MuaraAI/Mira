@@ -280,7 +280,10 @@ async def _send_absen_reminders(
     for course in live:
         key = f"ubsi:notify:absen:{nim}:{date_key}:{course.get('kode')}:{course.get('jam')}"
         raw = await redis.get(key)
-        state = json.loads(raw) if raw else {}
+        try:
+            state = json.loads(raw) if raw else {}
+        except (TypeError, ValueError):
+            state = {}  # state korup jangan menghentikan seluruh siklus realtime
         if state.get("done") or float(state.get("next", 0)) > now_ts:
             continue
         pending.append((course, key, state))
@@ -295,13 +298,21 @@ async def _send_absen_reminders(
     sent = 0
     for course, key, state in pending:
         # Klaim atomik per kelas: cegah dua worker mengirim pengingat absen dobel
-        # saat siklus overlap atau trigger manual berjalan bersamaan.
-        if not await _claim(f"{key}:claim", 300):
+        # saat siklus overlap atau trigger manual berjalan bersamaan. TTL klaim
+        # disamakan dengan jeda recheck; kalau lebih panjang (300s), recheck 180s
+        # selalu tertahan dan pengingat berikutnya baru jalan di menit ke-5.
+        if not await _claim(f"{key}:claim", ABSEN_RECHECK_SECONDS):
             continue
         try:
-            sent += await _absen_process_course(
+            sent_flag = await _absen_process_course(
                 nim, course, key, state, elearning_password, now_ts, by_kode, by_name
             )
+            sent += sent_flag
+            if sent_flag == 0:
+                # Tidak ada yang terkirim (mis. semua tujuan gagal): lepas klaim
+                # agar percobaan berikutnya mengikuti ABSEN_RECHECK_SECONDS,
+                # bukan tertahan sampai TTL klaim habis.
+                await _release(f"{key}:claim")
         except Exception:
             await _release(f"{key}:claim")  # jangan biarkan kelas ini terkunci karena error
             raise
@@ -317,7 +328,6 @@ async def _absen_process_course(
         _record_date,
         extract_clean_token,
         inspect_session_status,
-        parse_courses,
         parse_presence_rekap,
         pooled_elearning_client,
     )
@@ -360,9 +370,9 @@ async def _absen_process_course(
 
         except Exception:
             logger.debug("Gagal fetch rekap presensi untuk verifikasi NIM %s", nim)
-    else:
-        # Tanpa link rekap kita tidak bisa membuktikan mahasiswa belum absen.
-        attendance_verified = True
+
+    # Tanpa link rekap / fetch gagal: attendance_verified tetap False. Jangan
+    # pernah men-set True di sini; guard di bawah yang memutuskan berhenti.
 
     # Rekap tidak terbaca = tidak ada bukti mahasiswa belum absen. Jangan kirim
     # tuduhan "kamu belum presensi"; cek ulang nanti. Ini yang dulu membuat
@@ -381,8 +391,10 @@ async def _absen_process_course(
         link = f"{settings.WEB_BASE_URL}/dashboard/presensi?" + _query({"kode": course.get("kode", ""), "mk": nama})
         delivered = await deliver(nim, CATEGORY_ABSEN, title, body, link, tag=f"absen-{course.get('kode')}", ttl=900)
         if not delivered:
-            # Tak ada tujuan yang menerima: jangan hitung sebagai pengingat terkirim.
+            # Tak ada tujuan yang menerima: jangan hitung sebagai pengingat terkirim,
+            # dan jangan majukan jadwal 10 menit. Coba lagi secepat recheck biasa.
             new_state["sent"] = int(state.get("sent", 0))
+            new_state["next"] = now_ts + ABSEN_RECHECK_SECONDS
         else:
             sent_flag = 1
     await redis.set(key, json.dumps(new_state), ex=86400)
@@ -398,7 +410,6 @@ def _query(params: dict[str, Any]) -> str:
 async def _alert_admin_once(reason: str) -> None:
     """Alarm parser pecah: maksimal 1x per hari ke Discord/Telegram pemilik.
     Dedupe pakai _claim (SET NX) supaya 15 NIM gagal serentak tidak spam."""
-    redis = await _redis()
     key = f"ubsi:notify:admin:parsealert:{_now_wib().date().isoformat()}:{reason[:40]}"
     if not await _claim(key, 86400):
         return

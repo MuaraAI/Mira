@@ -426,7 +426,7 @@ export default function NotifikasiPage() {
               <p className="mt-0.5 text-xs leading-relaxed text-secondary">Lihat tampilan tiap jenis pengingat di channel kamu.</p>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-              {SIMULATIONS.map(({ id, label, icon: Icon }) => (
+              {simulations.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   type="button"

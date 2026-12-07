@@ -2945,19 +2945,25 @@ async def invalidate_elearning_user_cache(nim: str, token: Optional[str] = None,
     from app.cache import cache
     try:
         keys_to_del = [
-            f"{cache.make_key('elearning', 'presence', nim=nim)}:fresh",
-            f"{cache.make_key('elearning', 'presence', nim=nim)}:lgg",
-            f"{cache.make_key('elearning', 'courses', nim=nim)}:fresh",
-            f"{cache.make_key('elearning', 'courses', nim=nim)}:lgg",
             f"{cache.make_key('elearning', 'courses-v3', nim=nim)}:fresh",
             f"{cache.make_key('elearning', 'courses-v3', nim=nim)}:lgg",
             f"{cache.make_key('elearning', 'assignments', nim=nim, token='all')}:fresh",
             f"{cache.make_key('elearning', 'assignments', nim=nim, token='all')}:lgg",
             f"{cache.make_key('elearning', 'grades', nim=nim, token='all')}:fresh",
             f"{cache.make_key('elearning', 'grades', nim=nim, token='all')}:lgg",
+            # Key dashboard memakai nim saja (tanpa token), beda dari endpoint GET.
+            # Tanpa entri ini dashboard tetap basi sampai TTL 600 detik setelah submit.
+            f"{cache.make_key('elearning', 'assignments', nim=nim)}:fresh",
+            f"{cache.make_key('elearning', 'assignments', nim=nim)}:lgg",
+            f"{cache.make_key('elearning', 'quiz', nim=nim)}:fresh",
+            f"{cache.make_key('elearning', 'quiz', nim=nim)}:lgg",
+            f"{cache.make_key('elearning', 'makeups', nim=nim)}:fresh",
+            f"{cache.make_key('elearning', 'makeups', nim=nim)}:lgg",
+            f"{cache.make_key('elearning', 'profile', nim=nim)}:fresh",
+            f"{cache.make_key('elearning', 'profile', nim=nim)}:lgg",
         ]
         if token:
-            for endpoint in ("presence", "presence_rekap", "assignments", "materials", "discussions", "grades"):
+            for endpoint in ("presence", "presence_rekap", "assignments", "materials", "discussions", "discussion_comments", "grades"):
                 keys_to_del.extend([
                     f"{cache.make_key('elearning', endpoint, nim=nim, token=token)}:fresh",
                     f"{cache.make_key('elearning', endpoint, nim=nim, token=token)}:lgg",

@@ -3,6 +3,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
+import asyncio
+
 import pytest
 
 from app.modules.news import _h1_slot as REAL_H1_SLOT  # sebelum di-patch fixture
@@ -120,7 +122,7 @@ async def test_user_notification_falls_back_to_personal_api_key_credentials():
         patch("app.api_keys_db.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "student-pass", "elearning-pass"))),
         patch("app.modules.news.studentv2_client.fetch_page", new=AsyncMock(return_value="<html>schedule</html>")),
         patch("app.modules.news.parse_schedule", return_value=[{"nama": "Dasar Pemrograman", "hari": _tomorrow_name(), "jam": "08:00", "ruang": "A1"}]),
-        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)),
         patch("app.modules.news.cache.get_client") as get_client,
     ):
         redis = AsyncMock()
@@ -424,6 +426,57 @@ async def test_known_quiz_is_not_renotified(monkeypatch):
     assert dispatch.await_count == 1
 
 
+def _assert_no_pending_claims(redis):
+    leftover = [k for k in redis.kv if "quizseen" in k or "taskseen" in k or "notify:content:" in k or ":sent:" in k]
+    assert leftover == [], f"klaim harus dilepas saat pengiriman gagal: {leftover}"
+
+
+@pytest.mark.asyncio
+async def test_quiz_claims_released_when_delivery_raises():
+    """Kirim gagal exception tidak boleh menahan kuis/tugas 7-14 hari."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("discord down")
+
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[QUIZ_CATEGORY])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+        patch("app.notifier.deliver", new=boom),
+        patch("app.modules.news.cache.get_client", return_value=redis),
+    ):
+        assert await _produce_user_category("quiz-tugas") == 0
+
+    _assert_no_pending_claims(redis)
+
+
+@pytest.mark.asyncio
+async def test_quiz_claims_released_when_producer_times_out():
+    """Timeout kategori (wait_for) membatalkan produksi, bukan mengunci klaim selamanya."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    async def slow_deliver(*args, **kwargs):
+        await asyncio.sleep(30)
+        return 1
+
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[QUIZ_CATEGORY])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+        patch("app.notifier.deliver", new=slow_deliver),
+        patch("app.modules.news.cache.get_client", return_value=redis),
+    ):
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(_produce_user_category("quiz-tugas"), timeout=1.0)
+
+    _assert_no_pending_claims(redis)
+
+
 @pytest.mark.asyncio
 async def test_jadwal_ujian_gate_suppresses_fake_notification():
     """Jika halaman jadwal UTS memuat gate 'belum dapat dilihat', jangan kirim notif."""
@@ -584,4 +637,102 @@ async def test_produce_user_category_dispatches_ujiankampusa_release():
         assert call_args[1] == "jadwal-ujian"
         assert "UTS" in call_args[2]  # title memuat UTS
         assert "ujiankampusa" in call_args[3]  # description
+
+
+TASK_CATEGORY = {
+    "id": 22,
+    "nim": "12345678",
+    "type": "custom",
+    "categories": ["tugas-baru"],
+    "config": {"url": "https://example.com/webhook"},
+}
+
+
+def _quiz_and_task_fetch_factory():
+    exercise = (Path(__file__).parent / "fixtures" / "el_exercise.html").read_text()
+    assignment = (Path(__file__).parent / "fixtures" / "el_assignment_active.html").read_text()
+
+    async def fake_fetch(path, nim, password):
+        if path == "/exercise":
+            return exercise
+        if path == "/sch":
+            return (Path(__file__).parent / "fixtures" / "el_sch.html").read_text()
+        if path.startswith("/assignment/"):
+            return assignment
+        return "<html></html>"
+
+    return fake_fetch
+
+
+@pytest.mark.asyncio
+async def test_new_task_is_sent_when_new_quiz_exists_too():
+    """Regresi P0: kuis baru tidak boleh menelan klaim tugas baru."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[TASK_CATEGORY])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.cache.get_client", return_value=redis),
+    ):
+        sent = await _produce_user_category("tugas-baru")
+
+    assert sent == 1
+    payload = dispatch.call_args[0][0]
+    assert payload["category"] == "tugas-baru"
+    assert payload["title"].startswith("Tugas Baru")
+    assert payload["link"].endswith("/dashboard/tugas")
+    assert any("taskseen" in key for key in redis.kv), "tugas baru harus diklaim"
+    assert not any("quizseen" in key for key in redis.kv), "kategori tugas tidak boleh mengklaim kuis"
+
+
+@pytest.mark.asyncio
+async def test_quiz_category_sends_and_claims_tasks_too():
+    """Kategori "Tugas dan Kuis" harus mengabari tugas juga, tanpa menelan klaim."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[QUIZ_CATEGORY])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.cache.get_client", return_value=redis),
+    ):
+        assert await _produce_user_category("quiz-tugas") == 1
+        # Kategori tugas setelahnya tidak boleh mengirim ulang item yang sama.
+        assert await _produce_user_category("tugas-baru") == 0
+
+    payload = dispatch.call_args[0][0]
+    assert "Kuis Baru" in payload["title"]
+    assert "Tugas Baru" in payload["title"]
+    assert any("quizseen" in key for key in redis.kv)
+    assert any("taskseen" in key for key in redis.kv), "kategori tugas dan kuis harus mengklaim tugas"
+
+
+@pytest.mark.asyncio
+async def test_task_category_first_does_not_lose_new_quiz():
+    """Urutan terbalik: tugas dikirim dulu, kuis baru tetap harus terkirim."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[TASK_CATEGORY])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.cache.get_client", return_value=redis),
+    ):
+        assert await _produce_user_category("tugas-baru") == 1
+        with patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[QUIZ_CATEGORY])):
+            assert await _produce_user_category("quiz-tugas") == 1
+
+    payload = dispatch.call_args[0][0]
+    assert payload["category"] == "quiz-tugas"
+    assert "Kuis Baru" in payload["title"], "kuis baru tidak boleh hilang karena tugas sudah diklaim"
 

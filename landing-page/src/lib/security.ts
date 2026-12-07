@@ -45,7 +45,8 @@ export function passwordChecks(nim: string, current: string, next: string) {
   return [
     { ok: next.length >= 8 && next.length <= 64, label: "8 sampai 64 karakter" },
     { ok: /[A-Za-z]/.test(next) && /\d/.test(next), label: "Ada huruf dan angka" },
-    { ok: next.length > 0 && next !== current, label: "Bukan password default kampus" },
+    // Password default kampus hanya diketahui server (CAMPUS_DEFAULT_PASSWORDS),
+    // jadi tidak bisa dicek di klien; server menolaknya dengan pesan yang jelas.
     { ok: next.length > 0 && next !== current, label: "Beda dari password lama" },
     { ok: next.length > 0 && (!nim || !next.includes(nim)) && next === next.trim(), label: "Tanpa NIM dan spasi di ujung" },
   ];

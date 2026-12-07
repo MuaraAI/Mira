@@ -51,7 +51,8 @@ async def cached_endpoint(
     - kosong semuanya -> fetch upstream di bawah single-flight lock,
       hasil diparse lalu disimpan dengan TTL
     - allow_stale False -> data yang sudah lewat TTL tidak dikirim; selalu fetch ulang (data
-      real-time seperti status presensi), LGG hanya dipakai bila upstream gagal
+      real-time seperti status presensi). LGG basi juga tidak dipakai: bila upstream gagal,
+      pemanggil menerima error, bukan status lama yang bisa menyesatkan.
     - should_cache(data) False -> hasil dikirim tapi tidak disimpan (mis. hasil parsial
       karena sebagian sumber gagal), supaya request berikutnya mencoba lagi
     - ttl_for(data) -> TTL per hasil (mis. hasil parsial disimpan singkat, bukan dibuang)
@@ -86,7 +87,8 @@ async def cached_endpoint(
             if should_cache is None or should_cache(data):
                 await cache.set(cache_key, data, ttl=ttl_for(data) if ttl_for else ttl)
             return success_response(data=data, cached=False)
-        except Exception as e:
+        except Exception as primary_err:
+            err: Exception = primary_err
             # Alias dulu (data segar dari sumber kedua), baru LGG (data basi), baru gagal.
             if fallback is not None:
                 try:
@@ -108,18 +110,21 @@ async def cached_endpoint(
                         type(fb_err).__name__,
                         fb_err,
                     )
-                    e = fb_err  # laporkan penyebab terakhir ke pemanggil
-            lgg_result = await cache.get_lgg(cache_key)
-            if lgg_result:
-                lgg_data, _ = lgg_result
-                return success_response(data=lgg_data, cached=True, stale=True)
-            if isinstance(e, HTTPException):
-                raise e
+                    err = fb_err  # laporkan penyebab terakhir ke pemanggil
+            # allow_stale=False berarti pemanggil tidak mau data basi (mis. status
+            # presensi real-time). Jangan diam-diam menyajikan LGG saat upstream gagal.
+            if allow_stale:
+                lgg_result = await cache.get_lgg(cache_key)
+                if lgg_result:
+                    lgg_data, _ = lgg_result
+                    return success_response(data=lgg_data, cached=True, stale=True)
+            if isinstance(err, HTTPException):
+                raise err
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 # Pesan teknis (sering berbahasa Inggris, mis. "ReadTimeout") hanya untuk log;
                 # pengguna melihat kalimat yang jelas.
-                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message(module, e), module=module)
+                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message(module, err), module=module)
             )
 
 
