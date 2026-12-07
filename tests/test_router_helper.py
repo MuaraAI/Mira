@@ -121,6 +121,37 @@ async def test_allow_stale_false_refetches_instead_of_serving_expired_data(monke
 
 
 @pytest.mark.asyncio
+async def test_allow_stale_false_tidak_mengirim_lgg_saat_upstream_gagal(monkeypatch):
+    """Status presensi tidak boleh dijawab dari LGG basi ketika MyBest mati."""
+    from fastapi import HTTPException
+
+    async def miss(key):
+        return None
+
+    async def lgg_hit(key):
+        raise AssertionError("LGG basi tidak boleh dipakai saat allow_stale=False")
+
+    async def fake_set(key, payload, ttl=None):
+        pass
+
+    monkeypatch.setattr(cache, "get_fresh", miss)
+    monkeypatch.setattr(cache, "fresh_or_stale", miss)
+    monkeypatch.setattr(cache, "get_lgg", lgg_hit)
+    monkeypatch.setattr(cache, "set", fake_set)
+
+    def fetch():
+        raise RuntimeError("upstream down")
+
+    with patch("redis.asyncio.from_url", return_value=_mock_redis()):
+        with pytest.raises(HTTPException) as info:
+            await cached_endpoint(
+                module="elearning", name="presensi-live", fetch=fetch,
+                parse=lambda h: h, ttl=3, allow_stale=False,
+            )
+    assert info.value.status_code == 502
+
+
+@pytest.mark.asyncio
 async def test_ttl_for_menentukan_ttl_per_hasil(monkeypatch):
     """Hasil parsial tetap disimpan, tapi dengan TTL pendek (bukan dibuang)."""
     saved = {}
