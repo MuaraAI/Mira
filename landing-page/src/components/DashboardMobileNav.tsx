@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -11,6 +11,7 @@ import {
   Ellipsis,
   BellRing,
   X,
+  Loader2,
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Monogram } from "@/components/Monogram";
@@ -18,6 +19,41 @@ import { FocusDialog } from "@/components/FocusDialog";
 import { lockScroll } from "@/lib/scroll-lock";
 import { DashboardHeaderActions } from "@/components/DashboardHeaderActions";
 import type { SocialProfile } from "@/lib/social";
+
+/** Item navbar bawah dengan spinner saat route tujuan masih dimuat. */
+function BottomNavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  active: boolean;
+}) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      aria-busy={pending || undefined}
+      className={`bottom-nav-item transition-opacity ${pending ? "opacity-70" : ""}`}
+      data-active={active}
+      data-pending={pending ? "" : undefined}
+    >
+      <span className="bottom-nav-icon" aria-hidden="true">
+        {pending ? (
+          <Loader2 className="h-[18px] w-[18px] animate-spin" />
+        ) : (
+          <Icon className="h-[18px] w-[18px]" />
+        )}
+      </span>
+      <span className="bottom-nav-label">{label}</span>
+    </Link>
+  );
+}
 
 export function DashboardMobileNav({
   nim,
@@ -135,23 +171,15 @@ export function DashboardMobileNav({
         className="dashboard-bottom-nav fixed inset-x-0 bottom-0 z-40 lg:hidden"
       >
         <div className="grid grid-cols-5">
-          {quickNav.map(({ href, label, icon: Icon, exact }) => {
-            const active = isActive(href, exact);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className="bottom-nav-item"
-                data-active={active}
-              >
-                <span className="bottom-nav-icon" aria-hidden="true">
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="bottom-nav-label">{label}</span>
-              </Link>
-            );
-          })}
+          {quickNav.map(({ href, label, icon: Icon, exact }) => (
+            <BottomNavLink
+              key={href}
+              href={href}
+              label={label}
+              icon={Icon}
+              active={isActive(href, exact)}
+            />
+          ))}
 
           <button
             type="button"

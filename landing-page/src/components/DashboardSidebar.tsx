@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -24,6 +24,7 @@ import {
   LogOut,
   ArrowLeft,
   PanelLeftOpen,
+  Loader2,
 } from "lucide-react";
 import { Monogram } from "@/components/Monogram";
 import { Avatar } from "@/components/social/Avatar";
@@ -91,6 +92,70 @@ export const SIAKAD_REQUIRED_PATHS = new Set([
   "/dashboard/nilai",
   "/dashboard/krs",
 ]);
+
+/**
+ * Item navigasi dengan status pending dari Next.js: begitu diklik, ikon berubah
+ * jadi spinner sampai route tujuan selesai dimuat, jadi tidak ada klik yang
+ * terasa "tidak bereaksi".
+ */
+function SidebarNavItem({
+  href,
+  label,
+  icon: Icon,
+  active,
+  isLocked,
+  compact,
+  onItemClick,
+}: {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+  active: boolean;
+  isLocked: boolean;
+  compact: boolean;
+  onItemClick?: () => void;
+}) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <Link
+      href={href}
+      onClick={onItemClick}
+      aria-current={active ? "page" : undefined}
+      aria-busy={pending || undefined}
+      data-pending={pending ? "" : undefined}
+      title={compact ? (isLocked ? `${label} (butuh SIAKAD)` : label) : undefined}
+      className={`flex min-h-[42px] items-center gap-2.5 text-[13px] transition-colors lg:min-h-[36px] ${
+        compact ? "justify-center rounded-[6px] px-0" : "px-2.5"
+      } ${
+        active
+          ? "rounded-r-[6px] rounded-l-none border-l-[2px] border-[#0369A1] bg-[#F0F7FB]/80 text-foreground"
+          : "rounded-[6px] text-secondary hover:bg-[#F0F7FB] hover:text-foreground"
+      } ${pending ? "bg-[#F0F7FB] text-foreground" : ""}`}
+    >
+      {pending ? (
+        <Loader2
+          className="h-4 w-4 shrink-0 animate-spin text-[#0369A1]"
+          aria-hidden="true"
+        />
+      ) : (
+        <Icon
+          className={`h-4 w-4 shrink-0 ${
+            active ? "text-[#0369A1]" : isLocked ? "text-amber-600" : "text-secondary"
+          }`}
+          aria-hidden="true"
+        />
+      )}
+      <span className={compact ? "sr-only" : "truncate"}>{label}</span>
+      {pending && !compact && (
+        <span className="ml-auto font-mono text-[10px] text-[#0369A1]">Memuat</span>
+      )}
+      {isLocked && !pending && !compact && (
+        <span className="ml-auto font-mono text-[10px] text-amber-700">Kunci</span>
+      )}
+    </Link>
+  );
+}
 
 export function DashboardSidebar({
   nim,
@@ -180,36 +245,15 @@ export function DashboardSidebar({
                 const isLocked = !hasSiakad && SIAKAD_REQUIRED_PATHS.has(href);
                 return (
                   <li key={href}>
-                    <Link
+                    <SidebarNavItem
                       href={href}
-                      onClick={onItemClick}
-                      aria-current={active ? "page" : undefined}
-                      title={compact ? (isLocked ? `${label} (butuh SIAKAD)` : label) : undefined}
-                      className={`flex min-h-[42px] items-center gap-2.5 text-[13px] transition-colors lg:min-h-[36px] ${
-                        compact ? "justify-center rounded-[6px] px-0" : "px-2.5"
-                      } ${
-                        active
-                          ? "rounded-r-[6px] rounded-l-none border-l-[2px] border-[#0369A1] bg-[#F0F7FB]/80 text-foreground"
-                          : "rounded-[6px] text-secondary hover:bg-[#F0F7FB] hover:text-foreground"
-                      }`}
-                    >
-                      <Icon
-                        className={`h-4 w-4 shrink-0 ${
-                          active
-                            ? "text-[#0369A1]"
-                            : isLocked
-                              ? "text-amber-600"
-                              : "text-secondary"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className={compact ? "sr-only" : "truncate"}>{label}</span>
-                      {isLocked && !compact && (
-                        <span className="ml-auto font-mono text-[10px] text-amber-700">
-                          Kunci
-                        </span>
-                      )}
-                    </Link>
+                      label={label}
+                      icon={Icon}
+                      active={active}
+                      isLocked={isLocked}
+                      compact={compact}
+                      onItemClick={onItemClick}
+                    />
                   </li>
                 );
               })}

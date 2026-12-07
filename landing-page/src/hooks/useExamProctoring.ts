@@ -72,9 +72,9 @@ export function useExamProctoring(enabled = true): ProctoringState {
 
   const returnToExam = useCallback(async () => {
     setWarningModalOpen(false);
-    if (wasFullscreenRef.current) {
-      await requestFullscreenSafe();
-    }
+    // Selalu minta fullscreen lagi setelah pelanggaran; jangan bergantung pada
+    // wasFullscreenRef yang sudah direset saat keluar fullscreen.
+    await requestFullscreenSafe();
   }, [requestFullscreenSafe]);
 
   useEffect(() => {
@@ -84,6 +84,9 @@ export function useExamProctoring(enabled = true): ProctoringState {
       const isCurrentlyFullscreen = Boolean(document.fullscreenElement);
       setIsFullscreen(isCurrentlyFullscreen);
       if (!isCurrentlyFullscreen && wasFullscreenRef.current) {
+        // Reset agar keluar fullscreen hanya dihitung sekali; blur berikutnya
+        // tidak menjadi pelanggaran baru dari status lama.
+        wasFullscreenRef.current = false;
         triggerViolation("Keluar dari Layar Penuh (Fullscreen)");
       }
     };

@@ -1,4 +1,4 @@
-const CACHE_NAME = "ubsi-pwa-v3";
+const CACHE_NAME = "ubsi-pwa-v4";
 const PRECACHE_URLS = ["/offline.html", "/manifest.webmanifest", "/pwa/icon-192.png", "/pwa/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -23,7 +23,26 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/dashboard") || url.pathname === "/login") return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/pwa/")) {
+  // Aset ber-hash (immutable): cache-first, tidak perlu fetch ulang tiap load.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // Aset bernama tetap (ikon/font): tampilkan cache dulu, perbarui di background.
+  if (url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/pwa/")) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const fetched = fetch(request).then((response) => {
