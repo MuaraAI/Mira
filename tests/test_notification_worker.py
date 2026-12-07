@@ -122,7 +122,7 @@ async def test_user_notification_falls_back_to_personal_api_key_credentials():
         patch("app.api_keys_db.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "student-pass", "elearning-pass"))),
         patch("app.modules.news.studentv2_client.fetch_page", new=AsyncMock(return_value="<html>schedule</html>")),
         patch("app.modules.news.parse_schedule", return_value=[{"nama": "Dasar Pemrograman", "hari": _tomorrow_name(), "jam": "08:00", "ruang": "A1"}]),
-        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)),
         patch("app.modules.news.cache.get_client") as get_client,
     ):
         redis = AsyncMock()

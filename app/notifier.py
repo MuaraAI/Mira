@@ -328,7 +328,6 @@ async def _absen_process_course(
         _record_date,
         extract_clean_token,
         inspect_session_status,
-        parse_courses,
         parse_presence_rekap,
         pooled_elearning_client,
     )
@@ -411,7 +410,6 @@ def _query(params: dict[str, Any]) -> str:
 async def _alert_admin_once(reason: str) -> None:
     """Alarm parser pecah: maksimal 1x per hari ke Discord/Telegram pemilik.
     Dedupe pakai _claim (SET NX) supaya 15 NIM gagal serentak tidak spam."""
-    redis = await _redis()
     key = f"ubsi:notify:admin:parsealert:{_now_wib().date().isoformat()}:{reason[:40]}"
     if not await _claim(key, 86400):
         return

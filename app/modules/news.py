@@ -3,7 +3,6 @@ import html
 import json
 import logging
 import re
-import time
 import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -324,7 +323,6 @@ async def _produce_user_category(
             nims.append(nim)
     if not nims:
         return 0
-    redis = await cache.get_client()
     sent = 0
     for nim in nims:
         slot_suffix = ""  # hanya matkul-besok yang di-suffix slot pengingat
@@ -513,7 +511,7 @@ async def _produce_user_category(
                     continue
                 from app.modules.studentv2 import parse_grades
 
-                from app.notifier import _claim as _claim_grade, _release as _release_grade
+                from app.notifier import _claim as _claim_grade
 
                 try:
                     raw_grades = await studentv2_client.fetch_page("/mahasiswa/nilai-murni", nim, student_password)
@@ -672,7 +670,7 @@ async def _produce_user_category(
             dedupe_owned = True
             import hashlib
             content_key = "ubsi:notify:content:%s:%s:%s" % (
-                nim, hashlib.sha1((payload["title"] + payload["description"]).encode()).hexdigest()[:16], date_key
+                nim, hashlib.sha1((payload["title"] + payload["description"]).encode(), usedforsecurity=False).hexdigest()[:16], date_key
             ) + slot_suffix
             if not await _claim(content_key, 172800):
                 await _release(dedupe_key)

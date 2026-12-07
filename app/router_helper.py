@@ -87,7 +87,8 @@ async def cached_endpoint(
             if should_cache is None or should_cache(data):
                 await cache.set(cache_key, data, ttl=ttl_for(data) if ttl_for else ttl)
             return success_response(data=data, cached=False)
-        except Exception as e:
+        except Exception as primary_err:
+            err: Exception = primary_err
             # Alias dulu (data segar dari sumber kedua), baru LGG (data basi), baru gagal.
             if fallback is not None:
                 try:
@@ -109,7 +110,7 @@ async def cached_endpoint(
                         type(fb_err).__name__,
                         fb_err,
                     )
-                    e = fb_err  # laporkan penyebab terakhir ke pemanggil
+                    err = fb_err  # laporkan penyebab terakhir ke pemanggil
             # allow_stale=False berarti pemanggil tidak mau data basi (mis. status
             # presensi real-time). Jangan diam-diam menyajikan LGG saat upstream gagal.
             if allow_stale:
@@ -117,13 +118,13 @@ async def cached_endpoint(
                 if lgg_result:
                     lgg_data, _ = lgg_result
                     return success_response(data=lgg_data, cached=True, stale=True)
-            if isinstance(e, HTTPException):
-                raise e
+            if isinstance(err, HTTPException):
+                raise err
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 # Pesan teknis (sering berbahasa Inggris, mis. "ReadTimeout") hanya untuk log;
                 # pengguna melihat kalimat yang jelas.
-                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message(module, e), module=module)
+                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message(module, err), module=module)
             )
 
 

@@ -35,7 +35,6 @@ from app.modules.academic_events import router as academic_events_router
 from app.stats import record_request
 
 from app.account_links import import_legacy_siakad
-from app.cache import cache
 
 _LEGACY_IMPORT_TTL_SECONDS = 30 * 24 * 3600
 _LEGACY_IMPORT_MARKER = "ubsi:acct:legacy_imported:{nim}"
