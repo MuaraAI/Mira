@@ -4,6 +4,7 @@ Data durable: kalau Redis restart, daftar HP mahasiswa tetap aman.
 Operasi sinkron dijalankan lewat run_in_threadpool agar tidak memblokir
 event loop FastAPI.
 """
+import json
 import sqlite3
 from typing import Any
 
@@ -12,6 +13,25 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 
 _MAX_SUBSCRIPTIONS_PER_NIM = 10
+
+
+def _encrypt_push_key(value: str) -> str:
+    """Enkripsi p256dh/auth dengan Fernet yang sama seperti kredensial API key."""
+    from app.api_keys_db import _get_fernet
+
+    return _get_fernet().encrypt(json.dumps({"key": value}).encode("utf-8")).decode("utf-8")
+
+
+def _decrypt_push_key(value: str) -> str:
+    """Dekripsi nilai baru; baris lama yang masih plaintext dikembalikan apa adanya."""
+    from app.api_keys_db import _get_fernet
+
+    try:
+        data = json.loads(_get_fernet().decrypt(value.encode("utf-8")).decode("utf-8"))
+    except Exception:
+        return value
+    decoded = data.get("key") if isinstance(data, dict) else None
+    return decoded if isinstance(decoded, str) else value
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS pwa_push_subscriptions (
@@ -105,7 +125,7 @@ def _sync_add(nim: str, endpoint: str, p256dh: str, auth: str, device_name: str)
             "VALUES (?, ?, ?, ?, ?) "
             "ON CONFLICT(endpoint) DO UPDATE SET nim = excluded.nim, p256dh = excluded.p256dh, "
             "auth = excluded.auth, device_name = excluded.device_name, is_active = 1, last_used_at = datetime('now')",
-            (nim, endpoint, p256dh, auth, device_name),
+            (nim, endpoint, _encrypt_push_key(p256dh), _encrypt_push_key(auth), device_name),
         )
         row = conn.execute(
             "SELECT id FROM pwa_push_subscriptions WHERE endpoint = ?",
@@ -214,8 +234,8 @@ def _sync_get_active_by_nim(nim: str) -> list[dict[str, str]]:
         return [
             {
                 "endpoint": r["endpoint"],
-                "p256dh": r["p256dh"],
-                "auth": r["auth"],
+                "p256dh": _decrypt_push_key(r["p256dh"]),
+                "auth": _decrypt_push_key(r["auth"]),
             }
             for r in rows
         ]
