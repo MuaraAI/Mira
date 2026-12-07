@@ -57,10 +57,15 @@ ssh "${VPS_HOST}" "
     pm2 save
 "
 
+echo "=== 5b. Flushing stale API cache keys (schema safety) ==="
+ssh "${VPS_HOST}" "cd '${REMOTE_DIR}' && '${REMOTE_VENV}/bin/python' scripts/flush_api_cache.py" \
+    || echo "WARNING: cache flush gagal (lanjut; cek Redis bila /ready juga gagal)."
+
 echo "=== 6. Verifying health check on VPS ==="
 sleep 4
 ssh "${VPS_HOST}" "
     curl -s http://127.0.0.1:8300/health | grep -q '\"status\":\"ok\"' && echo 'API Health Check: OK!' || (echo 'API Health Check FAILED!'; pm2 logs ubsi-api --lines 20 --nostream; exit 1)
+    curl -sf http://127.0.0.1:8300/ready >/dev/null && echo 'API Readiness Check: OK!' || (echo 'API Readiness Check FAILED (Redis down?)'; pm2 logs ubsi-api --lines 20 --nostream; exit 1)
     curl -sI http://127.0.0.1:8350/mcp | grep -q 'HTTP/1.1 405' && echo 'MCP Server Check: OK!' || (echo 'MCP Server Check FAILED!'; pm2 logs ubsi-mcp --lines 20 --nostream; exit 1)
 "
 

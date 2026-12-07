@@ -120,7 +120,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         init_social_db()
         init_teaching_db()
     except Exception:
-        pass
+        # Jangan telan diam-diam: DB gagal init berarti tabel/kolom hilang dan
+        # endpoint akan 500 saat dipakai. Tetap boot agar dev bisa melihat log.
+        logger.exception("Gagal menginisialisasi database lokal (channels/api_keys/pwa/social/teaching)")
 
     try:
         from app.account_links import init_account_links_db
@@ -219,9 +221,15 @@ app.include_router(lecturers_router)
 app.include_router(academic_events_router)
 app.include_router(ujian_router)
 
-async def _reject_auth_failure(request: Request, code: str, message: str) -> JSONResponse:
+async def _reject_auth_failure(
+    request: Request,
+    code: str,
+    message: str,
+    bucket: str = "auth_fail",
+    limit: int = 20,
+) -> JSONResponse:
     client_ip = extract_client_ip(request)
-    if not await limiter.is_allowed(f"auth_fail:{client_ip}", limit=20):
+    if not await limiter.is_allowed(f"{bucket}:{client_ip}", limit=limit):
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             content=error_response(
@@ -253,6 +261,7 @@ async def api_key_auth_middleware(request: Request, call_next):
     # /v1/notifications/pwa/vapid-key publik: browser butuh kunci ini SEBELUM auth ada
     public_paths = {
         "/health",
+        "/ready",
         "/v1/capabilities",
         "/v1/maintenance",
         "/v1/auth/login",
@@ -365,6 +374,10 @@ async def api_key_auth_middleware(request: Request, call_next):
             request,
             code="SESSION_EXPIRED",
             message="Session kedaluwarsa. Silakan login kembali.",
+            # Sesi kedaluwarsa adalah hal normal (tab lama), bukan indikasi
+            # credential stuffing. Jangan bagikan bucket 20/menit dengan login gagal.
+            bucket="auth_expired",
+            limit=120,
         )
 
     # SIAKAD dimatikan: klien tanpa sesi tetap melihat 503 + CTA, bukan 401 generik.
@@ -508,6 +521,7 @@ async def get_documentation(category: Optional[str] = None):
 
 @app.get("/health", status_code=status.HTTP_200_OK)
 async def health():
+    """Liveness: proses hidup. Redis yang mati tidak membuat proses di-restart."""
     redis_status = "down"
     try:
         client = await cache.get_client()
@@ -517,6 +531,21 @@ async def health():
     except Exception:
         redis_status = "down"
     return {"status": "ok", "redis": redis_status}
+
+
+@app.get("/ready", status_code=status.HTTP_200_OK)
+async def ready():
+    """Readiness: siap melayani. Redis wajib hidup untuk sesi, rate limit, dan cache."""
+    try:
+        client = await cache.get_client()
+        if not await client.ping():
+            raise RuntimeError("redis ping returned false")
+    except Exception:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "unavailable", "redis": "down"},
+        )
+    return {"status": "ready", "redis": "up"}
 
 
 @app.get("/metrics", status_code=status.HTTP_200_OK)

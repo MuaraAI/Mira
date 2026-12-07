@@ -94,6 +94,9 @@ jobs:
           uv venv --clear .venv --python 3.12
           uv pip install --python .venv/bin/python -r requirements.txt
 
+      - name: Audit Python dependencies (known CVEs)
+        run: uvx pip-audit -r requirements.txt
+
       - name: Run 100% offline pytest suite
         env:
           API_KEY: ci-dummy-api-key-for-offline-tests
@@ -117,6 +120,10 @@ jobs:
       - name: Install frontend dependencies
         working-directory: landing-page
         run: npm ci
+
+      - name: Audit frontend dependencies (high/critical)
+        working-directory: landing-page
+        run: npm audit --audit-level=high
 
       - name: Build & typecheck landing page
         working-directory: landing-page
