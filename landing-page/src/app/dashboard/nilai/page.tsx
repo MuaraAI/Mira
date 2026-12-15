@@ -156,10 +156,13 @@ function SiakadKuesionerGate() {
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
+  const [formNonce, setFormNonce] = useState(0);
+  const loadingRef = useRef(false);
 
   useEffect(() => {
-    if (!gate || form || loadingForm) return;
+    if (!gate || form || loadingRef.current) return;
     let cancelled = false;
+    loadingRef.current = true;
     setLoadingForm(true);
     setFormError(null);
     apiFetch<KuesionerFormData>("/v1/studentv2/kuesioner/form?survey=layanan")
@@ -170,12 +173,13 @@ function SiakadKuesionerGate() {
         if (!cancelled) setFormError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
       })
       .finally(() => {
+        loadingRef.current = false;
         if (!cancelled) setLoadingForm(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [gate, form, loadingForm]);
+  }, [gate, form, formNonce]);
 
   const allQuestions = form?.sections.flatMap((s) => s.questions) ?? [];
   const requiredQuestions = allQuestions.filter((q) => q.required);
@@ -263,7 +267,17 @@ function SiakadKuesionerGate() {
       )}
       {formError && (
         <div className="px-frame mt-4 bg-red-50 p-3 text-sm font-bold text-red-700 [--px-line:#F1B8B8]" role="alert">
-          {formError}
+          <p>{formError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFormError(null);
+              setFormNonce((n) => n + 1);
+            }}
+            className="px-btn mt-3 inline-flex min-h-11 items-center justify-center px-5 text-sm font-bold"
+          >
+            Muat ulang kuesioner
+          </button>
         </div>
       )}
       {form?.sections.map((section) => (
