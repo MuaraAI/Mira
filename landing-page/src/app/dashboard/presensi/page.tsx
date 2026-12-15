@@ -358,6 +358,7 @@ export default function PresensiPage() {
   const [questionnaireMessage, setQuestionnaireMessage] = useState<string | null>(null);
   const [questionnaireDone, setQuestionnaireDone] = useState(false);
   const [questionnaireMissing, setQuestionnaireMissing] = useState<string[]>([]);
+  const [questionnairePresetCodes, setQuestionnairePresetCodes] = useState<string[]>([]);
   const questionnaireRequired = Boolean(pData?.questionnaire_required);
 
   useEffect(() => {
@@ -397,13 +398,15 @@ export default function PresensiPage() {
     const patch = kuesionerPresetPatch(
       questionnaire.sections.flatMap((s) => s.questions),
       new Set(Object.keys(answers)),
-      id
+      id,
+      new Set(questionnairePresetCodes)
     );
     setAnswers((prev) => {
       const next = { ...prev };
       for (const [code, value] of Object.entries(patch)) next[code] = Number(value);
       return next;
     });
+    setQuestionnairePresetCodes((prev) => [...new Set([...prev, ...Object.keys(patch)])]);
   }
 
   async function handleSubmitQuestionnaire() {
@@ -419,6 +422,7 @@ export default function PresensiPage() {
       return;
     }
     setQuestionnaireMissing([]);
+    setQuestionnairePresetCodes([]);
     setQuestionnaireSending(true);
     setQuestionnaireMessage(null);
     setQuestionnaireError(null);
@@ -495,6 +499,7 @@ export default function PresensiPage() {
     setQuestionnaireMessage(null);
     setQuestionnaireDone(false);
     setQuestionnaireMissing([]);
+    setQuestionnairePresetCodes([]);
   }, [token]);
 
   async function handleSubmitPresence() {
@@ -656,6 +661,7 @@ export default function PresensiPage() {
           setQuestionnaireMessage(null);
           setQuestionnaireDone(false);
           setQuestionnaireMissing([]);
+    setQuestionnairePresetCodes([]);
         }}
       />
 
@@ -916,9 +922,10 @@ export default function PresensiPage() {
                                   name={`kuesioner-${question.code}`}
                                   className="h-4 w-4 accent-[#0369A1]"
                                   checked={answers[question.code] === Number(option.value)}
-                                  onChange={() =>
-                                    setAnswers((prev) => ({ ...prev, [question.code]: Number(option.value) }))
-                                  }
+                                  onChange={() => {
+                                    setQuestionnairePresetCodes((prev) => prev.filter((c) => c !== question.code));
+                                    setAnswers((prev) => ({ ...prev, [question.code]: Number(option.value) }));
+                                  }}
                                 />
                                 {option.label}
                               </label>

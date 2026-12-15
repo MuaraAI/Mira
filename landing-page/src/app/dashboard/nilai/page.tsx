@@ -157,6 +157,7 @@ function SiakadKuesionerGate() {
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
+  const [presetCodes, setPresetCodes] = useState<string[]>([]);
   const [formNonce, setFormNonce] = useState(0);
   const loadingRef = useRef(false);
 
@@ -168,7 +169,10 @@ function SiakadKuesionerGate() {
     setFormError(null);
     apiFetch<KuesionerFormData>("/v1/studentv2/kuesioner/form?survey=layanan")
       .then((data) => {
-        if (!cancelled) setForm(data);
+        if (!cancelled) {
+          setForm(data);
+          setPresetCodes([]);
+        }
       })
       .catch((error) => {
         if (!cancelled) setFormError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
@@ -234,17 +238,24 @@ function SiakadKuesionerGate() {
     { id: "acak-bawah", label: "Acak rentang bawah (1-3)" },
   ];
 
+  function markManual(code: string) {
+    setPresetCodes((prev) => prev.filter((c) => c !== code));
+  }
+
   function handlePreset(id: KuesionerPresetId) {
     if (!form) return;
     const patch = kuesionerPresetPatch(
       form.sections.flatMap((s) => s.questions),
       new Set(Object.keys(answers)),
-      id
+      id,
+      new Set(presetCodes)
     );
     setAnswers((prev) => ({ ...prev, ...patch }));
+    setPresetCodes((prev) => [...new Set([...prev, ...Object.keys(patch)])]);
   }
 
   function toggleChoice(code: string, value: string) {
+    markManual(code);
     setAnswers((prev) => {
       const current = Array.isArray(prev[code]) ? (prev[code] as string[]) : [];
       const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -349,7 +360,10 @@ function SiakadKuesionerGate() {
                           name={`siakad-${q.code}`}
                           className="h-4 w-4 accent-[#0369A1]"
                           checked={answers[q.code] === opt.value}
-                          onChange={() => setAnswers((prev) => ({ ...prev, [q.code]: opt.value }))}
+                          onChange={() => {
+                            markManual(q.code);
+                            setAnswers((prev) => ({ ...prev, [q.code]: opt.value }));
+                          }}
                         />
                         {opt.label}
                       </label>
@@ -376,7 +390,10 @@ function SiakadKuesionerGate() {
                     type="text"
                     className="px-input mt-2 w-full p-3 text-sm"
                     value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
-                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }))}
+                    onChange={(e) => {
+                      markManual(q.code);
+                      setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }));
+                    }}
                     aria-label={q.statement}
                   />
                 )}
@@ -384,7 +401,10 @@ function SiakadKuesionerGate() {
                   <textarea
                     className="px-input mt-2 min-h-24 w-full p-3 text-sm"
                     value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
-                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }))}
+                    onChange={(e) => {
+                      markManual(q.code);
+                      setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }));
+                    }}
                     aria-label={q.statement}
                   />
                 )}
