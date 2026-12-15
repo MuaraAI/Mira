@@ -83,6 +83,18 @@ def test_parse_exam_schedule_full_cards(schedule_html):
     assert ongoing["can_enter"] is True
 
 
+def test_parse_exam_schedule_live_header_identity():
+    """Markup live 2026: identitas teks polos di header.g-topbar (bukan ul.app-actions)."""
+    html = (FIXTURES / "uk_schedule_live.html").read_text(encoding="utf-8")
+    data = parse_exam_schedule(html)
+    assert data["identity"]["nim"] == "12345678"
+    assert data["identity"]["nama"].upper() == "DUMMY NAME"
+    assert len(data["exams"]) >= 1
+    assert "LOGIKA" in (data["exams"][0]["mata_kuliah"] or "")
+    assert data["exams"][0]["status"] == "Selesai"
+    assert data["empty_marker"] is True
+
+
 def test_parse_exam_schedule_empty_state_is_valid(empty_html):
     data = parse_exam_schedule(empty_html)
     assert data["exams"] == []

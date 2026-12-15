@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpDown, BookOpen, Download, Eye, EyeOff, FileSpreadsheet, Filter, Share2, X } from "lucide-react";
+import { ArrowUpDown, BookOpen, ClipboardList, Download, Eye, EyeOff, FileSpreadsheet, Filter, Send, Share2, X } from "lucide-react";
 import { toPng } from "html-to-image";
-import { useApi } from "@/lib/api";
+import { apiFetch, clearApiCache, useApi } from "@/lib/api";
 import { gradeValue } from "@/lib/assignments";
 import {
   GRADE_SORT_OPTIONS,
@@ -114,6 +114,227 @@ function normalizeElearningGrades(data: ElearningGradesData | null): ElearningGr
     per_matkul: perMatkul,
     per_pertemuan: perPertemuan,
   };
+}
+
+interface Studentv2GradesData {
+  items?: unknown[];
+  gate?: string | null;
+}
+
+interface KuesionerOption {
+  value: string;
+  label: string;
+}
+
+interface KuesionerQuestion {
+  code: string;
+  kind: "likert" | "choice" | "choice_multi" | "text" | "textarea";
+  statement: string;
+  sub?: string | null;
+  required: boolean;
+  options: KuesionerOption[];
+}
+
+interface KuesionerSection {
+  title: string;
+  questions: KuesionerQuestion[];
+}
+
+interface KuesionerFormData {
+  available: boolean;
+  sections: KuesionerSection[];
+}
+
+function SiakadKuesionerGate() {
+  const gradesApi = useApi<Studentv2GradesData>("/v1/studentv2/grades");
+  const gate = gradesApi.data?.gate ?? null;
+  const [form, setForm] = useState<KuesionerFormData | null>(null);
+  const [loadingForm, setLoadingForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!gate || form || loadingForm) return;
+    let cancelled = false;
+    setLoadingForm(true);
+    setFormError(null);
+    apiFetch<KuesionerFormData>("/v1/studentv2/kuesioner/form?survey=layanan")
+      .then((data) => {
+        if (!cancelled) setForm(data);
+      })
+      .catch((error) => {
+        if (!cancelled) setFormError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingForm(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gate, form, loadingForm]);
+
+  const allQuestions = form?.sections.flatMap((s) => s.questions) ?? [];
+  const requiredQuestions = allQuestions.filter((q) => q.required);
+  const answeredRequired = requiredQuestions.filter((q) => {
+    const v = answers[q.code];
+    return v !== undefined && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
+  }).length;
+  const canSubmit = !sending && requiredQuestions.length > 0 && answeredRequired === requiredQuestions.length;
+
+  async function handleSubmit() {
+    setSending(true);
+    setFormError(null);
+    setMessage(null);
+    try {
+      const result = await apiFetch<{ success: boolean; message?: string }>("/v1/studentv2/kuesioner/submit", {
+        method: "POST",
+        json: { survey: "layanan", answers },
+      });
+      if (!result.success) throw new Error(result.message || "Kuesioner gagal dikirim.");
+      setMessage(result.message || "Kuesioner berhasil dikirim. Nilai SIAKAD sekarang bisa dibuka.");
+      setDone(true);
+      clearApiCache("/v1/studentv2/grades");
+      gradesApi.reload();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Kuesioner gagal dikirim.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function toggleChoice(code: string, value: string) {
+    setAnswers((prev) => {
+      const current = Array.isArray(prev[code]) ? (prev[code] as string[]) : [];
+      const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+      return { ...prev, [code]: next };
+    });
+  }
+
+  if (!gate) return null;
+
+  if (done) {
+    return (
+      <section className="glass-card p-4 sm:p-6" aria-label="Kuesioner SIAKAD selesai">
+        <div className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]" role="status">
+          {message}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="glass-card p-4 sm:p-6" aria-labelledby="siakad-kuesioner-title">
+      <div className="flex items-start gap-3">
+        <span className="px-icon shrink-0" aria-hidden="true">
+          <ClipboardList className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h3 id="siakad-kuesioner-title" className="font-display text-base font-bold text-foreground">
+            Kuesioner Layanan Kemahasiswaan SIAKAD
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-secondary">{gate}</p>
+          <p className="mt-1 text-xs leading-relaxed text-secondary">
+            Isi kuesioner ini lewat Mira supaya nilai murni SIAKAD terbuka. Pertanyaan bertanda * wajib dijawab.
+          </p>
+        </div>
+      </div>
+      {loadingForm && (
+        <p role="status" className="mt-4 text-sm text-secondary">
+          Memuat kuesioner...
+        </p>
+      )}
+      {formError && (
+        <div className="px-frame mt-4 bg-red-50 p-3 text-sm font-bold text-red-700 [--px-line:#F1B8B8]" role="alert">
+          {formError}
+        </div>
+      )}
+      {form?.sections.map((section) => (
+        <div key={section.title} className="mt-6">
+          <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-secondary">{section.title}</h4>
+          <div className="mt-3 space-y-5">
+            {section.questions.map((q) => (
+              <fieldset key={`${section.title}-${q.code}`}>
+                <legend className="text-sm font-semibold text-foreground">
+                  {q.statement}
+                  {q.required ? " *" : ""}
+                </legend>
+                {q.sub && (
+                  <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary">{q.sub}</p>
+                )}
+                {(q.kind === "likert" || q.kind === "choice") && (
+                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                    {q.options.map((opt) => (
+                      <label key={opt.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="radio"
+                          name={`siakad-${q.code}`}
+                          className="h-4 w-4 accent-[#0369A1]"
+                          checked={answers[q.code] === opt.value}
+                          onChange={() => setAnswers((prev) => ({ ...prev, [q.code]: opt.value }))}
+                        />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {q.kind === "choice_multi" && (
+                  <div className="mt-2 flex flex-col gap-1">
+                    {q.options.map((opt) => (
+                      <label key={opt.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-[#0369A1]"
+                          checked={Array.isArray(answers[q.code]) && (answers[q.code] as string[]).includes(opt.value)}
+                          onChange={() => toggleChoice(q.code, opt.value)}
+                        />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {q.kind === "text" && (
+                  <input
+                    type="text"
+                    className="px-input mt-2 w-full p-3 text-sm"
+                    value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }))}
+                    aria-label={q.statement}
+                  />
+                )}
+                {q.kind === "textarea" && (
+                  <textarea
+                    className="px-input mt-2 min-h-24 w-full p-3 text-sm"
+                    value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }))}
+                    aria-label={q.statement}
+                  />
+                )}
+              </fieldset>
+            ))}
+          </div>
+        </div>
+      ))}
+      {form && (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void handleSubmit()}
+            disabled={!canSubmit}
+            className={`${primaryButtonClass} px-btn-primary disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {sending ? "Mengirim kuesioner..." : "Kirim Kuesioner"}
+          </button>
+          <p className="text-xs text-secondary">
+            {answeredRequired} dari {requiredQuestions.length} pertanyaan wajib terjawab
+          </p>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function NilaiPage() {
@@ -373,6 +594,8 @@ export default function NilaiPage() {
       </SideSheet>
 
       <KhsSemesterCard />
+
+      <SiakadKuesionerGate />
 
       <div className="border-t-2 border-dashed border-px-soft pt-6">
         <h2 className="font-display text-base font-bold text-foreground">Rekap Nilai Tugas MyBest</h2>

@@ -12,7 +12,7 @@ Mira adalah platform akademik tidak resmi (open source, MIT) dari komunitas **Mu
 
 | Tugas Anda | Skill | Kapan Dipakai |
 |---|---|---|
-| Sambungkan AI agent ke 44 tools `mira_*` | `mira-mcp` | Membaca jadwal, tugas, presensi, KHS, materi, diskusi, kuis, atau trigger pengingat lewat MCP |
+| Sambungkan AI agent ke 46 tools `mira_*` | `mira-mcp` | Membaca jadwal, tugas, presensi, KHS, materi, diskusi, kuis, atau trigger pengingat lewat MCP |
 | Integrasi REST API / bikin bot Discord atau Telegram | `mira-api` | Memanggil endpoint `/v1/*`, parsing envelope JSON, kelola Personal API Key atau webhook |
 | Kembangkan / debug backend Python & scraper kampus | `mira-backend` | Edit `app/`, tambah parser HTML kampus, dual-DB SQLite + Supabase Postgres, `pytest` offline |
 | Kembangkan / edit frontend web, dashboard, atau SEO | `mira-web` | Edit `landing-page/` (Next.js 15), UI Semi Pixel-Art Light, metadata SEO, PWA, font `.woff2` |

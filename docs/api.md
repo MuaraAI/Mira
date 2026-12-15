@@ -639,6 +639,29 @@ Submits questionnaire answers through MyBest `/store/kuisoner-mpd` so attendance
   }
   ```
 
+### `GET /v1/studentv2/kuesioner`
+Lists SIAKAD questionnaire surveys (slug, title, period, open/closed status). The `layanan` survey gates `/v1/studentv2/grades`: while it is still open, grades returns empty items plus a `gate` message.
+
+### `GET /v1/studentv2/kuesioner/form?survey=layanan`
+Retrieves questionnaire questions grouped by aspect (Likert radios, multi-choice checkboxes, free text) without `_token` or profile values. Answer codes look like `f21` (Likert 1-5), `f22` (multi-choice values list), or `f215` (free text in the first aspect).
+
+### `POST /v1/studentv2/kuesioner/submit` **[WRITE]**
+Submits questionnaire answers through the official SIAKAD form so the grades gate lifts. Hidden profile fields and `_token` are re-fetched server-side from the live form, required questions are validated against the form itself, and delivery is verified by reloading the survey page.
+- **JSON Body**:
+  - `survey` (required): survey slug, e.g. `layanan`
+  - `answers` (required): per question code, e.g. `{"f21": 5, "f53": ["1", "4"], "f215": "Masukan dummy"}`
+- **Response Sample**:
+  ```json
+  {
+    "status": "success",
+    "data": {
+      "success": true,
+      "status": "Terkirim",
+      "message": "Kuesioner berhasil dikirim. Nilai yang sebelumnya tergerbang kini dapat dibuka."
+    }
+  }
+  ```
+
 ### `GET /v1/elearning/materials`
 Retrieves direct download links for lecture syllabus and weekly module packages (ZIP/PDF), plus lecturer uploaded materials.
 - **Query Parameter**: `token` (optional, the `token_learning` from `/courses`)
@@ -1044,7 +1067,7 @@ Tipe event: `message.created` (dengan flag `mentioned`), `message.updated` (fiel
 
 ## 10. Model Context Protocol (MCP) Server
 
-Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **44 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
+Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **46 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
 - Endpoint: `https://api.muaraai.com/v1/mira/mcp`
 - Authentication: `Authorization: Bearer muara_mira_<key>` (prefix lama `muara_ubsi_<key>` masih diterima agar key yang sudah beredar tetap berlaku)
 - Agent Skills (`skills.sh`): `npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api` ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira))
