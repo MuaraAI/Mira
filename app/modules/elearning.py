@@ -3489,6 +3489,7 @@ async def submit_questionnaire(
     html = await pooled_elearning_client.fetch_page(f"/{absen_path}/{clean_token}", nim, password)
     form = parse_questionnaire_form(html)
     if not form["available"]:
+        logger.warning("submit_questionnaire form_not_found absen_path=%s", absen_path)
         return {
             "success": False,
             "status": "FORM_NOT_FOUND",
@@ -3513,6 +3514,7 @@ async def submit_questionnaire(
         if str(normalized[code]).strip() not in allowed:
             invalid.append(code)
     if missing:
+        logger.info("submit_questionnaire validation_error missing=%s", ",".join(missing))
         return {
             "success": False,
             "status": "VALIDATION_ERROR",
@@ -3520,6 +3522,7 @@ async def submit_questionnaire(
             "missing": missing,
         }
     if invalid:
+        logger.info("submit_questionnaire validation_error invalid=%s", ",".join(invalid))
         return {
             "success": False,
             "status": "VALIDATION_ERROR",
@@ -3541,6 +3544,7 @@ async def submit_questionnaire(
         headers = getattr(resp, "headers", {}) or {}
         loc = str(headers.get("location", "") if hasattr(headers, "get") else "")
         if status_code not in (200, 302) or is_logged_out_response(resp) or "/login" in loc:
+            logger.warning("submit_questionnaire upstream_error status=%s", status_code)
             return {
                 "success": False,
                 "status": "ERROR",
@@ -3559,6 +3563,7 @@ async def submit_questionnaire(
     after_html = await pooled_elearning_client.fetch_page(f"/{absen_path}/{clean_token}", nim, password)
     upstream_err = _extract_presence_error(after_html)
     if upstream_err:
+        logger.warning("submit_questionnaire rejected err=%s", upstream_err[:200])
         return {
             "success": False,
             "status": "REJECTED",
@@ -3567,6 +3572,7 @@ async def submit_questionnaire(
 
     after_presence = annotate_presence(parse_presence(after_html))
     if after_presence.get("questionnaire_required"):
+        logger.warning("submit_questionnaire unverified matakuliah=%s", after_presence.get("mata_kuliah"))
         return {
             "success": False,
             "status": "UNVERIFIED",
@@ -3576,6 +3582,7 @@ async def submit_questionnaire(
         }
 
     await invalidate_elearning_user_cache(nim, clean_token, absen_path)
+    logger.info("submit_questionnaire ok matakuliah=%s", after_presence.get("mata_kuliah"))
     return {
         "success": True,
         "status": "Terkirim",

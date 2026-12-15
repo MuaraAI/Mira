@@ -709,11 +709,13 @@ async def submit_kuesioner(
 ) -> dict[str, Any]:
     """Kirim jawaban kuesioner SIAKAD. Input hidden asli diambil ulang dari form."""
     if not re.fullmatch(r"[a-z0-9-]+", survey or ""):
+        logger.info("submit_kuesioner validation_error survey=%s detail=slug_tidak_valid", survey)
         return {"success": False, "status": "VALIDATION_ERROR", "message": f"Survei tidak dikenal: {survey}"}
     path = f"/mahasiswa/kuesioner/{survey}"
     html = await studentv2_client.fetch_page(path, nim, password)
     form = parse_kuesioner_form(html)
     if not form["available"]:
+        logger.warning("submit_kuesioner form_not_found survey=%s", survey)
         return {"success": False, "status": "FORM_NOT_FOUND", "message": "Form kuesioner tidak tersedia untuk survei ini."}
 
     by_code = {q["code"]: q for q in form["questions"]}
@@ -724,6 +726,7 @@ async def submit_kuesioner(
             normalized[code] = value
     unknown = [k for k in (answers or {}) if (k[:-2] if isinstance(k, str) and k.endswith("[]") else k) not in by_code]
     if unknown:
+        logger.info("submit_kuesioner validation_error survey=%s unknown=%s", survey, ",".join(sorted(unknown)))
         return {
             "success": False, "status": "VALIDATION_ERROR",
             "message": f"Pertanyaan tidak dikenal: {', '.join(sorted(unknown))}",
@@ -748,12 +751,14 @@ async def submit_kuesioner(
             if str(value) not in allowed:
                 invalid.append(code)
     if missing:
+        logger.info("submit_kuesioner validation_error survey=%s missing=%s", survey, ",".join(missing))
         return {
             "success": False, "status": "VALIDATION_ERROR",
             "message": f"Jawaban kuesioner belum lengkap. Pertanyaan wajib yang belum dijawab: {', '.join(missing)}.",
             "missing": missing,
         }
     if invalid:
+        logger.info("submit_kuesioner validation_error survey=%s invalid=%s", survey, ",".join(invalid))
         return {
             "success": False, "status": "VALIDATION_ERROR",
             "message": f"Jawaban tidak valid untuk pertanyaan: {', '.join(invalid)}.",
@@ -787,12 +792,14 @@ async def submit_kuesioner(
         except Exception:  # noqa: BLE001
             location = ""
         if status_code not in (200, 302) or "/login" in location:
+            logger.warning("submit_kuesioner upstream_error survey=%s status=%s", survey, status_code)
             return {
                 "success": False, "status": "ERROR",
                 "message": "Gagal mengirim kuesioner: sesi SIAKAD kedaluwarsa atau upstream menolak pengiriman.",
             }
         post_err = _extract_kuesioner_error(resp_text)
         if post_err:
+            logger.warning("submit_kuesioner rejected survey=%s err=%s", survey, post_err[:200])
             return {"success": False, "status": "REJECTED", "message": f"Kuesioner ditolak SIAKAD: {post_err}"}
     except HTTPException:
         raise
@@ -803,6 +810,7 @@ async def submit_kuesioner(
     after_html = await studentv2_client.fetch_page(path, nim, password)
     upstream_err = _extract_kuesioner_error(after_html)
     if upstream_err:
+        logger.warning("submit_kuesioner rejected survey=%s err=%s", survey, upstream_err[:200])
         return {"success": False, "status": "REJECTED", "message": f"Kuesioner ditolak SIAKAD: {upstream_err}"}
     after_form = parse_kuesioner_form(after_html)
     markers = ("terima kasih", "berhasil terkirim", "sudah mengisi", "telah mengisi", "kuesioner selesai")
@@ -812,11 +820,13 @@ async def submit_kuesioner(
         or any(marker in after_html.lower() for marker in markers)
     )
     if not completed:
+        logger.warning("submit_kuesioner unverified survey=%s", survey)
         return {
             "success": False, "status": "UNVERIFIED",
             "message": "SIAKAD belum mencatat jawaban kuesioner ini. Lengkapi semua pertanyaan yang belum terisi (termasuk yang wajib) lalu kirim ulang.",
         }
     await _invalidate_studentv2_grades_cache(nim)
+    logger.info("submit_kuesioner ok survey=%s", survey)
     return {
         "success": True, "status": "Terkirim",
         "message": "Kuesioner berhasil dikirim. Nilai yang sebelumnya tergerbang kini dapat dibuka.",
