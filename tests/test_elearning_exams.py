@@ -236,6 +236,33 @@ async def test_parse_exam_schedule_rejects_unknown_markup():
         parse_exam_schedule(html)
 
 
+def test_parse_exam_schedule_empty_state_without_identity():
+    """Halaman kosong tanpa blok identitas tetap valid (bukan error 502)."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = (
+        "<html><body><header class='g-topbar'>Ujian Online</header>"
+        "<div>Jadwal Ujian Tidak Tersedia</div></body></html>"
+    )
+    data = parse_exam_schedule(html)
+    assert data["exams"] == []
+    assert data["identity"]["nim"] is None
+
+
+def test_parse_exam_schedule_halo_identity_fallback():
+    """Fallback sapaan Halo saat header tidak berpola NIM+NAMA+KELAS."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = (
+        "<html><body><header class='g-topbar'>Portal 1234567890</header>"
+        "<div>Halo, BUDI SANTOSO Jadwal Ujian Dashboard</div>"
+        "<div>Jadwal Ujian Tidak Tersedia</div></body></html>"
+    )
+    data = parse_exam_schedule(html)
+    assert data["identity"]["nim"] == "1234567890"
+    assert data["identity"]["nama"] == "BUDI SANTOSO"
+
+
 @pytest.mark.asyncio
 async def test_exam_schedule_type_her_khusus_valid(monkeypatch):
     """Jenis valid yang ada di fixture harus 200 (regresi untuk allowlist jenis)."""
