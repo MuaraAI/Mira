@@ -675,6 +675,15 @@ def _extract_kuesioner_error(html: str) -> Optional[str]:
             text = _kws(node.get_all_text())
             if text and text not in parts:
                 parts.append(text)
+    if not parts:
+        for m in re.finditer(r"Swal\.fire\(\{(.*?)\}\)", html, re.S):
+            block = m.group(1)
+            if "error" not in block.lower():
+                continue
+            tm = re.search(r"(?:text|title):\s*'([^']+)'", block)
+            if tm:
+                parts.append(_html_unescape(tm.group(1).strip()))
+                break
     return "; ".join(parts)[:300] or None
 
 
@@ -769,6 +778,7 @@ async def submit_kuesioner(
     try:
         resp = await studentv2_client.post_page(path, nim, password, data=payload)
         status_code = getattr(resp, "status_code", None)
+        resp_text = resp.text if isinstance(getattr(resp, "text", None), str) else ""
         location = ""
         try:
             location = resp.headers.get("location", "") or ""
@@ -779,6 +789,9 @@ async def submit_kuesioner(
                 "success": False, "status": "ERROR",
                 "message": "Gagal mengirim kuesioner: sesi SIAKAD kedaluwarsa atau upstream menolak pengiriman.",
             }
+        post_err = _extract_kuesioner_error(resp_text)
+        if post_err:
+            return {"success": False, "status": "REJECTED", "message": f"Kuesioner ditolak SIAKAD: {post_err}"}
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -790,14 +803,16 @@ async def submit_kuesioner(
     if upstream_err:
         return {"success": False, "status": "REJECTED", "message": f"Kuesioner ditolak SIAKAD: {upstream_err}"}
     after_form = parse_kuesioner_form(after_html)
-    completed = not after_form["available"] or any(
-        marker in after_html.lower()
-        for marker in ("terima kasih", "berhasil terkirim", "sudah mengisi", "telah mengisi", "kuesioner selesai")
+    markers = ("terima kasih", "berhasil terkirim", "sudah mengisi", "telah mengisi", "kuesioner selesai")
+    completed = (
+        not after_form["available"]
+        or any(marker in resp_text.lower() for marker in markers)
+        or any(marker in after_html.lower() for marker in markers)
     )
     if not completed:
         return {
             "success": False, "status": "UNVERIFIED",
-            "message": "Kuesioner terkirim, tetapi SIAKAD masih menampilkan form yang sama. Muat ulang beberapa saat lagi.",
+            "message": "SIAKAD belum mencatat jawaban kuesioner ini. Lengkapi semua pertanyaan yang belum terisi (termasuk yang wajib) lalu kirim ulang.",
         }
     await _invalidate_studentv2_grades_cache(nim)
     return {

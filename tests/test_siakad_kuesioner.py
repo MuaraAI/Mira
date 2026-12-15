@@ -134,6 +134,31 @@ async def test_submit_kuesioner_success():
 
 
 @pytest.mark.asyncio
+async def test_submit_kuesioner_rejected_surfaces_post_response_error():
+    """Error validasi upstream tampil di respons POST (redirect), bukan di refetch."""
+
+    async def fake_post(path, nim, password, data=None):
+        resp = _mock_resp()
+        resp.text = '<html><body><div class="alert alert-danger">Semua pertanyaan wajib diisi.</div></body></html>'
+        return resp
+
+    with patch.object(studentv2_client, "fetch_page", AsyncMock(return_value=LAYANAN_HTML)), \
+         patch.object(studentv2_client, "post_page", side_effect=fake_post):
+        result = await submit_kuesioner(
+            "12345678",
+            "password-dummy",
+            "layanan",
+            {
+                "f41": "1", "f51": "1", "f91": "1", "f1017": "4", "f111": "1",
+                "f114": "1", "f121": "1", "f124": "1", "f131": "1",
+            },
+        )
+    assert result["success"] is False
+    assert result["status"] == "REJECTED"
+    assert "Semua pertanyaan wajib diisi" in result["message"]
+
+
+@pytest.mark.asyncio
 async def test_submit_kuesioner_missing_required():
     with patch.object(studentv2_client, "fetch_page", AsyncMock(return_value=LAYANAN_HTML)), \
          patch.object(studentv2_client, "post_page", AsyncMock()) as mock_post:
