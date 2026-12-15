@@ -98,6 +98,8 @@ Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 | `mira_get_materials` | `token?`, `session_token?`, `api_key?` | Unduh paket arsip ZIP Silabus, RPS, RTM, Slide, dan Modul |
 | `mira_get_learning_media` | `token?`, `session_token?`, `api_key?` | Video pembelajaran & dokumen slide dari `/learning` MyBest |
 | `mira_submit_teaching_feedback` | `token`, `komentar`, `nilai?`, `absen_path?`, `session_token?`, `api_key?` | **[WRITE]** Kirim komentar pengajaran dosen pada sesi absen |
+| `mira_get_presence_questionnaire` | `token?`, `absen_path?`, `session_token?`, `api_key?` | Ambil kuesioner persepsi wajib sebelum presensi (gate MyBest) |
+| `mira_submit_presence_questionnaire` | `token`, `answers`, `komentar?`, `absen_path?`, `session_token?`, `api_key?` | **[WRITE]** Kirim jawaban kuesioner persepsi (kode f31..f54, nilai 5-1) |
 | `mira_get_quiz` | `session_token?`, `api_key?` | Jadwal kuis latihan dan ujian online MyBest |
 | `mira_get_quiz_questions` | `token?`, `quiz_url?`, `session_token?`, `api_key?` | Pratinjau soal pilihan ganda kuis & sisa waktu hitung mundur |
 | `mira_get_exams` | `session_token?`, `api_key?` | Jenis ujian Ujian Online BSI (latihan, UTS, UAS, pengganti, HER) |

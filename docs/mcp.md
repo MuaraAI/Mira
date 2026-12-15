@@ -98,7 +98,7 @@ http_headers = { "Authorization" = "Bearer muara_mira_YOUR_KEY" }
 
 ### 6. Agent Skills (`skills.sh`)
 
-Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 42 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
+Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 44 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
 
 ```bash
 # Pasang skill MCP & REST API (rekomendasi pengguna agent)
@@ -152,6 +152,8 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 | `mira_get_materials` | `token?`, `session_token?`, `api_key?` | Unduh berkas materi resmi: paket arsip ZIP Silabus, RPS, RTM, Slide, dan Modul Lab per mata kuliah. |
 | `mira_get_learning_media` | `token?`, `session_token?`, `api_key?` | Ambil video pembelajaran dan dokumen slide dari halaman `/learning` MyBest. |
 | `mira_submit_teaching_feedback` | `token`, `komentar`, `nilai?`, `absen_path?`, `session_token?`, `api_key?` | **[WRITE]** Kirim komentar pengajaran dosen (Sesuai / Tidak Sesuai) pada sesi absen. |
+| `mira_get_presence_questionnaire` | `token?`, `absen_path?`, `session_token?`, `api_key?` | Ambil kuesioner persepsi wajib sebelum presensi (gate MyBest). |
+| `mira_submit_presence_questionnaire` | `token`, `answers`, `komentar?`, `absen_path?`, `session_token?`, `api_key?` | **[WRITE]** Kirim jawaban kuesioner persepsi mahasiswa (kode f31..f54, nilai 5-1) agar gate presensi terbuka. |
 | `mira_get_quiz` | `session_token?`, `api_key?` | Jadwal kuis latihan dan ujian online MyBest (paket, periode mulai/selesai, status aksi). |
 | `mira_get_quiz_questions` | `token?`, `quiz_url?`, `session_token?`, `api_key?` | Pratinjau butir soal kuis pilihan ganda, sisa waktu hitung mundur, dan opsi jawaban (A, B, C, D). |
 | `mira_get_exams` | `session_token?`, `api_key?` | Daftar jenis ujian semester Ujian Online BSI (latihan, UTS, UAS, pengganti, HER). |
@@ -198,7 +200,7 @@ Salin prompt siap pakai berikut (atau dari [mira.muaraai.com/developers](https:/
 Tolong hubungkan workspace ini ke Mira Academic MCP Server (UBSI) menggunakan detail resmi berikut.
 
 1. Pasang Agent Skill Resmi Mira (disarankan):
-Jalankan perintah berikut agar kamu memuat aturan 42 tools, token kursus, dan keamanan [WRITE]:
+Jalankan perintah berikut agar kamu memuat aturan 44 tools, token kursus, dan keamanan [WRITE]:
 npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api
 Katalog: https://skills.sh/muaraai/mira
 
@@ -212,7 +214,7 @@ Katalog: https://skills.sh/muaraai/mira
 - Gunakan namespace tunggal `mira_*` (alias lama `ubsi_*` sudah dihapus).
 - Untuk fitur MyBest (tugas, presensi, materi, diskusi), panggil `mira_get_courses` terlebih dahulu untuk memperoleh token terenkripsi Laravel (`eyJ...`).
 - 12 tool SIAKAD bersifat opsional. Jika muncul error `SIAKAD_RELINK_REQUIRED`, arahkan saya menautkan ulang SIAKAD di https://mira.muaraai.com/dashboard/sesi.
-- Gerbang Keamanan `[WRITE]`: Jangan pernah memanggil `mira_submit_presence`, `mira_submit_assignment`, `mira_upload_assignment`, `mira_submit_quiz_answer`, `mira_submit_discussion_comment`, `mira_create_discussion`, atau `mira_submit_teaching_feedback` tanpa persetujuan eksplisit saya di chat berjalan.
+- Gerbang Keamanan `[WRITE]`: Jangan pernah memanggil `mira_submit_presence`, `mira_submit_assignment`, `mira_upload_assignment`, `mira_submit_quiz_answer`, `mira_submit_discussion_comment`, `mira_create_discussion`, `mira_submit_presence_questionnaire`, atau `mira_submit_teaching_feedback` tanpa persetujuan eksplisit saya di chat berjalan.
 - Jangan menulis atau meng-commit API Key ke file repository git maupun log publik.
 
 4. Verifikasi Koneksi:

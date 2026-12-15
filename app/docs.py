@@ -247,6 +247,20 @@ API_DOCS_DATA: dict[str, Any] = {
                 "description": "Kirim komentar pengajaran dosen lewat form /komentar-mhs. Field hidden asli tetap dikirim supaya presensi tercatat bersama komentar.",
             },
             {
+                "path": "/v1/elearning/presence/questionnaire",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "params": {"token": "Token presensi mata kuliah (diawali 'eyJ...', opsional)", "path": "Path absen MyBest (default 'absen-mhs')"},
+                "description": "Ambil kuesioner persepsi mahasiswa (gate presensi MyBest) per pernyataan Likert tanpa _token/profil. Response presence juga membawa flag questionnaire_required.",
+            },
+            {
+                "path": "/v1/elearning/presence/questionnaire",
+                "method": "POST",
+                "auth": "Session / API Key",
+                "params": {"token": "Token sesi absen (diawali 'eyJ...')", "answers": "Jawaban per kode pernyataan, mis. {'f31': 5} (5=Sangat Setuju sampai 1=Sangat Tidak Setuju)", "komentar": "Masukan tambahan untuk program studi (F6, opsional, maks 1000 karakter)", "absen_path": "Path absen MyBest (default 'absen-mhs')"},
+                "description": "[WRITE] Kirim jawaban kuesioner persepsi mahasiswa lewat /store/kuisoner-mpd agar presensi bisa dilakukan. Field profil dan _token diambil ulang dari form MyBest.",
+            },
+            {
                 "path": "/v1/elearning/materials",
                 "method": "GET",
                 "auth": "Session / API Key",
@@ -785,8 +799,8 @@ API_DOCS_DATA: dict[str, Any] = {
     "mcp": {
         "server_url": "https://api.muaraai.com/v1/mira/mcp",
         "transport": "streamable-http",
-        "total_tools": 42,
-        "tools_note": "Tersedia 42 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
+        "total_tools": 44,
+        "tools_note": "Tersedia 44 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
         "tools": [
             # SIAKAD
             {"name": "mira_get_profile", "category": "siakad", "description": "Biodata lengkap mahasiswa, kelas, prodi, dan status akademik."},
@@ -811,6 +825,8 @@ API_DOCS_DATA: dict[str, Any] = {
             {"name": "mira_get_materials", "category": "elearning", "description": "Unduh berkas arsip ZIP silabus, modul, slide, RPS, RTM."},
             {"name": "mira_get_learning_media", "category": "elearning", "description": "Ambil video pembelajaran dan dokumen slide dari halaman /learning MyBest."},
             {"name": "mira_submit_teaching_feedback", "category": "elearning", "description": "[WRITE] Kirim komentar pengajaran dosen (Sesuai/Tidak Sesuai) pada sesi absen."},
+            {"name": "mira_get_presence_questionnaire", "category": "elearning", "description": "Ambil kuesioner persepsi mahasiswa (gate presensi MyBest) per pernyataan Likert."},
+            {"name": "mira_submit_presence_questionnaire", "category": "elearning", "description": "[WRITE] Kirim jawaban kuesioner persepsi mahasiswa agar presensi bisa dilakukan."},
             {"name": "mira_get_quiz", "category": "elearning", "description": "Jadwal kuis latihan dan ujian online MyBest."},
             {"name": "mira_get_quiz_questions", "category": "elearning", "description": "Pratinjau butir soal kuis pilihan ganda dan opsi jawaban."},
             {"name": "mira_get_exams", "category": "elearning", "description": "Daftar jenis ujian semester Ujian Online BSI (latihan, UTS, UAS, pengganti, HER)."},
