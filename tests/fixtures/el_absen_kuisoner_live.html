@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<!-- Required meta tags -->
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+	<!-- Meta -->
+	<meta name="description" content="Responsive Bootstrap4 Dashboard Template">
+	<meta name="author" content="ParkerThemes">
+	<meta name="csrf-token" content="dummy_csrf_value_0123456789_abcde">
+	<link rel="shortcut icon" href="https://elearning.bsi.ac.id/assets/img/icon1.jfif" />
+	<!-- Title -->
+	<title>My Best</title>
+
+	
+
+
+	<!-- *************
+			************ Common Css Files *************
+		************ -->
+	<!-- Bootstrap css -->
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/css/bootstrap.min.css">
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/dist/sweetalert2.min.css">
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/dist/sweetalert2.css">
+
+	<!-- Icomoon Font Icons css -->
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/fonts/style.css">
+
+	<!-- Main css -->
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/css/main.css">
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/css/dosen-shell.css">
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/css/dark-theme.css?v=1793842429">
+	<!-- Data Tables -->
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/vendor/datatables/dataTables.bs4.css" />
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/vendor/datatables/dataTables.bs4-custom.css" />
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/vendor/datatables/buttons.bs.css" />
+
+
+
+	<!-- *************
+			************ Vendor Css Files *************
+		************ -->
+	<!-- DateRange css -->
+	<link rel="stylesheet" href="https://elearning.bsi.ac.id/assets/vendor/daterange/daterange.css" />
+	
+	
+
+</head>
+
+<body>
+
+	<!-- Loading starts -->
+	
+	<!-- Loading ends -->
+
+
+	<!-- Page wrapper start -->
+	<div class="page-wrapper">
+
+		<!-- Sidebar wrapper start -->
+		<nav id="sidebar" class="sidebar-wrapper">
+			<div class="sidebar-head">
+				<a href="https://elearning.bsi.ac.id/user/dashboard" class="shell-brand" aria-label="Kembali ke dashboard">
+					<span class="shell-brand-mark">
+						<img src="https://elearning.bsi.ac.id/eliteadmin/minilogo_bsi.png" alt="Logo BSI">
+					</span>
+					<span class="shell-brand-copy">
+						<strong>MyBest</strong>
+						<small>Portal Mahasiswa</small>
+					</span>
+				</a>
+			</div>
+
+			<!-- Sidebar content start -->
+			<div class="sidebar-content">
+
+    <!-- sidebar menu start -->
+    <div class="sidebar-menu">
+        <ul>
+            <li class="header-menu">Menu Utama</li>
+
+            <li class="sidebar-item ">
+                <a href="https://elearning.bsi.ac.id/user/dashboard">
+                    <i class="icon-devices_other"></i>
+                    <span class="menu-text">Dashboard</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="https://elearning.bsi.ac.id/student-2">
+                    <i class="icon-airplay"></i>
+                    <span class="menu-text">Student V2</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item ">
+                <a href="https://elearning.bsi.ac.id/profil">
+                    <i class="icon-user1"></i>
+                    <span class="menu-text">Profil</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a href="https://elearning.bsi.ac.id/halaman-ujian">
+                    <i class="icon-edit1"></i>
+                    <span class="menu-text">Ujian</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item ">
+                <a href="https://elearning.bsi.ac.id/toefl">
+                    <i class="icon-book"></i>
+                    <span class="menu-text">TOEFL</span>
+                </a>
+            </li>
+
+            
+
+            <li class="sidebar-dropdown ">
+                <a href="#">
+                    <i class="icon-calendar"></i>
+                    <span class="menu-text">Jadwal Kuliah</span>
+                </a>
+                <div class="sidebar-submenu">
+                    <ul>
+                        <li>
+                            <a href="https://elearning.bsi.ac.id/sch">Jadwal Kuliah</a>
+                        </li>
+                        <li>
+                            <a href="https://elearning.bsi.ac.id/kuliah-pengganti">Kuliah Pengganti</a>
+                        </li>
+                        <li>
+                            <a href="https://elearning.bsi.ac.id/exercise">Kuis</a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+
+            
+            <li class="sidebar-item">
+                <form method="POST" action="https://elearning.bsi.ac.id/logout" id="sidebar-logout-form">
+                    <input type="hidden" name="_token" value="dummy_csrf_value_0123456789_abcde" autocomplete="off">                    <a href="https://elearning.bsi.ac.id/logout" onclick="event.preventDefault(); document.getElementById('sidebar-logout-form').submit();">
+                        <i class="icon-log-out1"></i>
+                        <span class="menu-text">Keluar</span>
+                    </a>
+                </form>
+            </li>
+
+        </ul>
+    </div>
+    <!-- sidebar menu end -->
+
+</div>
+			<!-- Sidebar content end -->
+		</nav>
+		<!-- Sidebar wrapper end -->
+		<div id="overlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+		<!-- Page content start  -->
+		<div class="page-content">
+
+			<!-- Header start -->
+			<header class="header">
+    <div class="header-context-wrap">
+        <a id="pin-sidebar" href="#" class="sidebar-collapse" aria-label="Ringkas menu navigasi" title="Ringkas menu">
+            <i class="icon-menu"></i>
+        </a>
+
+        <a id="toggle-sidebar" href="#" class="mobile-menu-button" aria-label="Buka menu navigasi">
+            <i class="icon-menu"></i>
+        </a>
+
+        <div class="header-context">
+            <span class="header-kicker">Portal Akademik Mahasiswa</span>
+            <div class="header-title">
+                <span class="header-status-dot" aria-hidden="true"></span>
+                Universitas Bina Sarana DUMMY
+            </div>
+        </div>
+    </div>
+
+    <div class="header-items">
+        <ul class="header-actions">
+            <li class="theme-toggle-item">
+                <button type="button" class="theme-toggle-btn" aria-label="Ganti mode tampilan" title="Ganti mode tampilan">
+                    <i class="icon-moon theme-icon-moon"></i>
+                    <i class="icon-sun theme-icon-sun"></i>
+                </button>
+            </li>
+            <li class="dropdown">
+                <a href="#" id="userSettings" class="user-settings" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <span class="user-summary">
+                        <span class="user-display-name">DUMMY</span>
+                        <span class="user-identifier">NIM DUMMY</span>
+                    </span>
+                    <span class="avatar">YV</span>
+                    <i class="icon-chevron-down user-chevron" aria-hidden="true"></i>
+                </a>
+
+                <div class="dropdown-menu dropdown-menu-right user-dropdown" aria-labelledby="userSettings">
+                    <div class="dropdown-user-card">
+                        <span class="dropdown-avatar">YV</span>
+                        <span>
+                            <strong>DUMMY</strong>
+                            <small>yukenvelino11@gmail.com</small>
+                        </span>
+                    </div>
+
+                    <div class="header-profile-actions">
+                        <a href="#" class="theme-toggle-action">
+                            <i class="icon-moon theme-icon-moon"></i>
+                            <i class="icon-sun theme-icon-sun"></i>
+                            <span>Mode Tampilan</span>
+                        </a>
+
+                        <a href="https://elearning.bsi.ac.id/profil">
+                            <i class="icon-settings1"></i>
+                            <span>Pengaturan akun</span>
+                        </a>
+
+                        <form method="POST" action="https://elearning.bsi.ac.id/logout">
+                            <input type="hidden" name="_token" value="dummy_csrf_value_0123456789_abcde" autocomplete="off">                            <button type="submit" class="header-logout-button">
+                                <i class="icon-log-out1"></i>
+                                <span>Keluar</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </div>
+</header>			<!-- Header end -->
+
+			<!-- Page header start -->
+			<div class="page-header">
+				<ol class="breadcrumb">
+					<li class="breadcrumb-item font-weight-bold text-primary" style="font-size: 1.1rem;">
+						Universitas Bina Sarana DUMMY
+					</li>
+				</ol>
+			</div>
+			<!-- Page header end -->
+
+			<!-- Main container start -->
+			<div class="main-container">
+				
+
+
+<div class="row gutters">
+    <div class="col-xl-2 col-lg-3 col-md-3 col-sm-3 col-4">
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-account_circle"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>DUMMY</h5>
+                <p>Dosen</p>
+            </div>
+        </div>
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-home2"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>EN2-P1</h5>
+                <p>Ruang</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-lg-3 col-md-3 col-sm-3 col-6">
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-documents"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>BAHASAINGGRISI</h5>
+                <p>Matakuliah</p>
+            </div>
+        </div>
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-layers"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>DUMMY</h5>
+                <p>Kelas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-lg-2 col-md-2 col-sm-2 col-4">
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-watch_later"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>09:10</h5>
+                <p>Jam Masuk</p>
+            </div>
+        </div>
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-date_range"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>Selasa</h5>
+                <p>Hari</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-lg-2 col-md-2 col-sm-2 col-4">
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-clock1"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>10:50</h5>
+                <p>Jam Keluar</p>
+                
+            </div>
+        </div>
+        <div class="info-tiles">
+            <div class="info-icon">
+                <i class="icon-dribbble-with-circle"></i>
+            </div>
+            <div class="stats-detail">
+                <h5>DUMMY</h5>
+                <p>Kode MTK</p>
+                
+            </div>
+        </div>
+    </div>
+   
+    
+    <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 col-12">
+        <div class="info-tiles action-tiles">
+            
+                           
+                        
+                            
+                                    
+                    <div class="d-flex flex-column align-items-center justify-content-center text-center w-100 py-3">
+                        <p class="mb-2">Anda harus mengisi kuesioner terlebih dahulu sebelum presensi.</p>
+                        <button type="button" class="btn btn-info btn-rounded px-4 py-2 font-weight-bold shadow-sm" data-toggle="modal" data-target="#exampleModalLarge">
+                            Isi Kuisioner
+                        </button>
+                    </div>
+                                            
+        </div>
+    </div>
+       
+
+<div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12 mt-4">
+    <!-- Row start -->
+    <div class="row gutters mt-3 mb-5">
+
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+<!-- Button trigger modal -->
+
+        <!-- Modal Lebar -->
+        <div class="modal fade" id="exampleModalLarge" tabindex="-1" role="dialog" aria-labelledby="exampleModalLargeLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg" role="document"> <!-- Perhatikan kelas 'modal-lg' di sini -->
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="exampleModalLargeLabel">FORM PERSEPSI MAHASISWA MENGENAI DOSEN</h5>
+                  <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+                <div class="modal-body">
+                    <form method="POST" action="/store/kuisoner-mpd" enctype="multipart/form-data">
+                        <input type="hidden" name="_token" value="dummy_csrf_value_0123456789_abcde" autocomplete="off">                        <p><b>FORM PERSEPSI MAHASISWA MENGENAI DOSEN </b> (Diisi sebanyak Jumlah Dosen)</p>
+                        <!-- /.col-->
+                        <hr>
+                        <div class="tab-content rounded-bottom">
+                            <div><label class="form-label"><b> F1 PROFIL RESPONDEN </b></label> </div>
+                            <div class="tab-pane p-3 active preview" role="tabpanel" id="preview-1004">
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="staticEmail"> <b> F1-1 </b> NIM</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="nim" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="staticEmail"> <b> F1-2 </b> Nama</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="name" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="staticEmail"> <b> F1-3 </b> Kelas</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="kelas" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="inputPassword"><b> F1-4 </b>Program Studi</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="prodi" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="inputPassword"><b> F1-5 </b>UPPS</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="upps" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="inputPassword"><b> F2-1 </b>Dosen</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="nip_dosen" readonly="" value="DUMMY">
+                                        <input type="hidden" name="mtk" value="DUMMY">
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-8 row">
+                                    <label class="col-sm-4 col-form-label" for="inputPassword"><b> F2-2 </b>Periode</label>
+                                    <div class="col-sm-6">
+                                        <input class="form-control" id="staticEmail" type="text" name="periode" readonly="" value="DUMMY">
+                                    </div>
+                                </div>
+                                <hr>
+                            </div>
+        
+                            <label class="col-md-12 control-label mb-3">
+            Jawablah dengan memilih salah satu jawaban yang tersedia sesuai persepsi Anda terhadap dosen tersebut.
+        </label>
+        <div class="table-responsive">
+            <table class="table table-striped mb-none">
+                <thead>
+                    <tr>
+                        <th style="min-width: 320px; width: 40%;">Pernyataan Mengenai Dosen</th>
+                                                    <th class="text-center align-middle" style="min-width: 105px; font-size: 11px;">Sangat Setuju</th>
+                                                    <th class="text-center align-middle" style="min-width: 105px; font-size: 11px;">Setuju</th>
+                                                    <th class="text-center align-middle" style="min-width: 105px; font-size: 11px;">Cukup Setuju</th>
+                                                    <th class="text-center align-middle" style="min-width: 105px; font-size: 11px;">Tidak Setuju</th>
+                                                    <th class="text-center align-middle" style="min-width: 105px; font-size: 11px;">Sangat Tidak Setuju</th>
+                                            </tr>
+                </thead>
+                <tbody>
+                                                                    <tr class="bg-light">
+                            <td colspan="6" class="font-weight-bold">
+                                F3 — Kemampuan Mengajar Dosen
+                            </td>
+                        </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Menguasai materi yang diajarkan
+                                    <span class="text-muted">(F31)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f31]"
+                                            value="5"
+                                            aria-label="F31: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f31]"
+                                            value="4"
+                                            aria-label="F31: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f31]"
+                                            value="3"
+                                            aria-label="F31: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f31]"
+                                            value="2"
+                                            aria-label="F31: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f31]"
+                                            value="1"
+                                            aria-label="F31: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Menyampaikan materi dengan jelas
+                                    <span class="text-muted">(F32)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f32]"
+                                            value="5"
+                                            aria-label="F32: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f32]"
+                                            value="4"
+                                            aria-label="F32: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f32]"
+                                            value="3"
+                                            aria-label="F32: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f32]"
+                                            value="2"
+                                            aria-label="F32: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f32]"
+                                            value="1"
+                                            aria-label="F32: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Saya memahami &quot;CPL Program Studi yang dibebankan pada Mata Kuliah&quot; yang disampaikan oleh Dosen
+                                    <span class="text-muted">(F33)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f33]"
+                                            value="5"
+                                            aria-label="F33: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f33]"
+                                            value="4"
+                                            aria-label="F33: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f33]"
+                                            value="3"
+                                            aria-label="F33: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f33]"
+                                            value="2"
+                                            aria-label="F33: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f33]"
+                                            value="1"
+                                            aria-label="F33: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Memberikan materi tambahan yang beragam
+                                    <span class="text-muted">(F34)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f34]"
+                                            value="5"
+                                            aria-label="F34: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f34]"
+                                            value="4"
+                                            aria-label="F34: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f34]"
+                                            value="3"
+                                            aria-label="F34: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f34]"
+                                            value="2"
+                                            aria-label="F34: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f34]"
+                                            value="1"
+                                            aria-label="F34: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                                                            <tr class="bg-light">
+                            <td colspan="6" class="font-weight-bold">
+                                F4 — Kemampuan Berkomunikasi Dosen dengan Mahasiswa
+                            </td>
+                        </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Melakukan diskusi dengan mahasiswa
+                                    <span class="text-muted">(F41)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f41]"
+                                            value="5"
+                                            aria-label="F41: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f41]"
+                                            value="4"
+                                            aria-label="F41: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f41]"
+                                            value="3"
+                                            aria-label="F41: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f41]"
+                                            value="2"
+                                            aria-label="F41: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f41]"
+                                            value="1"
+                                            aria-label="F41: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Mampu memotivasi mahasiswa
+                                    <span class="text-muted">(F42)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f42]"
+                                            value="5"
+                                            aria-label="F42: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f42]"
+                                            value="4"
+                                            aria-label="F42: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f42]"
+                                            value="3"
+                                            aria-label="F42: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f42]"
+                                            value="2"
+                                            aria-label="F42: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f42]"
+                                            value="1"
+                                            aria-label="F42: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Memberikan informasi akademik dengan tepat
+                                    <span class="text-muted">(F43)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f43]"
+                                            value="5"
+                                            aria-label="F43: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f43]"
+                                            value="4"
+                                            aria-label="F43: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f43]"
+                                            value="3"
+                                            aria-label="F43: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f43]"
+                                            value="2"
+                                            aria-label="F43: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f43]"
+                                            value="1"
+                                            aria-label="F43: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Tanggap terhadap permasalahan akademik mahasiswa
+                                    <span class="text-muted">(F44)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f44]"
+                                            value="5"
+                                            aria-label="F44: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f44]"
+                                            value="4"
+                                            aria-label="F44: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f44]"
+                                            value="3"
+                                            aria-label="F44: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f44]"
+                                            value="2"
+                                            aria-label="F44: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f44]"
+                                            value="1"
+                                            aria-label="F44: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                                                            <tr class="bg-light">
+                            <td colspan="6" class="font-weight-bold">
+                                F5 — Perilaku dan Sikap Dosen
+                            </td>
+                        </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Disiplin dalam waktu (memulai dan mengakhiri) perkuliahan
+                                    <span class="text-muted">(F51)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f51]"
+                                            value="5"
+                                            aria-label="F51: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f51]"
+                                            value="4"
+                                            aria-label="F51: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f51]"
+                                            value="3"
+                                            aria-label="F51: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f51]"
+                                            value="2"
+                                            aria-label="F51: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f51]"
+                                            value="1"
+                                            aria-label="F51: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Mengenakan pakaian dengan rapi
+                                    <span class="text-muted">(F52)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f52]"
+                                            value="5"
+                                            aria-label="F52: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f52]"
+                                            value="4"
+                                            aria-label="F52: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f52]"
+                                            value="3"
+                                            aria-label="F52: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f52]"
+                                            value="2"
+                                            aria-label="F52: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f52]"
+                                            value="1"
+                                            aria-label="F52: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Jarang mengosongkan perkuliahan
+                                    <span class="text-muted">(F53)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f53]"
+                                            value="5"
+                                            aria-label="F53: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f53]"
+                                            value="4"
+                                            aria-label="F53: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f53]"
+                                            value="3"
+                                            aria-label="F53: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f53]"
+                                            value="2"
+                                            aria-label="F53: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f53]"
+                                            value="1"
+                                            aria-label="F53: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                    <tr>
+                                <td class="align-middle">
+                                    Memberikan contoh sikap yang baik kepada mahasiswa
+                                    <span class="text-muted">(F54)</span>
+                                                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f54]"
+                                            value="5"
+                                            aria-label="F54: Sangat Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f54]"
+                                            value="4"
+                                            aria-label="F54: Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f54]"
+                                            value="3"
+                                            aria-label="F54: Cukup Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f54]"
+                                            value="2"
+                                            aria-label="F54: Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                                    <td class="text-center align-middle">
+                                        <input
+                                            type="radio"
+                                            name="answers[f54]"
+                                            value="1"
+                                            aria-label="F54: Sangat Tidak Setuju"
+                                            
+                                            required
+                                        >
+                                    </td>
+                                                            </tr>
+                                                            </tbody>
+            </table>
+        </div>
+    
+            <div class="form-group mt-4">
+            <label for="answer_51" class="font-weight-bold">
+                F6 — Berikan masukan Anda mengenai mata kuliah dan dosen
+                                    <small class="text-muted">(opsional)</small>
+                            </label>
+            <textarea
+                id="answer_51"
+                name="answers[f6]"
+                rows="4"
+                class="form-control"
+                maxlength="5000"
+                
+            ></textarea>
+        </div>
+                                <button type="submit" class="btn btn-info">Kirim</button>
+
+                </div>
+            </form>
+                </div>
+                
+              </div>
+            </div>
+          </div>
+    </div>
+    
+    <!-- Row end -->
+    <div class="table-container">
+        <div class="t-header">Rekap Absen</div>
+        <div class="table-responsive">
+            
+            <table id="myTable" class="table custom-table">
+                <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Status Absen</th>
+                      <th>Tanggal</th>
+                      <th>Matakuliah</th>
+                      <th>Pertemuan</th>
+                      <th>Rangkuman</th>
+                      <th>Berita Acara</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+        </table>
+        </div>
+    </div>
+   
+			</div>
+			<!-- Main container end -->
+
+		</div>
+		<!-- Page content end -->
+
+	</div>
+	<!-- Page wrapper end -->
+	<!-- Floating Chat Icon -->
+	<div id="chat-icon" class="chatx-icon">
+		<div class="chatx-user">
+			<img src="https://elearning.bsi.ac.id/assets/img/MyBest-chat.png" alt="Chat">
+			<span id="chat-user-count" class="chatx-badge">0</span>
+		</div>
+	</div>
+
+	<!-- Chat Box -->
+	<div id="chat-box" class="chatx-box">
+		<div class="chatx-header">
+			<h5>Users Online</h5>
+			<button id="close-chat" class="close">&times;</button>
+		</div>
+		<div class="chatx-body" id="chat-user-scroll">
+			<input type="text" id="search-user" placeholder="Cari user..." class="chatx-search-input">
+			<ul id="chat-user-list"></ul>
+		</div>
+	</div>
+
+	<!-- Private Chat Window -->
+	<div id="private-chat" class="private-chat hidden">
+		<div class="chatx-header">
+			<h5 id="private-chat-title">Chat</h5>
+			<button id="close-private-chat" class="close">&times;</button>
+		</div>
+		<div class="chatx-body" id="private-chat-messages"></div>
+		<div class="chatx-footer">
+			<input type="text" id="private-message" placeholder="Ketik pesan...">
+			<button onclick="sendPrivateMessage()">Kirim</button>
+		</div>
+	</div>
+
+
+	
+	<!-- Required jQuery first, then Bootstrap Bundle JS -->
+	
+	
+	
+	
+	
+
+
+	<!-- *************
+			************ Vendor Js Files *************
+		************* -->
+	<!-- Slimscroll JS -->
+	
+	
+	<!-- Daterange -->
+	
+	
+	<!-- Custom Data tables -->
+	
+	
+	<!-- Data Tables -->
+	
+	
+	<!-- Download / CSV / Copy / Print -->
+	
+	
+	
+	
+	
+	
+	<!-- Main JS -->
+	
+	
+	
+	<!-- Lobipanel -->
+	
+	
+	
+
+	
+	
+    </body>
+
+</html>

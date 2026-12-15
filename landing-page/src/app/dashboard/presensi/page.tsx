@@ -9,6 +9,7 @@ import {
   MapPin,
   User,
   CheckCircle2,
+  ClipboardList,
   XCircle,
   AlertCircle,
   ChevronDown,
@@ -114,10 +115,36 @@ interface PresenceData {
   jam_keluar?: string;
   status_sesi?: string | null;
   can_submit?: boolean;
+  questionnaire_required?: boolean;
+  questionnaire_available?: boolean;
   total_kehadiran?: number;
   /** Sudah absen hari ini menurut rekap MyBest. */
   present_today?: boolean;
   riwayat?: PresenceRecord[];
+}
+
+interface QuestionnaireOption {
+  value: string;
+  label: string;
+}
+
+interface QuestionnaireQuestion {
+  code: string;
+  statement: string;
+  required: boolean;
+  options: QuestionnaireOption[];
+}
+
+interface QuestionnaireSection {
+  title: string;
+  questions: QuestionnaireQuestion[];
+}
+
+interface QuestionnaireData {
+  available: boolean;
+  required: boolean;
+  sections: QuestionnaireSection[];
+  comment: { code: string; label: string } | null;
 }
 
 type Phase = "present" | "open" | "waiting" | "live" | "ended" | "off";
@@ -320,6 +347,66 @@ export default function PresensiPage() {
   const [feedbackSending, setFeedbackSending] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [questionnaire, setQuestionnaire] = useState<QuestionnaireData | null>(null);
+  const [questionnaireLoading, setQuestionnaireLoading] = useState(false);
+  const [questionnaireError, setQuestionnaireError] = useState<string | null>(null);
+  const [questionnaireNonce, setQuestionnaireNonce] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [questionnaireComment, setQuestionnaireComment] = useState("");
+  const [questionnaireSending, setQuestionnaireSending] = useState(false);
+  const [questionnaireMessage, setQuestionnaireMessage] = useState<string | null>(null);
+  const [questionnaireDone, setQuestionnaireDone] = useState(false);
+  const questionnaireRequired = Boolean(pData?.questionnaire_required);
+
+  useEffect(() => {
+    if (!questionnaireRequired || !token || questionnaire) return;
+    let cancelled = false;
+    setQuestionnaireLoading(true);
+    setQuestionnaireError(null);
+    apiFetch<QuestionnaireData>(`/v1/elearning/presence/questionnaire?${absenQuery}`)
+      .then((data) => {
+        if (!cancelled) setQuestionnaire(data);
+      })
+      .catch((error) => {
+        if (!cancelled) setQuestionnaireError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
+      })
+      .finally(() => {
+        if (!cancelled) setQuestionnaireLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [questionnaireRequired, token, absenQuery, questionnaire, questionnaireNonce]);
+
+  async function handleSubmitQuestionnaire() {
+    if (!token || !questionnaire) return;
+    setQuestionnaireSending(true);
+    setQuestionnaireMessage(null);
+    setQuestionnaireError(null);
+    try {
+      const result = await apiFetch<{ success: boolean; message?: string }>(
+        "/v1/elearning/presence/questionnaire",
+        {
+          method: "POST",
+          json: {
+            token,
+            answers,
+            komentar: questionnaireComment.trim() || undefined,
+            absen_path: absenPath,
+          },
+        }
+      );
+      if (!result.success) throw new Error(result.message || "Kuesioner gagal dikirim.");
+      setQuestionnaireMessage(result.message || "Kuesioner berhasil dikirim. Sekarang presensi bisa dilakukan.");
+      setQuestionnaireDone(true);
+      clearApiCache("/v1/elearning/presence");
+      presenceApi.reload();
+    } catch (error) {
+      setQuestionnaireError(error instanceof Error ? error.message : "Kuesioner gagal dikirim.");
+    } finally {
+      setQuestionnaireSending(false);
+    }
+  }
 
   async function handleSendFeedback() {
     if (!token) return;
@@ -361,6 +448,13 @@ export default function PresensiPage() {
   useEffect(() => {
     wasOpen.current = null;
     setLiveNote(null);
+    setQuestionnaire(null);
+    setQuestionnaireLoading(false);
+    setQuestionnaireError(null);
+    setAnswers({});
+    setQuestionnaireComment("");
+    setQuestionnaireMessage(null);
+    setQuestionnaireDone(false);
   }, [token]);
 
   async function handleSubmitPresence() {
@@ -444,6 +538,12 @@ export default function PresensiPage() {
   const scheduleDay = dayName(activeMakeup?.hari || pData?.hari || activeCourse?.hari);
   const nextDate = activeTiming ? activeTiming.date : null;
   const presentToday = Boolean(pData?.present_today) || (activeCourse !== null && justPresent === courseKey(activeCourse));
+  const gateActive = questionnaireRequired && !presentToday;
+  const allQuestions = questionnaire?.sections.flatMap((s) => s.questions) ?? [];
+  const requiredQuestions = allQuestions.filter((q) => q.required);
+  const answeredRequired = requiredQuestions.filter((q) => answers[q.code] !== undefined).length;
+  const canSubmitQuestionnaire =
+    !questionnaireSending && requiredQuestions.length > 0 && answeredRequired === requiredQuestions.length;
   let phase: Phase;
   if (presentToday) phase = "present";
   else if (isActiveSession) phase = "open";
@@ -459,13 +559,14 @@ export default function PresensiPage() {
         : scheduleDay
           ? `hari ${scheduleDay}`
           : "sesuai jadwal";
-  const copy =
-    phase === "off"
+  const copy = gateActive
+    ? { chip: "Isi Kuesioner Dulu", button: "Isi kuesioner untuk membuka presensi" }
+    : phase === "off"
       ? { chip: activeTiming?.daysAway === 1 ? "Besok" : scheduleDay ? `Jadwal ${scheduleDay}` : PHASE_COPY.off.chip, button: `Absen dibuka ${nextDay}` }
       : phase === "ended" && activeTiming
         ? { chip: PHASE_COPY.ended.chip, button: "Kelas hari ini sudah selesai" }
         : PHASE_COPY[phase];
-  const canAbsen = phase === "open";
+  const canAbsen = phase === "open" && !gateActive;
 
   // Semua kuliah pengganti yang belum lewat, urut tanggal; dipetakan ke mapel agar absennya bisa langsung dibuka.
   const upcomingMakeups = makeups
@@ -510,6 +611,12 @@ export default function PresensiPage() {
           setFeedbackMessage(null);
           setFeedbackError(null);
           setFeedbackText("");
+          setQuestionnaire(null);
+          setQuestionnaireError(null);
+          setAnswers({});
+          setQuestionnaireComment("");
+          setQuestionnaireMessage(null);
+          setQuestionnaireDone(false);
         }}
       />
 
@@ -663,6 +770,144 @@ export default function PresensiPage() {
             >
               {submitError || submitMessage}
             </div>
+          )}
+
+          {questionnaireDone && questionnaireMessage && (
+            <div
+              className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]"
+              role="status"
+            >
+              {questionnaireMessage} Tombol absen di atas sekarang aktif.
+            </div>
+          )}
+
+          {token && gateActive && !questionnaireDone && (
+            <section className="glass-card p-4 sm:p-6" aria-labelledby="kuesioner-title">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="px-icon flex h-9 w-9 shrink-0 items-center justify-center">
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 id="kuesioner-title" className="text-base font-display font-bold text-foreground">
+                    Kuesioner Persepsi Mahasiswa Mengenai Dosen
+                  </h3>
+                  <p className="text-xs text-secondary">
+                    MyBest mewajibkan kuesioner ini sebelum presensi dicatat. Semua pernyataan wajib dijawab.
+                  </p>
+                </div>
+              </div>
+
+              {questionnaireLoading && (
+                <p className="text-sm text-secondary" role="status">
+                  Memuat kuesioner...
+                </p>
+              )}
+
+              {questionnaireError && !questionnaire && (
+                <div className="space-y-3">
+                  <div
+                    className="px-frame break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
+                    role="alert"
+                  >
+                    {questionnaireError}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuestionnaireError(null);
+                      setQuestionnaireNonce((n) => n + 1);
+                    }}
+                    className="px-btn inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold"
+                  >
+                    <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                    Muat ulang kuesioner
+                  </button>
+                </div>
+              )}
+
+              {questionnaire &&
+                questionnaire.sections.map((section) => (
+                  <div key={section.title} className="mt-5">
+                    <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-secondary">
+                      {section.title}
+                    </h4>
+                    <div className="mt-3 space-y-4">
+                      {section.questions.map((question) => (
+                        <fieldset key={question.code}>
+                          <legend className="text-sm font-semibold text-foreground">
+                            {question.statement}
+                            {question.required ? "" : " (opsional)"}
+                          </legend>
+                          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                            {question.options.map((option) => (
+                              <label
+                                key={option.value}
+                                className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground"
+                              >
+                                <input
+                                  type="radio"
+                                  name={`kuesioner-${question.code}`}
+                                  className="h-4 w-4 accent-[#0369A1]"
+                                  checked={answers[question.code] === Number(option.value)}
+                                  onChange={() =>
+                                    setAnswers((prev) => ({ ...prev, [question.code]: Number(option.value) }))
+                                  }
+                                />
+                                {option.label}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+              {questionnaire?.comment && (
+                <div className="mt-5">
+                  <label
+                    htmlFor="kuesioner-masukan"
+                    className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-secondary"
+                  >
+                    {questionnaire.comment.label}
+                  </label>
+                  <textarea
+                    id="kuesioner-masukan"
+                    className="px-input min-h-24 w-full p-3 text-sm"
+                    placeholder="Tulis masukan untuk program studi (opsional)..."
+                    maxLength={1000}
+                    value={questionnaireComment}
+                    onChange={(event) => setQuestionnaireComment(event.target.value)}
+                  />
+                </div>
+              )}
+
+              {questionnaireError && questionnaire && (
+                <div
+                  className="px-frame mt-4 break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
+                  role="alert"
+                >
+                  {questionnaireError}
+                </div>
+              )}
+
+              {questionnaire && (
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleSubmitQuestionnaire}
+                    disabled={!canSubmitQuestionnaire}
+                    className="px-btn inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    {questionnaireSending ? "Mengirim kuesioner..." : "Kirim Kuesioner"}
+                  </button>
+                  <p className="text-xs text-secondary">
+                    {answeredRequired} dari {requiredQuestions.length} pernyataan wajib terjawab
+                  </p>
+                </div>
+              )}
+            </section>
           )}
 
           {token && (
