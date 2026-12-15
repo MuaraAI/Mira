@@ -113,7 +113,27 @@ API_DOCS_DATA: dict[str, Any] = {
                 "path": "/v1/studentv2/grades",
                 "method": "GET",
                 "auth": "Session / API Key",
-                "description": "Transkrip Nilai Murni SIAKAD: Absen 20%, Tugas 25%, UTS 25%, UAS 30%, Total, dan Grade.",
+                "description": "Transkrip Nilai Murni SIAKAD: Absen 20%, Tugas 25%, UTS 25%, UAS 30%, Total, dan Grade. Bila nilai tergerbang kuesioner, items kosong dan field gate berisi teks gerbangnya.",
+            },
+            {
+                "path": "/v1/studentv2/kuesioner",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Daftar survei kuesioner SIAKAD (slug, judul, periode, status dibuka/ditutup), mis. layanan (gerbang nilai-murni) dan visi-misi.",
+            },
+            {
+                "path": "/v1/studentv2/kuesioner/form",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "params": {"survey": "Slug survei, mis. 'layanan'"},
+                "description": "Pertanyaan kuesioner per aspek (Likert/Checkbox/Teks) tanpa _token/profil. Jawab dengan POST /v1/studentv2/kuesioner/submit.",
+            },
+            {
+                "path": "/v1/studentv2/kuesioner/submit",
+                "method": "POST",
+                "auth": "Session / API Key",
+                "params": {"survey": "Slug survei, mis. 'layanan'", "answers": "Jawaban per kode pertanyaan, mis. {'f21': 5, 'f22': ['1','3']}"},
+                "description": "[WRITE] Kirim jawaban kuesioner SIAKAD lewat form resmi kampus. Input hidden dan _token diambil ulang dari form live; pengiriman diverifikasi dengan memuat ulang halaman survei.",
             },
             {
                 "path": "/v1/studentv2/khs",
@@ -799,13 +819,15 @@ API_DOCS_DATA: dict[str, Any] = {
     "mcp": {
         "server_url": "https://api.muaraai.com/v1/mira/mcp",
         "transport": "streamable-http",
-        "total_tools": 44,
-        "tools_note": "Tersedia 44 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
+        "total_tools": 46,
+        "tools_note": "Tersedia 46 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
         "tools": [
             # SIAKAD
             {"name": "mira_get_profile", "category": "siakad", "description": "Biodata lengkap mahasiswa, kelas, prodi, dan status akademik."},
             {"name": "mira_get_schedule", "category": "siakad", "description": "Jadwal kuliah semester berjalan (hari, jam, ruang, dosen)."},
             {"name": "mira_get_grades", "category": "siakad", "description": "Rekap Nilai Murni SIAKAD (absen, tugas, UTS, UAS, total)."},
+            {"name": "mira_get_kuesioner", "category": "siakad", "description": "Daftar survei kuesioner SIAKAD atau form pertanyaan satu survei (gerbang nilai-murni)."},
+            {"name": "mira_submit_kuesioner", "category": "siakad", "description": "[WRITE] Kirim jawaban kuesioner SIAKAD agar gerbang nilai-murni terbuka."},
             {"name": "mira_get_khs", "category": "siakad", "description": "Kartu Hasil Studi (KHS) dan IPK kumulatif semester."},
             {"name": "mira_get_krs", "category": "siakad", "description": "Kartu Rencana Studi (KRS) aktif dan kelompok ujian."},
             {"name": "mira_get_uts", "category": "siakad", "description": "Jadwal online dan unduhan soal ruang UTS."},

@@ -25,6 +25,7 @@ Server Model Context Protocol (MCP) Mira menyediakan **42 tools akademik** teris
    - `mira_submit_discussion_comment` & `mira_create_discussion`
    - `mira_submit_teaching_feedback`
    - `mira_submit_presence_questionnaire`
+   - `mira_submit_kuesioner`
 
 ## Penanganan Galat Umum
 

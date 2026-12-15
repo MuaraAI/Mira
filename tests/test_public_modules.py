@@ -1,7 +1,13 @@
-import pytest
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
 from app.modules.news import parse_wp_posts, parse_wp_post_detail
-from app.modules.repository import parse_repository_items
+from app.modules.repository import RepositoryClient, parse_repository_items
 from app.modules.ejournal import parse_journal_catalog
+
+FIXTURES = Path(__file__).parent / "fixtures"
+REPO_ITEM_URL = re.compile(r"^https://repository\.bsi\.ac\.id/repo/\d+/")
 
 def test_parse_wp_posts():
     sample_raw = [
@@ -57,6 +63,61 @@ def test_parse_repository_items():
     assert items[0]["id"] == "1234"
     assert items[0]["title"] == "Sistem Informasi Penjualan"
     assert items[1]["id"] == "5678"
+
+def test_parse_repository_items_cari_live_fixture():
+    html = (FIXTURES / "repo_cari.html").read_text(encoding="utf-8")
+    items = parse_repository_items(html)
+    assert len(items) >= 3
+    assert all(REPO_ITEM_URL.match(i["url"]) for i in items)
+    assert all(i["id"].isdigit() for i in items)
+    assert not any("hits" in i["title"] for i in items)
+
+
+def test_parse_repository_items_home_live_fixture():
+    html = (FIXTURES / "repo_home.html").read_text(encoding="utf-8")
+    items = parse_repository_items(html)
+    assert len(items) >= 5
+    assert all(REPO_ITEM_URL.match(i["url"]) for i in items)
+    assert not any("hits" in i["title"] for i in items)
+
+
+def test_repository_fetch_search_uses_cari_first(monkeypatch):
+    import app.modules.repository as repo_mod
+
+    body = (FIXTURES / "repo_cari.html").read_bytes()
+    calls: list[str] = []
+
+    class FakeFetcher:
+        @staticmethod
+        def get(url, timeout=None, impersonate=None, proxy=None):
+            calls.append(url)
+            return SimpleNamespace(status=200, body=body)
+
+    monkeypatch.setattr(repo_mod, "Fetcher", FakeFetcher)
+    html = RepositoryClient().fetch_search("sistem informasi")
+    assert "latest-research" in html
+    assert calls[0].endswith("/repo/cari?q=sistem+informasi")
+
+
+def test_repository_fetch_search_fallback_order(monkeypatch):
+    import app.modules.repository as repo_mod
+
+    body = (FIXTURES / "repo_cari.html").read_bytes()
+    calls: list[str] = []
+
+    class FakeFetcher:
+        @staticmethod
+        def get(url, timeout=None, impersonate=None, proxy=None):
+            calls.append(url)
+            if "/repo/cari" in url:
+                return SimpleNamespace(status=404, body=b"not found")
+            return SimpleNamespace(status=200, body=body)
+
+    monkeypatch.setattr(repo_mod, "Fetcher", FakeFetcher)
+    html = RepositoryClient().fetch_search("x")
+    assert html
+    assert "/cgi/search/simple" in calls[1]
+
 
 def test_parse_journal_catalog():
     sample_html = """

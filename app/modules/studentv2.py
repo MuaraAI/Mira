@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from pydantic import BaseModel, Field
 from scrapling.parser import Adaptor
 
 logger = logging.getLogger("app.studentv2")
@@ -160,14 +161,650 @@ def parse_grades(html: str) -> list[dict[str, Any]]:
 def parse_grades_gate(html: str) -> Optional[str]:
     """Teks gerbang rilis SIAKAD (SweetAlert), mis. 'Nilai Murni dapat dilihat pada
     tanggal ... WIB'. None bila halaman memuat tabel nilai normal."""
+    from html import unescape
+
     m = re.search(r"Swal\.fire\(\{[^}]*?text:\s*'([^']{5,300})'", html, re.S)
-    return m.group(1).strip() if m and "<table" not in html.lower() else None
+    return unescape(m.group(1).strip()) if m and "<table" not in html.lower() else None
 
 def parse_grades_meta(html: str) -> dict[str, Any]:
     """Nilai + info gerbang rilis: {'items': [...], 'gate': teks | None}."""
     gate = parse_grades_gate(html)
     items = [] if gate else parse_grades(html)
     return {"items": items, "gate": gate}
+
+
+def _kws(text: Any) -> str:
+    return " ".join((text or "").split())
+
+
+def parse_kuesioner_surveys(html: str) -> list[dict[str, Any]]:
+    """Daftar survei dari /mahasiswa/kuesioner beserta periode & statusnya."""
+    page = Adaptor(html)
+    surveys: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for a in page.css("a[href*='/mahasiswa/kuesioner/']"):
+        href = (a.attrib.get("href") or "").strip()
+        path = urllib.parse.urlparse(href).path.rstrip("/")
+        slug = path.rsplit("/", 1)[-1] if path else ""
+        if not re.fullmatch(r"[a-z0-9-]+", slug) or slug in seen:
+            continue
+        seen.add(slug)
+        ctx = ""
+        node = a
+        for _ in range(5):
+            node = node.parent
+            if node is None:
+                break
+            ctx = _kws(node.get_all_text())
+            if len(ctx) >= 40:
+                break
+        m = re.search(
+            r"Kuesioner\s+(.+?)\s+Dibuka:\s*(\d{2}\s+\w+\s+\d{4})\s*-\s*Ditutup:\s*(\d{2}\s+\w+\s+\d{4})(?:\s+Periode)?\s*(Dibuka|Ditutup)",
+            ctx,
+        )
+        cta = _kws(a.get_all_text()) or None
+        if m:
+            surveys.append({
+                "slug": slug,
+                "title": f"Kuesioner {m.group(1).strip()}",
+                "path": f"/mahasiswa/kuesioner/{slug}",
+                "status": "open" if m.group(4) == "Dibuka" else "closed",
+                "opened_at": _kws(m.group(2)),
+                "closed_at": _kws(m.group(3)),
+                "cta": cta,
+            })
+        else:
+            surveys.append({
+                "slug": slug,
+                "title": _kws(a.get_all_text()) or slug,
+                "path": f"/mahasiswa/kuesioner/{slug}",
+                "status": "open" if cta else "unknown",
+                "opened_at": None,
+                "closed_at": None,
+                "cta": cta,
+            })
+    return surveys
+
+
+def _kuesioner_option_label(inp: Any, scale: list[str], idx: int) -> str:
+    """Label opsi dari label.form-check-label/label pembungkus terdekat."""
+    node = inp.parent
+    for _ in range(3):
+        if node is None:
+            break
+        if getattr(node, "tag", "") == "label":
+            text = _kws(node.get_all_text())
+            if text:
+                return text
+        for lab in node.css("label.form-check-label"):
+            text = _kws(lab.get_all_text())
+            if text:
+                return text
+        node = node.parent
+    if idx < len(scale):
+        return scale[idx]
+    return ""
+
+
+def _kuesioner_questions_from_table(
+    table: Any, section: str, out: list[dict[str, Any]], seen_inputs: set[tuple[str, str, str]]
+) -> None:
+    rows = table.css("tr")
+    scale: list[str] = []
+    for tr in rows[:3]:
+        cells = tr.css("td, th")
+        texts = [_kws(c.get_all_text()) for c in cells]
+        filled = [t for t in texts if t]
+        if len(filled) >= 3 and not tr.css("input"):
+            if filled[0].lower().startswith(("pernyataan", "persepsi")):
+                filled = filled[1:]
+            scale = [re.sub(r"\s*\(\d+\)\s*$", "", t).strip() for t in filled[-5:]]
+            if len(scale) >= 2:
+                break
+
+    sub = ""
+    for tr in rows:
+        cells = tr.css("td, th")
+        if not cells:
+            continue
+        texts = [_kws(c.get_all_text()) for c in cells]
+        cell_inputs: list[tuple[Any, int]] = []
+        for ci, cell in enumerate(cells):
+            for inp in cell.css("input"):
+                if (inp.attrib.get("type") or "text").lower() != "hidden":
+                    cell_inputs.append((inp, ci))
+        textareas = tr.css("textarea")
+        if not cell_inputs and not textareas:
+            if len(cells) == 1 and texts[0]:
+                sub = texts[0]
+            continue
+
+        spread = len(cells) > 1
+        groups: dict[str, list[tuple[Any, int]]] = {}
+        order: list[str] = []
+        for inp, ci in cell_inputs:
+            nm = inp.attrib.get("name") or ""
+            if nm not in groups:
+                groups[nm] = []
+                order.append(nm)
+            groups[nm].append((inp, ci))
+
+        for nm in order:
+            pairs = groups[nm]
+            inps = [p[0] for p in pairs]
+            types = {(i.attrib.get("type") or "text").lower() for i in inps}
+            for i in inps:
+                seen_inputs.add((nm, i.attrib.get("value", ""), (i.attrib.get("type") or "text").lower()))
+            required = any("required" in i.attrib for i in inps)
+            if types == {"text"}:
+                out.append({
+                    "code": nm, "kind": "text", "section": section, "sub": sub,
+                    "statement": texts[0] if texts else nm, "required": required, "options": [],
+                })
+                continue
+            options: list[dict[str, str]] = []
+            for idx, (inp, ci) in enumerate(pairs):
+                label = ""
+                if spread and scale and 1 <= ci <= len(scale):
+                    label = scale[ci - 1]
+                if not label:
+                    label = _kuesioner_option_label(inp, scale, idx)
+                value = inp.attrib.get("value", "")
+                options.append({"value": value, "label": label or value, "field_name": nm})
+            if spread:
+                statement = texts[0] if texts else nm
+            else:
+                statement = texts[0] if texts else nm
+                cut_candidates = [statement.find(o["label"]) for o in options if o["label"] and statement.find(o["label"]) >= 0]
+                if cut_candidates:
+                    statement = statement[: min(cut_candidates)].strip(" .-")
+            if "checkbox" in types:
+                kind = "choice_multi"
+                code = nm[:-2] if nm.endswith("[]") else nm
+            elif all(o["value"].isdigit() and 1 <= int(o["value"]) <= 5 for o in options):
+                kind = "likert"
+                code = nm
+            else:
+                kind = "choice"
+                code = nm
+            out.append({
+                "code": code, "kind": kind, "section": section, "sub": sub,
+                "statement": statement, "required": required, "options": options,
+            })
+        for ta in textareas:
+            nm = ta.attrib.get("name") or ""
+            if nm:
+                seen_inputs.add((nm, "", "textarea"))
+                out.append({
+                    "code": nm, "kind": "textarea", "section": section, "sub": sub,
+                    "statement": texts[0] if texts and texts[0] else section or nm,
+                    "required": "required" in ta.attrib, "options": [],
+                })
+
+
+def _kuesioner_questions_from_block(
+    div: Any,
+    section: str,
+    out: list[dict[str, Any]],
+    seen_textareas: set[str],
+    seen_inputs: set[tuple[str, str, str]],
+) -> None:
+    label_els = div.css("label.form-label")
+    statement = _kws(label_els[0].get_all_text()) if label_els else ""
+    inputs = [
+        i for i in div.css("input")
+        if (i.attrib.get("type") or "text").lower() != "hidden"
+    ]
+    groups: dict[str, list[Any]] = {}
+    order: list[str] = []
+    for inp in inputs:
+        nm = inp.attrib.get("name") or ""
+        if nm not in groups:
+            groups[nm] = []
+            order.append(nm)
+        groups[nm].append(inp)
+        seen_inputs.add((nm, inp.attrib.get("value", ""), (inp.attrib.get("type") or "text").lower()))
+
+    # Gabungkan checkbox bernama f53_1, f53_2, ... menjadi satu pertanyaan multi.
+    checkbox_names = [n for n in order if (groups[n][0].attrib.get("type") or "").lower() == "checkbox"]
+    merged_prefix: dict[str, list[str]] = {}
+    for nm in checkbox_names:
+        m = re.fullmatch(r"(.+)_(\d+)", nm)
+        if m:
+            merged_prefix.setdefault(m.group(1), []).append(nm)
+
+    emitted: set[str] = set()
+    for nm in order:
+        if nm in emitted:
+            continue
+        inps = groups[nm]
+        kind_inp = (inps[0].attrib.get("type") or "text").lower()
+        m_merge = re.fullmatch(r"(.+)_(\d+)", nm) if kind_inp == "checkbox" else None
+        if m_merge and len(merged_prefix.get(m_merge.group(1), [])) >= 2:
+            prefix = m_merge.group(1)
+            member_names = merged_prefix[prefix]
+            for member in member_names:
+                emitted.add(member)
+            options = []
+            required = False
+            for idx, member in enumerate(member_names):
+                for inp in groups[member]:
+                    required = required or "required" in inp.attrib
+                    value = inp.attrib.get("value", "")
+                    options.append({
+                        "value": value,
+                        "label": _kuesioner_option_label(inp, [], idx) or value,
+                        "field_name": member,
+                    })
+            block_text = _kws(div.get_all_text())
+            stmt = statement or block_text
+            out.append({
+                "code": prefix, "kind": "choice_multi", "section": section, "sub": "",
+                "statement": stmt, "required": required, "options": options,
+            })
+            continue
+        required = any("required" in i.attrib for i in inps)
+        if kind_inp == "text":
+            stmt = statement or section or nm
+            lab = _kuesioner_option_label(inps[0], [], 0)
+            if lab and lab.lower() not in stmt.lower():
+                stmt = f"{stmt} ({lab})"
+            out.append({
+                "code": nm, "kind": "text", "section": section, "sub": "",
+                "statement": stmt, "required": required, "options": [],
+            })
+            continue
+        options = []
+        for idx, inp in enumerate(inps):
+            value = inp.attrib.get("value", "")
+            options.append({
+                "value": value,
+                "label": _kuesioner_option_label(inp, [], idx) or value,
+                "field_name": nm,
+            })
+        stmt = statement
+        if not stmt:
+            stmt = _kws(div.get_all_text())
+            cut_candidates = [stmt.find(o["label"]) for o in options if o["label"] and stmt.find(o["label"]) >= 0]
+            if cut_candidates:
+                stmt = stmt[: min(cut_candidates)].strip(" .-")
+        if kind_inp == "checkbox":
+            kind = "choice_multi"
+            code = nm[:-2] if nm.endswith("[]") else nm
+        elif all(o["value"].isdigit() and 1 <= int(o["value"]) <= 5 for o in options):
+            kind = "likert"
+            code = nm
+        else:
+            kind = "choice"
+            code = nm
+        out.append({
+            "code": code, "kind": kind, "section": section, "sub": "",
+            "statement": stmt or section or nm, "required": required, "options": options,
+        })
+
+    for ta in div.css("textarea"):
+        nm = ta.attrib.get("name") or ""
+        if nm and nm not in seen_textareas:
+            seen_textareas.add(nm)
+            seen_inputs.add((nm, "", "textarea"))
+            out.append({
+                "code": nm, "kind": "textarea", "section": section, "sub": "",
+                "statement": statement or section or nm,
+                "required": "required" in ta.attrib, "options": [],
+            })
+
+
+def parse_kuesioner_form(html: str) -> dict[str, Any]:
+    """Struktur lengkap form kuesioner SIAKAD (internal, termasuk input hidden).
+
+    Dipakai submit_kuesioner; nilai _token/profil tidak boleh diteruskan ke klien.
+    """
+    empty = {"available": False, "action": "", "inputs": {}, "questions": []}
+    if not html or "<form" not in html.lower():
+        return empty
+    page = Adaptor(html)
+    forms = [f for f in page.css("form") if "kuesioner" in (f.attrib.get("action") or "")]
+    if not forms:
+        return empty
+    form = forms[0]
+    action = form.attrib.get("action", "")
+    if action.startswith("https://"):
+        action = urllib.parse.urlparse(action).path or action
+    elif action and not action.startswith("/"):
+        action = f"/{action}"
+
+    inputs: dict[str, str] = {}
+    for inp in form.css("input"):
+        if (inp.attrib.get("type") or "").lower() == "hidden" and inp.attrib.get("name"):
+            inputs[inp.attrib["name"]] = inp.attrib.get("value", "")
+
+    questions: list[dict[str, Any]] = []
+    seen_textareas: set[str] = set()
+    seen_inputs: set[tuple[str, str, str]] = set()
+    section = ""
+    for el in form.css("h6, table, div.mb-3, textarea"):
+        if el.tag == "h6":
+            section = _kws(el.get_all_text())
+        elif el.tag == "table":
+            _kuesioner_questions_from_table(el, section, questions, seen_inputs)
+        elif el.tag == "div":
+            if el.css("table"):
+                continue
+            ancestor = el.parent
+            nested = False
+            for _ in range(3):
+                if ancestor is None:
+                    break
+                if "mb-3" in ((ancestor.attrib.get("class") or "") if getattr(ancestor, "attrib", None) else ""):
+                    nested = True
+                    break
+                ancestor = ancestor.parent
+            if nested:
+                continue
+            _kuesioner_questions_from_block(el, section, questions, seen_textareas, seen_inputs)
+        elif el.tag == "textarea":
+            nm = el.attrib.get("name") or ""
+            if nm and nm not in seen_textareas:
+                seen_textareas.add(nm)
+                seen_inputs.add((nm, "", "textarea"))
+                questions.append({
+                    "code": nm, "kind": "textarea", "section": section, "sub": "",
+                    "statement": section or nm, "required": "required" in el.attrib, "options": [],
+                })
+
+    # Pass kedua: field di luar <table>/div.mb-3 (section-card, td.kuesioner-header,
+    # div.ms-3/form-check) yang belum ter-emit pass pertama.
+    all_fields = form.css("input, textarea")
+    section_at: list[str] = []
+    _sec = ""
+    for el in form.css("*"):
+        if el.tag == "h6":
+            _sec = _kws(el.get_all_text())
+        if el.tag in ("input", "textarea"):
+            section_at.append(_sec)
+
+    def _statement_for(first_inp: Any, option_labels: list[str], fallback: str) -> str:
+        node = first_inp.parent
+        for _ in range(7):
+            if node is None:
+                break
+            block_text = _kws(node.get_all_text())
+            if len(block_text) <= 600:
+                labs = node.css("label.form-label")
+                if labs:
+                    return _kws(labs[0].get_all_text())
+                for p in node.css("p"):
+                    p_text = _kws(p.get_all_text())
+                    if p_text and len(p_text) <= 600:
+                        cut_candidates = [
+                            p_text.find(lab) for lab in option_labels if lab and p_text.find(lab) >= 0
+                        ]
+                        stmt = p_text[: min(cut_candidates)].strip(" .-") if cut_candidates else p_text
+                        return stmt or p_text
+            node = node.parent
+        return fallback
+
+    groups2: dict[str, list[tuple[int, Any]]] = {}
+    order2: list[str] = []
+    for idx, inp in enumerate(all_fields):
+        ftype = (inp.attrib.get("type") or ("textarea" if inp.tag == "textarea" else "text")).lower()
+        if ftype == "hidden":
+            continue
+        nm = inp.attrib.get("name") or ""
+        if not nm or (nm, inp.attrib.get("value", ""), ftype) in seen_inputs:
+            continue
+        if nm not in groups2:
+            groups2[nm] = []
+            order2.append(nm)
+        groups2[nm].append((idx, inp))
+
+    emitted2: set[str] = set()
+    for nm in order2:
+        if nm in emitted2:
+            continue
+        pairs2 = groups2[nm]
+        first_idx, first_inp = pairs2[0]
+        fsec = section_at[first_idx] if first_idx < len(section_at) else ""
+        ftype0 = (first_inp.attrib.get("type") or ("textarea" if first_inp.tag == "textarea" else "text")).lower()
+        for _idx, _inp in pairs2:
+            seen_inputs.add((nm, _inp.attrib.get("value", ""), (_inp.attrib.get("type") or ftype0).lower()))
+        if ftype0 == "textarea":
+            if nm not in seen_textareas:
+                seen_textareas.add(nm)
+                questions.append({
+                    "code": nm, "kind": "textarea", "section": fsec, "sub": "",
+                    "statement": _statement_for(first_inp, [], fsec or nm),
+                    "required": "required" in first_inp.attrib, "options": [],
+                })
+            continue
+        if ftype0 == "checkbox":
+            m_merge = re.fullmatch(r"(.+)_(\d+)", nm)
+            member_names = [nm]
+            if m_merge:
+                prefix = m_merge.group(1)
+                siblings = [
+                    n for n in order2
+                    if re.fullmatch(re.escape(prefix) + r"_(\d+)", n)
+                    and (groups2[n][0][1].attrib.get("type") or "").lower() == "checkbox"
+                ]
+                if len(siblings) >= 2:
+                    member_names = siblings
+            options2: list[dict[str, str]] = []
+            required2 = False
+            first_member_inp = groups2[member_names[0]][0][1]
+            for member in member_names:
+                emitted2.add(member)
+                for _iidx, _minp in groups2[member]:
+                    seen_inputs.add((member, _minp.attrib.get("value", ""), "checkbox"))
+                    required2 = required2 or "required" in _minp.attrib
+                    value2 = _minp.attrib.get("value", "")
+                    options2.append({
+                        "value": value2,
+                        "label": _kuesioner_option_label(_minp, [], 0) or value2,
+                        "field_name": member if len(member_names) > 1 else nm,
+                    })
+            code2 = re.sub(r"_\d+$", "", nm) if len(member_names) > 1 else (nm[:-2] if nm.endswith("[]") else nm)
+            questions.append({
+                "code": code2, "kind": "choice_multi", "section": fsec, "sub": "",
+                "statement": _statement_for(first_member_inp, [o["label"] for o in options2], fsec or code2),
+                "required": required2, "options": options2,
+            })
+            continue
+        if ftype0 == "text":
+            stmt2 = _statement_for(first_inp, [], fsec or nm)
+            lab2 = _kuesioner_option_label(first_inp, [], 0)
+            if lab2 and lab2.lower() not in stmt2.lower():
+                stmt2 = f"{stmt2} ({lab2})"
+            questions.append({
+                "code": nm, "kind": "text", "section": fsec, "sub": "",
+                "statement": stmt2, "required": "required" in first_inp.attrib, "options": [],
+            })
+            continue
+        options2 = []
+        required2 = False
+        for idx2, (_iidx, inp2) in enumerate(pairs2):
+            required2 = required2 or "required" in inp2.attrib
+            value2 = inp2.attrib.get("value", "")
+            options2.append({
+                "value": value2,
+                "label": _kuesioner_option_label(inp2, [], idx2) or value2,
+                "field_name": nm,
+            })
+        kind2 = "likert" if all(o["value"].isdigit() and 1 <= int(o["value"]) <= 5 for o in options2) else "choice"
+        questions.append({
+            "code": nm, "kind": kind2, "section": fsec, "sub": "",
+            "statement": _statement_for(first_inp, [o["label"] for o in options2], fsec or nm),
+            "required": required2, "options": options2,
+        })
+
+    return {"available": True, "action": action, "inputs": inputs, "questions": questions}
+
+
+def parse_kuesioner(html: str) -> dict[str, Any]:
+    """Versi publik form kuesioner untuk UI: hanya pertanyaan, tanpa _token/profil."""
+    form = parse_kuesioner_form(html)
+    if not form["available"]:
+        return {"available": False, "sections": []}
+    sections: list[dict[str, Any]] = []
+    by_title: dict[str, dict[str, Any]] = {}
+    for q in form["questions"]:
+        title = q["section"] or "Kuesioner"
+        bucket = by_title.get(title)
+        if bucket is None:
+            bucket = {"title": title, "questions": []}
+            by_title[title] = bucket
+            sections.append(bucket)
+        bucket["questions"].append({
+            "code": q["code"],
+            "kind": q["kind"],
+            "statement": q["statement"],
+            "sub": q.get("sub") or None,
+            "required": q["required"],
+            "options": [{"value": o["value"], "label": o["label"]} for o in q["options"]],
+        })
+    return {"available": True, "sections": sections}
+
+
+def _extract_kuesioner_error(html: str) -> Optional[str]:
+    if not html or "<" not in html:
+        return None
+    page = Adaptor(html)
+    parts: list[str] = []
+    for sel in (".alert-danger", ".invalid-feedback", ".text-danger"):
+        for node in page.css(sel):
+            text = _kws(node.get_all_text())
+            if text and text not in parts:
+                parts.append(text)
+    return "; ".join(parts)[:300] or None
+
+
+async def _invalidate_studentv2_grades_cache(nim: str) -> None:
+    try:
+        keys = [
+            f"{cache.make_key('studentv2', 'grades-meta', nim=nim)}:fresh",
+            f"{cache.make_key('studentv2', 'grades-meta', nim=nim)}:lgg",
+        ]
+        client = await cache.get_client()
+        await client.delete(*keys)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Gagal membersihkan cache nilai studentv2 untuk NIM %s: %s", nim, exc)
+
+
+async def submit_kuesioner(
+    nim: str,
+    password: str,
+    survey: str,
+    answers: dict[str, Any],
+) -> dict[str, Any]:
+    """Kirim jawaban kuesioner SIAKAD. Input hidden asli diambil ulang dari form."""
+    if not re.fullmatch(r"[a-z0-9-]+", survey or ""):
+        return {"success": False, "status": "VALIDATION_ERROR", "message": f"Survei tidak dikenal: {survey}"}
+    path = f"/mahasiswa/kuesioner/{survey}"
+    html = await studentv2_client.fetch_page(path, nim, password)
+    form = parse_kuesioner_form(html)
+    if not form["available"]:
+        return {"success": False, "status": "FORM_NOT_FOUND", "message": "Form kuesioner tidak tersedia untuk survei ini."}
+
+    by_code = {q["code"]: q for q in form["questions"]}
+    normalized: dict[str, Any] = {}
+    for key, value in (answers or {}).items():
+        code = key[:-2] if isinstance(key, str) and key.endswith("[]") else key
+        if code in by_code:
+            normalized[code] = value
+    unknown = [k for k in (answers or {}) if (k[:-2] if isinstance(k, str) and k.endswith("[]") else k) not in by_code]
+    if unknown:
+        return {
+            "success": False, "status": "VALIDATION_ERROR",
+            "message": f"Pertanyaan tidak dikenal: {', '.join(sorted(unknown))}",
+        }
+
+    missing: list[str] = []
+    invalid: list[str] = []
+    for q in form["questions"]:
+        code = q["code"]
+        if code not in normalized:
+            if q["required"]:
+                missing.append(code)
+            continue
+        value = normalized[code]
+        if q["kind"] == "choice_multi":
+            selected = value if isinstance(value, (list, tuple)) else [value]
+            allowed = {o["value"] for o in q["options"]}
+            if any(str(v) not in allowed for v in selected):
+                invalid.append(code)
+        elif q["kind"] in ("likert", "choice"):
+            allowed = {o["value"] for o in q["options"]}
+            if str(value) not in allowed:
+                invalid.append(code)
+    if missing:
+        return {
+            "success": False, "status": "VALIDATION_ERROR",
+            "message": f"Jawaban kuesioner belum lengkap. Pertanyaan wajib yang belum dijawab: {', '.join(missing)}.",
+            "missing": missing,
+        }
+    if invalid:
+        return {
+            "success": False, "status": "VALIDATION_ERROR",
+            "message": f"Jawaban tidak valid untuk pertanyaan: {', '.join(invalid)}.",
+            "invalid": invalid,
+        }
+
+    payload: dict[str, Any] = dict(form["inputs"])
+    for code, value in normalized.items():
+        q = by_code[code]
+        if q["kind"] == "choice_multi":
+            selected = [str(v) for v in (value if isinstance(value, (list, tuple)) else [value])]
+            shared = [o for o in q["options"] if o["field_name"].endswith("[]")]
+            if shared:
+                payload[shared[0]["field_name"]] = selected
+            else:
+                for opt in q["options"]:
+                    if opt["value"] in selected:
+                        payload[opt["field_name"]] = opt["value"]
+        elif q["kind"] in ("text", "textarea"):
+            payload[code] = str(value).strip()
+        else:
+            payload[code] = str(value)
+
+    try:
+        resp = await studentv2_client.post_page(path, nim, password, data=payload)
+        status_code = getattr(resp, "status_code", None)
+        location = ""
+        try:
+            location = resp.headers.get("location", "") or ""
+        except Exception:  # noqa: BLE001
+            location = ""
+        if status_code not in (200, 302) or "/login" in location:
+            return {
+                "success": False, "status": "ERROR",
+                "message": "Gagal mengirim kuesioner: sesi SIAKAD kedaluwarsa atau upstream menolak pengiriman.",
+            }
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Gagal mengirim kuesioner %s untuk NIM %s: %s", survey, nim, exc)
+        return {"success": False, "status": "ERROR", "message": "Pengiriman kuesioner ke SIAKAD gagal."}
+
+    after_html = await studentv2_client.fetch_page(path, nim, password)
+    upstream_err = _extract_kuesioner_error(after_html)
+    if upstream_err:
+        return {"success": False, "status": "REJECTED", "message": f"Kuesioner ditolak SIAKAD: {upstream_err}"}
+    after_form = parse_kuesioner_form(after_html)
+    completed = not after_form["available"] or any(
+        marker in after_html.lower()
+        for marker in ("terima kasih", "berhasil terkirim", "sudah mengisi", "telah mengisi", "kuesioner selesai")
+    )
+    if not completed:
+        return {
+            "success": False, "status": "UNVERIFIED",
+            "message": "Kuesioner terkirim, tetapi SIAKAD masih menampilkan form yang sama. Muat ulang beberapa saat lagi.",
+        }
+    await _invalidate_studentv2_grades_cache(nim)
+    return {
+        "success": True, "status": "Terkirim",
+        "message": "Kuesioner berhasil dikirim. Nilai yang sebelumnya tergerbang kini dapat dibuka.",
+    }
+
 
 def parse_news(html: str, limit: int = 100) -> list[dict[str, Any]]:
     page = Adaptor(html)
@@ -703,6 +1340,22 @@ class PooledStudentV2Client:
                 self._pool.invalidate(nim)
             raise
 
+    async def post_page(
+        self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None
+    ) -> httpx.Response:
+        client = self._pool.get(nim)
+
+        def _post_once() -> httpx.Response:
+            return client.authed_request("POST", path, nim, password, data=data)
+
+        try:
+            return await retry_async(_post_once, attempts=3, base_delay=1.0)
+        except HTTPException as exc:
+            detail = getattr(exc, "detail", None)
+            if isinstance(detail, dict) and detail.get("code") == "AUTH_EXPIRED":
+                self._pool.invalidate(nim)
+            raise
+
     async def evict_idle(self) -> int:
         return await self._pool.evict_idle()
 
@@ -759,6 +1412,47 @@ async def get_grades(creds: tuple[str, str] = Depends(require_studentv2_creds)):
         ttl=settings.TTL_GRADES,
         cache_params={"nim": nim},
     )
+
+@router.get("/kuesioner")
+async def get_kuesioner_surveys(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+    nim, password = creds
+    html = await studentv2_client.fetch_page("/mahasiswa/kuesioner", nim, password)
+    return success_response(data={"surveys": parse_kuesioner_surveys(html)})
+
+
+@router.get("/kuesioner/form")
+async def get_kuesioner_form(
+    survey: str = Query(..., pattern=r"^[a-z0-9-]+$", description="Slug survei, mis. 'layanan' atau 'visi-misi'"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    html = await studentv2_client.fetch_page(f"/mahasiswa/kuesioner/{survey}", nim, password)
+    return success_response(data=parse_kuesioner(html))
+
+
+class KuesionerSubmitRequest(BaseModel):
+    survey: str = Field(..., pattern=r"^[a-z0-9-]+$", description="Slug survei, mis. 'layanan'")
+    answers: dict[str, Any] = Field(
+        ...,
+        description="Jawaban per kode pertanyaan dari GET /v1/studentv2/kuesioner/form, mis. {'f21': 5, 'f22': ['1','3']}",
+    )
+
+
+@router.post("/kuesioner/submit")
+async def post_kuesioner_submit(
+    body: KuesionerSubmitRequest,
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    result = await submit_kuesioner(nim, password, body.survey, body.answers)
+    if not result.get("success"):
+        return error_response(
+            code=result.get("status", "KUESIONER_FAILED"),
+            message=result.get("message", "Gagal mengirim kuesioner."),
+            module="studentv2",
+        )
+    return success_response(data=result)
+
 
 @router.get("/news")
 async def get_news(

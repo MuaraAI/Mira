@@ -1651,9 +1651,51 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
     ident = [a.get_all_text().strip() for a in page.css("ul.app-actions li a")]
     ident = [x for x in ident if x]
     if len(ident) < 2:
+        # Markup live 2026: identitas jadi teks polos di header.g-topbar,
+        # urutannya "... Informatika {NIM} {NAMA} {KELAS} {IP}".
+        ident = []
+        for header in page.css("header.g-topbar, header"):
+            header_text = " ".join((header.get_all_text() or "").split())
+            m_ident = re.search(r"\b(\d{8})\b\s+(.+?)\s+\d{1,3}\.\d[A-Z]\.\d{1,3}\b", header_text)
+            if m_ident:
+                ident = [m_ident.group(1), m_ident.group(2).strip()]
+                break
+    if len(ident) < 2:
         raise ValueError("exam schedule marker missing: identitas mahasiswa tidak ditemukan")
 
     exams: list[dict[str, Any]] = []
+    for plan in page.css("article.jadwal-card"):
+        # Markup live 2026: kartu artikel dengan field teks "Label · Nilai".
+        text = " ".join((plan.get_all_text() or "").split())
+
+        def _m(pattern: str) -> Optional[str]:
+            m = re.search(pattern, text)
+            return m.group(1).strip() if m else None
+
+        cetak = plan.css('a[href*="/cetak-ujian-pdf/"]')
+        cetak_url = cetak[0].attrib.get("href") if cetak else None
+        token_bukti = None
+        if cetak_url and "/cetak-ujian-pdf/" in cetak_url:
+            token_bukti = cetak_url.split("/cetak-ujian-pdf/", 1)[1].split("?", 1)[0].rstrip("/")
+        enter_link = plan.css('a[href^="/exercise-show/"]')
+        exams.append({
+            "mata_kuliah": _m(r"\d{3}\s*·\s*(.+?)\s+(?:Selesai|Berlangsung|Belum Dimulai|Aktif)\b"),
+            "waktu": _m(r"\b((?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\s*·\s*[\d.:]+\s*–\s*[\d.:]+)"),
+            "kode_dosen": _m(r"Kode Dosen\s*·\s*(\S+)"),
+            "kode_mtk": _m(r"^\s*(\d{3})\s*·") or _m(r"\b(\d{3})\s*·\s*(?:LATIHAN|UTS|UAS|HER)"),
+            "jenis_mtk": _m(r"Jenis MTK\s*·\s*([^·]+?)\s*·\s*SKS"),
+            "sks": _m(r"SKS\s*(\d+)"),
+            "no_ruang": _m(r"No Ruang\s*·\s*(\S+)"),
+            "tanggal_ujian": _m(r"Tanggal\s*·\s*(.+?)\s+Waktu Ujian"),
+            "durasi_menit": _m(r"Waktu Ujian\s*·\s*(\d+)"),
+            "soal_pg": _m(r"Soal PG\s*(\d+)"),
+            "soal_essay": _m(r"Soal Essay\s*(\d+)"),
+            "status": " ".join((enter_link[0].get_all_text() or "").split()) if enter_link else _m(r"\b(Selesai|Berlangsung|Belum Dimulai)\b"),
+            "can_enter": bool(enter_link),
+            "cetak_bukti_url": cetak_url,
+            "token_bukti": token_bukti,
+        })
+
     for plan in page.css("div.pricing-plan"):
         titles = plan.css(".pricing-title")
         saves = plan.css(".pricing-save")

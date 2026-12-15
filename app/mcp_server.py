@@ -238,6 +238,38 @@ async def mira_get_grades(session_token: Optional[str] = None, api_key: Optional
 
 
 @server.tool(
+    name="mira_get_kuesioner",
+    description="Ambil daftar survei kuesioner SIAKAD (slug, periode, status), atau form pertanyaan satu survei bila survey diisi.",
+)
+async def mira_get_kuesioner(
+    survey: Optional[str] = None, session_token: Optional[str] = None, api_key: Optional[str] = None
+) -> str:
+    if survey:
+        res = await _api_get(
+            "/v1/studentv2/kuesioner/form", params={"survey": survey}, session_token=session_token, api_key=api_key
+        )
+    else:
+        res = await _api_get("/v1/studentv2/kuesioner", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_submit_kuesioner",
+    description="**[WRITE]** Kirim jawaban kuesioner SIAKAD (mis. survei 'layanan' untuk membuka gerbang nilai-murni).",
+)
+async def mira_submit_kuesioner(
+    survey: str, answers: dict[str, Any], session_token: Optional[str] = None, api_key: Optional[str] = None
+) -> str:
+    res = await _api_post(
+        "/v1/studentv2/kuesioner/submit",
+        json_data={"survey": survey, "answers": answers},
+        session_token=session_token,
+        api_key=api_key,
+    )
+    return _json_dumps(res)
+
+
+@server.tool(
     name="mira_get_profile",
     description="Ambil biodata mahasiswa lengkap dari SIAKAD: NIM, nama, prodi, kelas, lokal, semester aktif, dll.",
 )

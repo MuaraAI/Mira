@@ -62,6 +62,9 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `POST /v1/elearning/presence/feedback` | **[WRITE]** Kirim feedback pengajaran dosen |
 | `GET /v1/elearning/presence/questionnaire` | Ambil kuesioner persepsi wajib sebelum presensi |
 | `POST /v1/elearning/presence/questionnaire` | **[WRITE]** Kirim jawaban kuesioner persepsi |
+| `GET /v1/studentv2/kuesioner` | Daftar survei kuesioner SIAKAD |
+| `GET /v1/studentv2/kuesioner/form` | Form pertanyaan kuesioner SIAKAD per survei |
+| `POST /v1/studentv2/kuesioner/submit` | **[WRITE]** Kirim jawaban kuesioner SIAKAD |
 | `GET /v1/elearning/materials` · `/learning-media` · `/materials/download` | Bahan ajar, video/slide pembelajaran, unduh ZIP paket materi |
 | `GET /v1/elearning/quiz` · `/quiz/questions` · `/quiz/question` | Daftar kuis & pratinjau soal kuis |
 | `POST /v1/elearning/quiz/answer` · `/quiz/finish` | **[WRITE]** Kirim jawaban soal · selesaikan kuis |

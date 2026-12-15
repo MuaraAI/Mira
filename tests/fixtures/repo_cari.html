@@ -1,0 +1,474 @@
+<!doctype html>
+<html class="no-js" lang="">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>Repository UBSI</title>
+    <meta name="description" content="Repository kumpulan dokumen yang dihasilkan oleh sivitas Universitas Bina Sarana Informatika (UBSI)">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="baseurl" content="https://repository.bsi.ac.id/">
+    <link rel="shortcut icon" type="image/x-icon"
+          href="https://repository.bsi.ac.id/assets/themes/repo/images/logoubsi.png">
+    <link rel="stylesheet" href="https://repository.bsi.ac.id/assets/themes/repo/css/style.repo.css">
+
+    <script src="https://repository.bsi.ac.id/assets/themes/repo/js/modernizr.js"></script>
+    </head>
+    <body>
+        <div id="wrapper">
+
+            <header>
+    <div id="header1" class="header1-area">
+        <div class="main-menu-area" style="background-color: #2e3191" id="sticker">
+            <div class="container">
+                <div class="row">
+
+                    <div class="col-lg-1 col-md-1 col-sm-1">
+                        <div class="logo-area" style="min-width: 170px">
+                            <div class="row">
+
+                                    <a href="https://repository.bsi.ac.id" style="display: inline">
+                                        <img style="max-width: 70px"
+                                             src="https://repository.bsi.ac.id/assets/themes/repo/images/logoubsi.png"
+                                             alt="logo">
+                                    </a>
+
+                                    <img  style="max-width: 70px; display: inline"
+                                         src="https://repository.bsi.ac.id/assets/images/unggul.png"
+                                         alt="logo">
+
+                            </div>
+
+
+                        </div>
+                    </div>
+
+
+                    <div class="col-lg-10 col-md-8 col-sm-10">
+                        <nav id="desktop-nav">
+                            <ul>
+                                <li class="active">
+                                    <a href="https://repository.bsi.ac.id">Beranda</a>
+                                </li>
+                                <li><a href="#">Jelajahi</a>
+                                    <ul>
+                                        <li><a href="https://repository.bsi.ac.id/repo/tahun">Tahun</a></li>
+                                        <li><a href="https://repository.bsi.ac.id/repo/kontributor">Kontributor</a></li>
+                                        <li><a href="https://repository.bsi.ac.id/repo/unitkerja">Unit Kerja</a></li>
+                                        <li><a href="https://repository.bsi.ac.id/repo/bidangilmu">Bidang Ilmu</a></li>
+                                        <li><a href="https://repository.bsi.ac.id/repo/author">Penulis</a></li>
+
+                                    </ul>
+                                </li>
+                                <li><a href="#">Akun</a>
+                                    <ul>
+                                                                                <li><a href="https://repository.bsi.ac.id/login">
+                                                Login
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+
+                            </ul>
+                        </nav>
+                    </div>
+                    <div class="col-lg-1 col-md-1 hidden-sm">
+                        <div class="header-search">
+                            <form action="https://repository.bsi.ac.id/repo/cari" method="get">
+                                <input type="text" name="q" class="search-form"
+                                       value="sistem informasi"
+                                       placeholder="Cari Repository...." required="">
+                                <a href="#" class="search-button" id="search-button"><i class="fa fa-search"
+                                                                                        aria-hidden="true"></i></a>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Mobile Menu Area Start -->
+    <div class="mobile-menu-area">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="mobile-menu">
+                        <nav id="dropdown">
+                            <ul>
+                                <li class="active"><a href="https://repository.bsi.ac.id">Beranda</a>
+                                <li><a href="#">Jelajahi</a>
+                                    <ul>
+                                        <li><a href="">Tahun</a></li>
+                                        <li><a href="">Kontributor</a></li>
+                                        <li><a href="">Unit Kerja</a></li>
+                                        <li><a href="">Bidang Ilmu</a></li>
+                                        <li><a href="">Penulis</a></li>
+
+                                    </ul>
+                                </li>
+                                <li><a href="#">Akun</a>
+                                    <ul>
+                                        <li><a href="https://repository.bsi.ac.id/login">
+                                                Login
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Mobile Menu Area End -->
+</header>
+
+            
+    <style>
+        .news-content-holder, .event-content-holder{padding-left: 20px;}
+        .waw{padding: 0px !important;}
+        .img-kontributor{width: 40px !important;}
+        .news-content-holder strong a{color:#292934; transition: 0.9s;}
+        .news-content-holder strong a:hover{color:#eeb434}
+        em{font-weight: bold;}
+        .search-loading{display:flex; align-items:center; gap:12px; padding:30px 0; color:#777;}
+        .search-spinner{width:22px; height:22px; flex:0 0 auto; border:3px solid #e6e6e6; border-top-color:#eeb434; border-radius:50%; animation:search-spin .8s linear infinite;}
+        @keyframes search-spin{to{transform:rotate(360deg);}}
+        .search-error{padding:20px 0; color:#c0392b;}
+    </style>
+    <div class="inner-page-banner-area" style="background-image: url('https://repository.bsi.ac.id/assets/images/background/research-bg.jpg');">
+        <div class="container">
+            <div class="pagination-area">
+                <h1>Jelajahi Repository</h1>
+                <ul>
+                    <li><a href="https://repository.bsi.ac.id">Repository</a> </li>
+                                            <li> /
+                                                            <a href="https://repository.bsi.ac.id/repo/tahun">Pencarian </a>
+                                                    </li>
+                                            <li> /
+                                                            &quot;sistem informasi&quot;
+                                                    </li>
+                                    </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="research-page1-area">
+        <div class="container">
+            <div class="row">
+                <div class="col-xl-9 col-lg-9 col-md-8 col-sm-12">
+                    <h2>Hasil Pencarian: "sistem informasi"</h2>
+                    <div id="search-item-result">
+                        <div class="search-loading"><span class="search-spinner"></span> Memuat hasil pencarian...</div>
+                    </div>
+
+                    <h2>Dokumen Pencarian: "sistem informasi"</h2>
+                    <div class="tab-pane tab-item animated fadeIn show active" id="menu-2" role="tabpanel" aria-labelledby="menu-2-tab">
+                        <div id="search-file-result">
+                            <div class="search-loading"><span class="search-spinner"></span> Memuat dokumen pencarian...</div>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="col-lg-3 col-md-3 col-sm-4 col-xs-12">
+
+                    <div class="sidebar">
+                        <div class="sidebar-box">
+        <div class="sidebar-box-inner">
+            <h3 class="sidebar-title">Cari</h3>
+            <div class="sidebar-find-course">
+                <form action="https://repository.bsi.ac.id/repo/cari" method="get">
+                    <div class="form-group course-name">
+                        <input name="q" placeholder="Cari Repository..."  value="sistem informasi" class="form-control" type="text">
+                    </div>
+                    <div class="form-group">
+                        <button class="sidebar-search-btn-full disabled" type="submit" value="Login">Cari</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+                        <div class="sidebar-box">
+    <div class="sidebar-box-inner">
+        <h3 class="sidebar-title">Bidang Ilmu</h3>
+        <ul class="sidebar-categories">
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/12">Sistem Informasi (10,614) 1968738x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/13">Analisa dan Perancangan Sistem Informasi (8,015) 1219309x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/47">Manajemen (6,375) 970590x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/6">Pemrograman Web (4,280) 496140x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/26">Komunikasi (4,257) 645626x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/23">Administrasi Perkantoran (2,510) 467539x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/8">Pemrograman Visual (1,696) 145840x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/2">Akuntansi (1,436) 118650x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/24">Administrasi Bisnis (1,371) 253183x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/bidangilmu/49">Bahasa Inggris (1,350) 263123x hits</a>
+                </li>
+                    </ul>
+    </div>
+</div>
+                        <div class="sidebar-box">
+    <div class="sidebar-box-inner">
+        <h3 class="sidebar-title">Kategori</h3>
+        <ul class="sidebar-categories">
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/28">D3 - Manajemen Informatika (8,663) 1297761x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/33">Skripsi (7,388) 891641x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/118">Dokumen BKD Serdos (5,055) 884709x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/49">Dokumen Institusi (3,643) 874406x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/29">D3 - Komputer Akuntansi (3,456) 393992x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/25">Tugas Akhir (2,738) 136103x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/36">Jurnal Nasional Terakreditasi (2,653) 765065x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/91">S1 -  Manajemen (2,590) 373438x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/119">D3- Sistem Informasi (2,225) 316579x hits</a>
+                </li>
+                            <li><a href="https://repository.bsi.ac.id/repo/kategori/89">S1- Sistem Infomasi (1,807) 184954x hits</a>
+                </li>
+                    </ul>
+    </div>
+</div>
+                        <div class="sidebar-box">
+    <div class="sidebar-box-inner">
+        <h3 class="sidebar-title">Kiriman Terbaru</h3>
+        <div class="sidebar-latest-research-area">
+            <ul>
+                                    <li>
+                        <div class="latest-research-img">
+                            <a href="https://repository.bsi.ac.id/repo/96431/2026---2027"><img src="https://repository.bsi.ac.id/repo/96431/thumb.jpg" class="img-responsive" alt="skilled"></a>
+                        </div>
+                        <div class="latest-research-content">
+                            <h4>15 Dec 2026</h4>
+                            <p> <a href="https://repository.bsi.ac.id/repo/96431/2026---2027" title="2026 - 2027">2026 - 2027</a></p>
+                        </div>
+                    </li>
+
+                                    <li>
+                        <div class="latest-research-img">
+                            <a href="https://repository.bsi.ac.id/repo/96429/ANALISA-PENGELOMPOKAN-PRODUK-BERDASARKAN-TINGKAT-PENJUALAN-MENGGUNAKAN-ALGORITMA-K-MEANS-PADA-ALFAMART-MEGA-REGENCY-4"><img src="https://repository.bsi.ac.id/repo/96429/thumb.jpg" class="img-responsive" alt="skilled"></a>
+                        </div>
+                        <div class="latest-research-content">
+                            <h4>14 Dec 2026</h4>
+                            <p> <a href="https://repository.bsi.ac.id/repo/96429/ANALISA-PENGELOMPOKAN-PRODUK-BERDASARKAN-TINGKAT-PENJUALAN-MENGGUNAKAN-ALGORITMA-K-MEANS-PADA-ALFAMART-MEGA-REGENCY-4" title="ANALISA PENGELOMPOKAN PRODUK BERDASARKAN TINGKAT PENJUALAN MENGGUNAKAN ALGORITMA K-MEANS PADA ALFAMART MEGA REGENCY 4">ANALISA PENGELOMPOKAN PRODUK BERDASARKAN</a></p>
+                        </div>
+                    </li>
+
+                                    <li>
+                        <div class="latest-research-img">
+                            <a href="https://repository.bsi.ac.id/repo/96428/Analisis-Sentimen-Komentar-Pengguna-TikTok-Berdasarkan-Kategori-Konten-Isu-Sosial,-Hiburan,-dan-Edukasi-Menggunakan-Metode-TF-IDF-dan-Multinomial-Naive-Bayes"><img src="https://repository.bsi.ac.id/repo/96428/thumb.jpg" class="img-responsive" alt="skilled"></a>
+                        </div>
+                        <div class="latest-research-content">
+                            <h4>14 Dec 2026</h4>
+                            <p> <a href="https://repository.bsi.ac.id/repo/96428/Analisis-Sentimen-Komentar-Pengguna-TikTok-Berdasarkan-Kategori-Konten-Isu-Sosial,-Hiburan,-dan-Edukasi-Menggunakan-Metode-TF-IDF-dan-Multinomial-Naive-Bayes" title="Analisis Sentimen Komentar Pengguna TikTok Berdasarkan Kategori Konten Isu Sosial, Hiburan, dan Edukasi Menggunakan Metode TF-IDF dan Multinomial Naive Bayes">Analisis Sentimen Komentar Pengguna TikT</a></p>
+                        </div>
+                    </li>
+
+                                    <li>
+                        <div class="latest-research-img">
+                            <a href="https://repository.bsi.ac.id/repo/96427/Strategi-Pengembangan-Kawasan-Agrobisnis-Terintegrasi"><img src="https://repository.bsi.ac.id/repo/96427/thumb.jpg" class="img-responsive" alt="skilled"></a>
+                        </div>
+                        <div class="latest-research-content">
+                            <h4>14 Dec 2026</h4>
+                            <p> <a href="https://repository.bsi.ac.id/repo/96427/Strategi-Pengembangan-Kawasan-Agrobisnis-Terintegrasi" title="Strategi Pengembangan Kawasan Agrobisnis Terintegrasi">Strategi Pengembangan Kawasan Agrobisnis</a></p>
+                        </div>
+                    </li>
+
+                                    <li>
+                        <div class="latest-research-img">
+                            <a href="https://repository.bsi.ac.id/repo/96426/HKI---SKRIPSI-MAHASISWA-2026"><img src="https://repository.bsi.ac.id/repo/96426/thumb.jpg" class="img-responsive" alt="skilled"></a>
+                        </div>
+                        <div class="latest-research-content">
+                            <h4>14 Dec 2026</h4>
+                            <p> <a href="https://repository.bsi.ac.id/repo/96426/HKI---SKRIPSI-MAHASISWA-2026" title="HKI - SKRIPSI MAHASISWA 2026">HKI - SKRIPSI MAHASISWA 2026</a></p>
+                        </div>
+                    </li>
+
+                            </ul>
+        </div>
+    </div>
+</div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            var keysearch = "sistem informasi";
+            var searchToken = "Gz6rkdFA0xcANbSJa7G8PKHrdM5JxyWYO9bowivt";
+            var searchUrlBase = "https:\/\/repository.bsi.ac.id\/repo\/search-q";
+
+            function containerFor(type){
+                return document.getElementById('search-' + type + '-result');
+            }
+
+            function loadingLabel(type){
+                return type === 'item' ? 'Memuat hasil pencarian...' : 'Memuat dokumen pencarian...';
+            }
+
+            function loadSearch(type, page){
+                page = page || 1;
+                var container = containerFor(type);
+                if(!container) return;
+
+                container.innerHTML = '<div class="search-loading"><span class="search-spinner"></span> ' + loadingLabel(type) + '</div>';
+
+                var url = searchUrlBase + '/' + encodeURIComponent(keysearch) + '?type=' + encodeURIComponent(type) + '&page=' + page;
+
+                fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Search-Token': searchToken
+                    }
+                })
+                .then(function(response){
+                    return response.json().then(function(data){
+                        return { ok: response.ok, data: data };
+                    });
+                })
+                .then(function(result){
+                    if(!result.ok || result.data.result !== 1){
+                        throw new Error(result.data.message || 'Gagal memuat hasil pencarian.');
+                    }
+                    container.innerHTML = result.data.html;
+                    bindPagination(container, type);
+                })
+                .catch(function(error){
+                    container.innerHTML = '<div class="search-error">' + (error.message || 'Terjadi kesalahan saat memuat hasil pencarian.') + '</div>';
+                });
+            }
+
+            function bindPagination(container, type){
+                var links = container.querySelectorAll('[data-search-page][data-search-type="' + type + '"]');
+                links.forEach(function(link){
+                    link.addEventListener('click', function(e){
+                        e.preventDefault();
+                        loadSearch(type, parseInt(link.getAttribute('data-search-page'), 10) || 1);
+                    });
+                });
+            }
+
+            if(keysearch === ''){
+                containerFor('item').innerHTML = '<p>Silakan masukkan kata kunci pencarian.</p>';
+                containerFor('file').innerHTML = '';
+            }else{
+                loadSearch('item', 1);
+                loadSearch('file', 1);
+            }
+        })();
+    </script>
+
+            <footer>
+    <div class="footer-area-top">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
+                    <div class="footer-box">
+                        <a href="http://bsi.ac.id"><img class="img-responsive"
+                                                        src="https://repository.bsi.ac.id/assets/themes/repo/images/logoubsi.png"   alt="logo"></a>
+                        <div class="footer-about">
+                            <p>Informasi Universitas BSI</p>
+                        </div>
+                        <ul class="footer-social">
+                            <li><a href="https://www.facebook.com/"><i class="fa fa-facebook" aria-hidden="true"></i></a>
+                            </li>
+                            <li><a href="https://twitter.com/KuliahBsiAja"><i class="fa fa-twitter" aria-hidden="true"></i></a>
+                            </li>
+                            <li><a href="https://www.youtube.com/c/kuliahbsiaja"><i class="fa fa-youtube" aria-hidden="true"></i></a>
+                            </li>
+                            <li><a href="https://www.instagram.com/Kuliahbsiaja"><i class="fa fa-instagram" aria-hidden="true"></i></a>
+                            </li>
+                            <li><a href="https://web.whatsapp.com/"><i class="fa fa-whatsapp" aria-hidden="true"></i></a>
+                            </li>
+                            <li><a href="mailto:bti-si@bsi.ac.id"><i class="fa fa-envelope-o" aria-hidden="true"></i></a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
+                    <div class="footer-box">
+                        <h3> Links</h3>
+                        <ul class="featured-links">
+                            <li>
+                                <ul>
+                                    <li><a href="http://staff.bsi.ac.id/" target="_blank">Ruang
+                                            Dosen</a></li>
+                                    <li><a href="http://elearning.bsi.ac.id/" target="_blank">E-Learning</a>
+                                    </li>
+                                    <li><a href="http://elibrary.bsi.ac.id/index.php"
+                                           target="_blank">E-Library</a></li>
+
+                                </ul>
+                            </li>
+                            <li>
+                                <ul>
+                                    <li><a href="https://students.bsi.ac.id/" target="_blank">Ruang
+                                            Mahasiswa</a>
+                                    </li>
+                                    <li><a href="#">Ujian Online</a></li>
+
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
+                    <div class="footer-box">
+                        <h3>Information</h3>
+                        <ul class="corporate-address">
+                            <li><i class="fa fa-phone" aria-hidden="true"></i><a href="#"> (021)8000063  </a>
+                            </li>
+                            <li><i class="fa fa-envelope-o" aria-hidden="true"></i>bti-si@bsi.ac.id</li>
+                        </ul>
+
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-3 col-sm-6 col-xs-12">
+                    <div class="footer-box">
+                      </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-area-bottom">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 col-md-8 col-sm-8 col-xs-12">
+                    <p>&copy; 2023 - All Rights Reserved | Universitas BSI</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script src="https://repository.bsi.ac.id/assets/themes/repo/js/jquery.js"></script>
+<script src="https://repository.bsi.ac.id/assets/themes/repo/js/main.js?v=1"></script>
+        </div>
+
+        <script>
+            fetch('https://repository.bsi.ac.id/logvisit');
+        </script>
+    </body>
+</html>
+
