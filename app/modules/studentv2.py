@@ -676,13 +676,15 @@ def _extract_kuesioner_error(html: str) -> Optional[str]:
             if text and text not in parts:
                 parts.append(text)
     if not parts:
+        from html import unescape
+
         for m in re.finditer(r"Swal\.fire\(\{(.*?)\}\)", html, re.S):
             block = m.group(1)
             if "error" not in block.lower():
                 continue
             tm = re.search(r"(?:text|title):\s*'([^']+)'", block)
             if tm:
-                parts.append(_html_unescape(tm.group(1).strip()))
+                parts.append(unescape(tm.group(1).strip()))
                 break
     return "; ".join(parts)[:300] or None
 
