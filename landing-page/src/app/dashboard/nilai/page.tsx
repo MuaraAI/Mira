@@ -155,6 +155,7 @@ function SiakadKuesionerGate() {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [missing, setMissing] = useState<string[]>([]);
 
   useEffect(() => {
     if (!gate || form || loadingForm) return;
@@ -178,13 +179,27 @@ function SiakadKuesionerGate() {
 
   const allQuestions = form?.sections.flatMap((s) => s.questions) ?? [];
   const requiredQuestions = allQuestions.filter((q) => q.required);
-  const answeredRequired = requiredQuestions.filter((q) => {
-    const v = answers[q.code];
+  function isAnswered(code: string) {
+    const v = answers[code];
     return v !== undefined && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
-  }).length;
-  const canSubmit = !sending && requiredQuestions.length > 0 && answeredRequired === requiredQuestions.length;
+  }
+
+  useEffect(() => {
+    setMissing((prev) => prev.filter((code) => isAnswered(code)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers]);
+
+  const answeredRequired = requiredQuestions.filter((q) => isAnswered(q.code)).length;
 
   async function handleSubmit() {
+    const missingNow = requiredQuestions.filter((q) => !isAnswered(q.code)).map((q) => q.code);
+    if (missingNow.length > 0) {
+      setMissing(missingNow);
+      setFormError(null);
+      document.getElementById(`siakad-q-${missingNow[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setMissing([]);
     setSending(true);
     setFormError(null);
     setMessage(null);
@@ -256,10 +271,14 @@ function SiakadKuesionerGate() {
           <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-secondary">{section.title}</h4>
           <div className="mt-3 space-y-5">
             {section.questions.map((q) => (
-              <fieldset key={`${section.title}-${q.code}`}>
+              <fieldset
+                key={`${section.title}-${q.code}`}
+                id={`siakad-q-${q.code}`}
+                className={`rounded-lg p-3 ${missing.includes(q.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-transparent"}`}
+              >
                 <legend className="text-sm font-semibold text-foreground">
                   {q.statement}
-                  {q.required ? " *" : ""}
+                  {q.required ? <span className="text-red-600"> *</span> : ""}
                 </legend>
                 {q.sub && (
                   <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary">{q.sub}</p>
@@ -317,12 +336,17 @@ function SiakadKuesionerGate() {
           </div>
         </div>
       ))}
+      {missing.length > 0 && (
+        <div className="px-frame mt-4 bg-red-50 p-3 text-sm font-bold text-red-700 [--px-line:#F1B8B8]" role="alert">
+          {missing.length} pertanyaan wajib belum dijawab. Bagian yang ditandai merah di bawah wajib diisi dulu.
+        </div>
+      )}
       {form && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => void handleSubmit()}
-            disabled={!canSubmit}
+            disabled={sending || !form}
             className={`${primaryButtonClass} px-btn-primary disabled:cursor-not-allowed disabled:opacity-40`}
           >
             <Send className="h-4 w-4" aria-hidden="true" />

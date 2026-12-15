@@ -356,6 +356,7 @@ export default function PresensiPage() {
   const [questionnaireSending, setQuestionnaireSending] = useState(false);
   const [questionnaireMessage, setQuestionnaireMessage] = useState<string | null>(null);
   const [questionnaireDone, setQuestionnaireDone] = useState(false);
+  const [questionnaireMissing, setQuestionnaireMissing] = useState<string[]>([]);
   const questionnaireRequired = Boolean(pData?.questionnaire_required);
 
   useEffect(() => {
@@ -378,8 +379,23 @@ export default function PresensiPage() {
     };
   }, [questionnaireRequired, token, absenQuery, questionnaire, questionnaireNonce]);
 
+  useEffect(() => {
+    setQuestionnaireMissing((prev) => prev.filter((code) => answers[code] !== undefined));
+  }, [answers]);
+
   async function handleSubmitQuestionnaire() {
     if (!token || !questionnaire) return;
+    const missingNow = questionnaire.sections
+      .flatMap((s) => s.questions)
+      .filter((q) => q.required && answers[q.code] === undefined)
+      .map((q) => q.code);
+    if (missingNow.length > 0) {
+      setQuestionnaireMissing(missingNow);
+      setQuestionnaireError(null);
+      document.getElementById(`presensi-q-${missingNow[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setQuestionnaireMissing([]);
     setQuestionnaireSending(true);
     setQuestionnaireMessage(null);
     setQuestionnaireError(null);
@@ -455,6 +471,7 @@ export default function PresensiPage() {
     setQuestionnaireComment("");
     setQuestionnaireMessage(null);
     setQuestionnaireDone(false);
+    setQuestionnaireMissing([]);
   }, [token]);
 
   async function handleSubmitPresence() {
@@ -542,8 +559,6 @@ export default function PresensiPage() {
   const allQuestions = questionnaire?.sections.flatMap((s) => s.questions) ?? [];
   const requiredQuestions = allQuestions.filter((q) => q.required);
   const answeredRequired = requiredQuestions.filter((q) => answers[q.code] !== undefined).length;
-  const canSubmitQuestionnaire =
-    !questionnaireSending && requiredQuestions.length > 0 && answeredRequired === requiredQuestions.length;
   let phase: Phase;
   if (presentToday) phase = "present";
   else if (isActiveSession) phase = "open";
@@ -617,6 +632,7 @@ export default function PresensiPage() {
           setQuestionnaireComment("");
           setQuestionnaireMessage(null);
           setQuestionnaireDone(false);
+          setQuestionnaireMissing([]);
         }}
       />
 
@@ -833,10 +849,14 @@ export default function PresensiPage() {
                     </h4>
                     <div className="mt-3 space-y-4">
                       {section.questions.map((question) => (
-                        <fieldset key={question.code}>
+                        <fieldset
+                          key={question.code}
+                          id={`presensi-q-${question.code}`}
+                          className={`rounded-lg p-3 ${questionnaireMissing.includes(question.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-transparent"}`}
+                        >
                           <legend className="text-sm font-semibold text-foreground">
                             {question.statement}
-                            {question.required ? "" : " (opsional)"}
+                            {question.required ? <span className="text-red-600"> *</span> : " (opsional)"}
                           </legend>
                           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                             {question.options.map((option) => (
@@ -891,12 +911,22 @@ export default function PresensiPage() {
                 </div>
               )}
 
+              {questionnaireMissing.length > 0 && (
+                <div
+                  className="px-frame mt-4 break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
+                  role="alert"
+                >
+                  {questionnaireMissing.length} pertanyaan wajib belum dijawab. Bagian yang ditandai merah di atas wajib
+                  diisi dulu.
+                </div>
+              )}
+
               {questionnaire && (
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={handleSubmitQuestionnaire}
-                    disabled={!canSubmitQuestionnaire}
+                    disabled={questionnaireSending || !questionnaire}
                     className="px-btn inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
