@@ -4,6 +4,7 @@ Fixture dari halaman live students.bsi.ac.id yang dianonimkan
 (NIM dummy 12345678, nama/prodi/upps DUMMY, _token dummy).
 """
 import json
+import logging
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -156,6 +157,33 @@ async def test_submit_kuesioner_rejected_surfaces_post_response_error():
     assert result["success"] is False
     assert result["status"] == "REJECTED"
     assert "Semua pertanyaan wajib diisi" in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_submit_kuesioner_logs_outcome_without_answers_or_nim(caplog):
+    """Outcome submit tercatat di log tanpa isi jawaban dan tanpa NIM."""
+
+    async def fake_post(path, nim, password, data=None):
+        resp = _mock_resp()
+        resp.text = '<html><body><div class="alert alert-danger">Semua pertanyaan wajib diisi.</div></body></html>'
+        return resp
+
+    with caplog.at_level(logging.WARNING, logger="app.modules.studentv2"):
+        with patch.object(studentv2_client, "fetch_page", AsyncMock(return_value=LAYANAN_HTML)), \
+             patch.object(studentv2_client, "post_page", side_effect=fake_post):
+            await submit_kuesioner(
+                "12345678",
+                "password-dummy",
+                "layanan",
+                {
+                    "f41": "1", "f51": "1", "f91": "1", "f1017": "4", "f111": "1",
+                    "f114": "1", "f121": "1", "f124": "1", "f131": "1",
+                    "f215": "rahasia-jawaban-xyz",
+                },
+            )
+    assert "submit_kuesioner rejected survey=layanan" in caplog.text
+    assert "rahasia-jawaban-xyz" not in caplog.text
+    assert "12345678" not in caplog.text
 
 
 @pytest.mark.asyncio
