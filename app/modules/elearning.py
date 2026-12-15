@@ -1643,11 +1643,13 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
     """Jadwal ujian satu jenis dari halaman /jadwal/{token} ujiankampusa.
 
     Kartu ujian (div.pricing-plan) hanya dirender saat ada jadwal; di luar itu
-    halaman tetap valid dengan identitas mahasiswa (marker empty-state).
+    halaman tetap valid lewat marker empty-state. Identitas bersifat oportunistik:
+    halaman kosong sering tidak membawa blok identitas lengkap.
     URL masuk ujian SENGAJA tidak diekspos: verifikasi geolocation/IP hanya
     jalan di browser resmi, dan kita tidak ingin jadi pintu otomatisasi ujian.
     """
     page = Adaptor(html)
+    full_text = " ".join((page.get_all_text() or "").split())
     ident = [a.get_all_text().strip() for a in page.css("ul.app-actions li a")]
     ident = [x for x in ident if x]
     if len(ident) < 2:
@@ -1656,12 +1658,24 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
         ident = []
         for header in page.css("header.g-topbar, header"):
             header_text = " ".join((header.get_all_text() or "").split())
-            m_ident = re.search(r"\b(\d{8})\b\s+(.+?)\s+\d{1,3}\.\d[A-Z]\.\d{1,3}\b", header_text)
+            m_ident = re.search(r"\b(\d{8,12})\b\s+(.+?)\s+\d{1,3}\.\d[A-Z]\.\d{1,3}\b", header_text)
             if m_ident:
                 ident = [m_ident.group(1), m_ident.group(2).strip()]
                 break
     if len(ident) < 2:
-        raise ValueError("exam schedule marker missing: identitas mahasiswa tidak ditemukan")
+        # Fallback sapaan "Halo, {NAMA}" + NIM di awal halaman.
+        m_nim = re.search(r"\b(\d{8,12})\b", full_text[:3000])
+        m_halo = re.search(r"Halo,\s*(.+)", full_text)
+        if m_nim and m_halo:
+            words: list[str] = []
+            for tok in re.findall(r"[A-Za-z][A-Za-z.'\-]*", m_halo.group(1)):
+                if tok.lower() in {"jadwal", "dashboard", "quick", "profil", "keluar", "logout", "menu", "ujian"}:
+                    break
+                words.append(tok)
+                if len(words) >= 4:
+                    break
+            if words:
+                ident = [m_nim.group(1), " ".join(words)]
 
     exams: list[dict[str, Any]] = []
     for plan in page.css("article.jadwal-card"):
