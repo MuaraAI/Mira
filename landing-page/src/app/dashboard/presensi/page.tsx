@@ -19,6 +19,7 @@ import {
   Send,
 } from "lucide-react";
 import { apiFetch, useApi, clearApiCache } from "@/lib/api";
+import { kuesionerPresetPatch, type KuesionerPresetId } from "@/lib/kuesioner-preset";
 import {
   EmptyState,
   ErrorState,
@@ -382,6 +383,28 @@ export default function PresensiPage() {
   useEffect(() => {
     setQuestionnaireMissing((prev) => prev.filter((code) => answers[code] !== undefined));
   }, [answers]);
+
+  const QUESTIONNAIRE_PRESETS: { id: KuesionerPresetId; label: string }[] = [
+    { id: "u5", label: "Semua Sangat Setuju" },
+    { id: "u4", label: "Semua Setuju" },
+    { id: "acak-atas", label: "Acak cenderung setuju (3-5)" },
+    { id: "acak-tengah", label: "Acak netral (2-4)" },
+    { id: "acak-bawah", label: "Acak cenderung kurang (1-3)" },
+  ];
+
+  function handleQuestionnairePreset(id: KuesionerPresetId) {
+    if (!questionnaire) return;
+    const patch = kuesionerPresetPatch(
+      questionnaire.sections.flatMap((s) => s.questions),
+      new Set(Object.keys(answers)),
+      id
+    );
+    setAnswers((prev) => {
+      const next = { ...prev };
+      for (const [code, value] of Object.entries(patch)) next[code] = Number(value);
+      return next;
+    });
+  }
 
   async function handleSubmitQuestionnaire() {
     if (!token || !questionnaire) return;
@@ -838,6 +861,30 @@ export default function PresensiPage() {
                     <ClipboardList className="h-4 w-4" aria-hidden="true" />
                     Muat ulang kuesioner
                   </button>
+                </div>
+              )}
+
+              {questionnaire && (
+                <div className="mt-4 rounded-lg border border-dashed border-[#9DB8C4] p-3">
+                  <p className="text-xs font-bold text-foreground">
+                    Isi cepat: terapkan ke pertanyaan yang belum dijawab
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {QUESTIONNAIRE_PRESETS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={questionnaireSending}
+                        onClick={() => handleQuestionnairePreset(p.id)}
+                        className="px-btn min-h-11 px-4 text-xs font-bold"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-secondary">
+                    Opsi acak dibuat dalam rentang nilai tersebut. Periksa dan ubah jawaban per pertanyaan sebelum mengirim.
+                  </p>
                 </div>
               )}
 

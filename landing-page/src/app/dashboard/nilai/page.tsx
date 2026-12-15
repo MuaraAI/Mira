@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, BookOpen, ClipboardList, Download, Eye, EyeOff, FileSpreadsheet, Filter, Send, Share2, X } from "lucide-react";
 import { toPng } from "html-to-image";
 import { apiFetch, clearApiCache, useApi } from "@/lib/api";
+import { kuesionerPresetPatch, type KuesionerPresetId } from "@/lib/kuesioner-preset";
 import { gradeValue } from "@/lib/assignments";
 import {
   GRADE_SORT_OPTIONS,
@@ -224,6 +225,25 @@ function SiakadKuesionerGate() {
     }
   }
 
+  const PRESETS: { id: KuesionerPresetId; label: string }[] = [
+    { id: "u5", label: "Semua nilai 5" },
+    { id: "u4", label: "Semua nilai 4" },
+    { id: "u3", label: "Semua nilai 3" },
+    { id: "acak-atas", label: "Acak rentang atas (3-5)" },
+    { id: "acak-tengah", label: "Acak rentang tengah (2-4)" },
+    { id: "acak-bawah", label: "Acak rentang bawah (1-3)" },
+  ];
+
+  function handlePreset(id: KuesionerPresetId) {
+    if (!form) return;
+    const patch = kuesionerPresetPatch(
+      form.sections.flatMap((s) => s.questions),
+      new Set(Object.keys(answers)),
+      id
+    );
+    setAnswers((prev) => ({ ...prev, ...patch }));
+  }
+
   function toggleChoice(code: string, value: string) {
     setAnswers((prev) => {
       const current = Array.isArray(prev[code]) ? (prev[code] as string[]) : [];
@@ -278,6 +298,29 @@ function SiakadKuesionerGate() {
           >
             Muat ulang kuesioner
           </button>
+        </div>
+      )}
+      {form && (
+        <div className="mt-5 rounded-lg border border-dashed border-[#9DB8C4] p-3">
+          <p className="text-xs font-bold text-foreground">
+            Isi cepat: terapkan ke pertanyaan radio yang belum dijawab
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={sending}
+                onClick={() => handlePreset(p.id)}
+                className={`${ghostButtonClass} px-btn min-h-11 px-4 text-xs`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-secondary">
+            Opsi acak dibuat dalam rentang nilai tersebut. Periksa dan ubah jawaban per pertanyaan sebelum mengirim.
+          </p>
         </div>
       )}
       {form?.sections.map((section) => (
