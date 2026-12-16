@@ -23,7 +23,7 @@ export function DefaultPasswordBanner() {
   if (!data || !usesDefaultPassword(data) || dismissed) return null;
 
   const systems = (Object.keys(PASSWORD_SYSTEM_LABEL) as (keyof typeof PASSWORD_SYSTEM_LABEL)[])
-    .filter((key) => data.default_password[key])
+    .filter((key) => data.default_password?.[key])
     .map((key) => PASSWORD_SYSTEM_LABEL[key]);
 
   const dismiss = () => {

@@ -316,14 +316,14 @@ function SiakadKuesionerGate() {
           <p className="text-xs font-bold text-foreground">
             Isi cepat: terapkan ke pertanyaan radio yang belum dijawab
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 disabled={sending}
                 onClick={() => handlePreset(p.id)}
-                className={`${ghostButtonClass} px-btn min-h-11 px-4 text-xs`}
+                className={`${ghostButtonClass} px-btn min-h-11 px-3 text-xs`}
               >
                 {p.label}
               </button>
@@ -342,7 +342,7 @@ function SiakadKuesionerGate() {
               <fieldset
                 key={`${section.title}-${q.code}`}
                 id={`siakad-q-${q.code}`}
-                className={`rounded-lg p-3 ${missing.includes(q.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-transparent"}`}
+                className={`rounded-lg p-3 ${missing.includes(q.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-stroke bg-white"}`}
               >
                 <legend className="text-sm font-semibold text-foreground">
                   {q.statement}
@@ -388,7 +388,7 @@ function SiakadKuesionerGate() {
                 {q.kind === "text" && (
                   <input
                     type="text"
-                    className="px-input mt-2 w-full p-3 text-sm"
+                    className="px-input mt-2 w-full p-3 text-base sm:text-sm"
                     value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
                     onChange={(e) => {
                       markManual(q.code);
@@ -399,7 +399,7 @@ function SiakadKuesionerGate() {
                 )}
                 {q.kind === "textarea" && (
                   <textarea
-                    className="px-input mt-2 min-h-24 w-full p-3 text-sm"
+                    className="px-input mt-2 min-h-24 w-full p-3 text-base sm:text-sm"
                     value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
                     onChange={(e) => {
                       markManual(q.code);
@@ -419,7 +419,7 @@ function SiakadKuesionerGate() {
         </div>
       )}
       {form && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="sticky bottom-20 z-10 mt-6 flex flex-wrap items-center gap-3 border-t-2 border-stroke bg-white/95 px-3 py-3 backdrop-blur sm:bottom-4">
           <button
             type="button"
             onClick={() => void handleSubmit()}
