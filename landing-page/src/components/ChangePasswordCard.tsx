@@ -86,8 +86,8 @@ export function ChangePasswordCard({
       setSystem("mybest");
       return;
     }
-    if (status?.default_password.mybest && !status.default_password.siakad) setSystem("mybest");
-  }, [status?.default_password.mybest, status?.default_password.siakad, siakadConnected]);
+    if (status?.default_password?.mybest && !status?.default_password?.siakad) setSystem("mybest");
+  }, [status?.default_password?.mybest, status?.default_password?.siakad, siakadConnected]);
 
   const checks = passwordChecks(nim, current, next);
   const confirmOk = confirm.length > 0 && confirm === next;
@@ -136,7 +136,7 @@ export function ChangePasswordCard({
       <div role="tablist" aria-label="Pilih akun" className="grid grid-cols-2 gap-2">
         {(Object.keys(PASSWORD_SYSTEM_LABEL) as PasswordSystem[]).map((key) => {
           const active = system === key;
-          const isDefault = status?.default_password[key];
+          const isDefault = status?.default_password?.[key];
           const isLocked = key === "siakad" && !siakadConnected;
           return (
             <button
@@ -175,7 +175,7 @@ export function ChangePasswordCard({
         </div>
       )}
 
-      {system === "siakad" && !siakadConnected ? null : status?.default_password[system] ? (
+      {system === "siakad" && !siakadConnected ? null : status?.default_password?.[system] ? (
         <p className="flex items-start gap-2 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#78350F] shadow-[inset_0_0_0_2px_#FCD34D]">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           Password {label} kamu masih default kampus. Segera ganti.

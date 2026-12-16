@@ -188,14 +188,14 @@ export function PresenceQuestionnaireForm({
       {questionnaire && (
         <div className="rounded-lg border border-dashed border-[#9DB8C4] p-3">
           <p className="text-xs font-bold text-foreground">Isi cepat: terapkan ke pertanyaan yang belum dijawab</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 disabled={sending}
                 onClick={() => applyPreset(p.id)}
-                className="px-btn min-h-11 px-4 text-xs font-bold"
+                className="px-btn min-h-11 px-3 text-xs font-bold"
               >
                 {p.label}
               </button>
@@ -218,7 +218,7 @@ export function PresenceQuestionnaireForm({
                 <fieldset
                   key={question.code}
                   id={`presensi-q-${question.code}`}
-                  className={`rounded-lg p-3 ${missing.includes(question.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-transparent"}`}
+                  className={`rounded-lg p-3 ${missing.includes(question.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-stroke bg-white"}`}
                 >
                   <legend className="text-sm font-semibold text-foreground">
                     {question.statement}
@@ -260,7 +260,7 @@ export function PresenceQuestionnaireForm({
           </label>
           <textarea
             id="kuesioner-masukan"
-            className="px-input min-h-24 w-full p-3 text-sm"
+            className="px-input min-h-24 w-full p-3 text-base sm:text-sm"
             placeholder="Tulis masukan untuk program studi (opsional)..."
             maxLength={1000}
             value={comment}

@@ -12,7 +12,7 @@ export interface SecurityStatus {
   last_login_at: string | null;
   last_login_ip: string | null;
   systems?: { siakad: boolean; mybest: boolean };
-  default_password: { siakad: boolean; mybest: boolean };
+  default_password?: { siakad?: boolean; mybest?: boolean };
 }
 
 const CHANGED_EVENT = "mira:security-changed";
@@ -34,7 +34,7 @@ export function useSecurityStatus() {
 }
 
 export function usesDefaultPassword(status: SecurityStatus | null | undefined) {
-  return Boolean(status?.default_password.siakad || status?.default_password.mybest);
+  return Boolean(status?.default_password?.siakad || status?.default_password?.mybest);
 }
 
 export const PASSWORD_SYSTEM_LABEL = { siakad: "SIAKAD", mybest: "MyBest" } as const;
