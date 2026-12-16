@@ -19,7 +19,7 @@ import {
   Send,
 } from "lucide-react";
 import { apiFetch, useApi, clearApiCache } from "@/lib/api";
-import { kuesionerPresetPatch, type KuesionerPresetId } from "@/lib/kuesioner-preset";
+import { PresenceQuestionnaireForm } from "@/components/PresenceQuestionnaireForm";
 import {
   EmptyState,
   ErrorState,
@@ -122,30 +122,6 @@ interface PresenceData {
   /** Sudah absen hari ini menurut rekap MyBest. */
   present_today?: boolean;
   riwayat?: PresenceRecord[];
-}
-
-interface QuestionnaireOption {
-  value: string;
-  label: string;
-}
-
-interface QuestionnaireQuestion {
-  code: string;
-  statement: string;
-  required: boolean;
-  options: QuestionnaireOption[];
-}
-
-interface QuestionnaireSection {
-  title: string;
-  questions: QuestionnaireQuestion[];
-}
-
-interface QuestionnaireData {
-  available: boolean;
-  required: boolean;
-  sections: QuestionnaireSection[];
-  comment: { code: string; label: string } | null;
 }
 
 type Phase = "present" | "open" | "waiting" | "live" | "ended" | "off";
@@ -348,108 +324,8 @@ export default function PresensiPage() {
   const [feedbackSending, setFeedbackSending] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
-  const [questionnaire, setQuestionnaire] = useState<QuestionnaireData | null>(null);
-  const [questionnaireLoading, setQuestionnaireLoading] = useState(false);
-  const [questionnaireError, setQuestionnaireError] = useState<string | null>(null);
-  const [questionnaireNonce, setQuestionnaireNonce] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [questionnaireComment, setQuestionnaireComment] = useState("");
-  const [questionnaireSending, setQuestionnaireSending] = useState(false);
   const [questionnaireMessage, setQuestionnaireMessage] = useState<string | null>(null);
-  const [questionnaireDone, setQuestionnaireDone] = useState(false);
-  const [questionnaireMissing, setQuestionnaireMissing] = useState<string[]>([]);
-  const [questionnairePresetCodes, setQuestionnairePresetCodes] = useState<string[]>([]);
   const questionnaireRequired = Boolean(pData?.questionnaire_required);
-
-  useEffect(() => {
-    if (!questionnaireRequired || !token || questionnaire) return;
-    let cancelled = false;
-    setQuestionnaireLoading(true);
-    setQuestionnaireError(null);
-    apiFetch<QuestionnaireData>(`/v1/elearning/presence/questionnaire?${absenQuery}`)
-      .then((data) => {
-        if (!cancelled) setQuestionnaire(data);
-      })
-      .catch((error) => {
-        if (!cancelled) setQuestionnaireError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
-      })
-      .finally(() => {
-        if (!cancelled) setQuestionnaireLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [questionnaireRequired, token, absenQuery, questionnaire, questionnaireNonce]);
-
-  useEffect(() => {
-    setQuestionnaireMissing((prev) => prev.filter((code) => answers[code] !== undefined));
-  }, [answers]);
-
-  const QUESTIONNAIRE_PRESETS: { id: KuesionerPresetId; label: string }[] = [
-    { id: "u5", label: "Semua Sangat Setuju" },
-    { id: "u4", label: "Semua Setuju" },
-    { id: "acak-atas", label: "Acak cenderung setuju (3-5)" },
-    { id: "acak-tengah", label: "Acak netral (2-4)" },
-    { id: "acak-bawah", label: "Acak cenderung kurang (1-3)" },
-  ];
-
-  function handleQuestionnairePreset(id: KuesionerPresetId) {
-    if (!questionnaire) return;
-    const patch = kuesionerPresetPatch(
-      questionnaire.sections.flatMap((s) => s.questions),
-      new Set(Object.keys(answers)),
-      id,
-      new Set(questionnairePresetCodes)
-    );
-    setAnswers((prev) => {
-      const next = { ...prev };
-      for (const [code, value] of Object.entries(patch)) next[code] = Number(value);
-      return next;
-    });
-    setQuestionnairePresetCodes((prev) => [...new Set([...prev, ...Object.keys(patch)])]);
-  }
-
-  async function handleSubmitQuestionnaire() {
-    if (!token || !questionnaire) return;
-    const missingNow = questionnaire.sections
-      .flatMap((s) => s.questions)
-      .filter((q) => q.required && answers[q.code] === undefined)
-      .map((q) => q.code);
-    if (missingNow.length > 0) {
-      setQuestionnaireMissing(missingNow);
-      setQuestionnaireError(null);
-      document.getElementById(`presensi-q-${missingNow[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    setQuestionnaireMissing([]);
-    setQuestionnairePresetCodes([]);
-    setQuestionnaireSending(true);
-    setQuestionnaireMessage(null);
-    setQuestionnaireError(null);
-    try {
-      const result = await apiFetch<{ success: boolean; message?: string }>(
-        "/v1/elearning/presence/questionnaire",
-        {
-          method: "POST",
-          json: {
-            token,
-            answers,
-            komentar: questionnaireComment.trim() || undefined,
-            absen_path: absenPath,
-          },
-        }
-      );
-      if (!result.success) throw new Error(result.message || "Kuesioner gagal dikirim.");
-      setQuestionnaireMessage(result.message || "Kuesioner berhasil dikirim. Sekarang presensi bisa dilakukan.");
-      setQuestionnaireDone(true);
-      clearApiCache("/v1/elearning/presence");
-      presenceApi.reload();
-    } catch (error) {
-      setQuestionnaireError(error instanceof Error ? error.message : "Kuesioner gagal dikirim.");
-    } finally {
-      setQuestionnaireSending(false);
-    }
-  }
 
   async function handleSendFeedback() {
     if (!token) return;
@@ -491,15 +367,7 @@ export default function PresensiPage() {
   useEffect(() => {
     wasOpen.current = null;
     setLiveNote(null);
-    setQuestionnaire(null);
-    setQuestionnaireLoading(false);
-    setQuestionnaireError(null);
-    setAnswers({});
-    setQuestionnaireComment("");
     setQuestionnaireMessage(null);
-    setQuestionnaireDone(false);
-    setQuestionnaireMissing([]);
-    setQuestionnairePresetCodes([]);
   }, [token]);
 
   async function handleSubmitPresence() {
@@ -584,9 +452,6 @@ export default function PresensiPage() {
   const nextDate = activeTiming ? activeTiming.date : null;
   const presentToday = Boolean(pData?.present_today) || (activeCourse !== null && justPresent === courseKey(activeCourse));
   const gateActive = questionnaireRequired && !presentToday;
-  const allQuestions = questionnaire?.sections.flatMap((s) => s.questions) ?? [];
-  const requiredQuestions = allQuestions.filter((q) => q.required);
-  const answeredRequired = requiredQuestions.filter((q) => answers[q.code] !== undefined).length;
   let phase: Phase;
   if (presentToday) phase = "present";
   else if (isActiveSession) phase = "open";
@@ -654,14 +519,7 @@ export default function PresensiPage() {
           setFeedbackMessage(null);
           setFeedbackError(null);
           setFeedbackText("");
-          setQuestionnaire(null);
-          setQuestionnaireError(null);
-          setAnswers({});
-          setQuestionnaireComment("");
           setQuestionnaireMessage(null);
-          setQuestionnaireDone(false);
-          setQuestionnaireMissing([]);
-    setQuestionnairePresetCodes([]);
         }}
       />
 
@@ -817,7 +675,7 @@ export default function PresensiPage() {
             </div>
           )}
 
-          {questionnaireDone && questionnaireMessage && (
+          {questionnaireMessage && (
             <div
               className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]"
               role="status"
@@ -826,7 +684,7 @@ export default function PresensiPage() {
             </div>
           )}
 
-          {token && gateActive && !questionnaireDone && (
+          {token && gateActive && (
             <section className="glass-card p-4 sm:p-6" aria-labelledby="kuesioner-title">
               <div className="mb-4 flex items-center gap-3">
                 <span className="px-icon flex h-9 w-9 shrink-0 items-center justify-center">
@@ -841,156 +699,15 @@ export default function PresensiPage() {
                   </p>
                 </div>
               </div>
-
-              {questionnaireLoading && (
-                <p className="text-sm text-secondary" role="status">
-                  Memuat kuesioner...
-                </p>
-              )}
-
-              {questionnaireError && !questionnaire && (
-                <div className="space-y-3">
-                  <div
-                    className="px-frame break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
-                    role="alert"
-                  >
-                    {questionnaireError}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuestionnaireError(null);
-                      setQuestionnaireNonce((n) => n + 1);
-                    }}
-                    className="px-btn inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold"
-                  >
-                    <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                    Muat ulang kuesioner
-                  </button>
-                </div>
-              )}
-
-              {questionnaire && (
-                <div className="mt-4 rounded-lg border border-dashed border-[#9DB8C4] p-3">
-                  <p className="text-xs font-bold text-foreground">
-                    Isi cepat: terapkan ke pertanyaan yang belum dijawab
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {QUESTIONNAIRE_PRESETS.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        disabled={questionnaireSending}
-                        onClick={() => handleQuestionnairePreset(p.id)}
-                        className="px-btn min-h-11 px-4 text-xs font-bold"
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-[11px] text-secondary">
-                    Opsi acak dibuat dalam rentang nilai tersebut. Periksa dan ubah jawaban per pertanyaan sebelum mengirim.
-                  </p>
-                </div>
-              )}
-
-              {questionnaire &&
-                questionnaire.sections.map((section) => (
-                  <div key={section.title} className="mt-5">
-                    <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-secondary">
-                      {section.title}
-                    </h4>
-                    <div className="mt-3 space-y-4">
-                      {section.questions.map((question) => (
-                        <fieldset
-                          key={question.code}
-                          id={`presensi-q-${question.code}`}
-                          className={`rounded-lg p-3 ${questionnaireMissing.includes(question.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-transparent"}`}
-                        >
-                          <legend className="text-sm font-semibold text-foreground">
-                            {question.statement}
-                            {question.required ? <span className="text-red-600"> *</span> : " (opsional)"}
-                          </legend>
-                          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                            {question.options.map((option) => (
-                              <label
-                                key={option.value}
-                                className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground"
-                              >
-                                <input
-                                  type="radio"
-                                  name={`kuesioner-${question.code}`}
-                                  className="h-4 w-4 accent-[#0369A1]"
-                                  checked={answers[question.code] === Number(option.value)}
-                                  onChange={() => {
-                                    setQuestionnairePresetCodes((prev) => prev.filter((c) => c !== question.code));
-                                    setAnswers((prev) => ({ ...prev, [question.code]: Number(option.value) }));
-                                  }}
-                                />
-                                {option.label}
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-
-              {questionnaire?.comment && (
-                <div className="mt-5">
-                  <label
-                    htmlFor="kuesioner-masukan"
-                    className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-secondary"
-                  >
-                    {questionnaire.comment.label}
-                  </label>
-                  <textarea
-                    id="kuesioner-masukan"
-                    className="px-input min-h-24 w-full p-3 text-sm"
-                    placeholder="Tulis masukan untuk program studi (opsional)..."
-                    maxLength={1000}
-                    value={questionnaireComment}
-                    onChange={(event) => setQuestionnaireComment(event.target.value)}
-                  />
-                </div>
-              )}
-
-              {questionnaireError && questionnaire && (
-                <div
-                  className="px-frame mt-4 break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
-                  role="alert"
-                >
-                  {questionnaireError}
-                </div>
-              )}
-
-              {questionnaireMissing.length > 0 && (
-                <div
-                  className="px-frame mt-4 break-words bg-[#FFF1F2] p-3 text-sm text-[#BE123C] [--px-line:#FDA4AF]"
-                  role="alert"
-                >
-                  {questionnaireMissing.length} pertanyaan wajib belum dijawab. Bagian yang ditandai merah di atas wajib
-                  diisi dulu.
-                </div>
-              )}
-
-              {questionnaire && (
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleSubmitQuestionnaire}
-                    disabled={questionnaireSending || !questionnaire}
-                    className="px-btn inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold"
-                  >
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                    {questionnaireSending ? "Mengirim kuesioner..." : "Kirim Kuesioner"}
-                  </button>
-                  <p className="text-xs text-secondary">
-                    {answeredRequired} dari {requiredQuestions.length} pernyataan wajib terjawab
-                  </p>
-                </div>
-              )}
+              <PresenceQuestionnaireForm
+                token={token}
+                absenPath={absenPath}
+                onSubmitted={(message) => {
+                  setQuestionnaireMessage(message);
+                  clearApiCache("/v1/elearning/presence");
+                  presenceApi.reload();
+                }}
+              />
             </section>
           )}
 
