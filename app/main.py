@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.logging_config import configure_logging
 from app.cache import cache
 from app.limiter import limiter
 from app.envelope import error_response, success_response
@@ -60,6 +61,11 @@ async def _mark_legacy_imported(nim: str) -> None:
         pass  # Penanda best effort; import tetap aman karena idempoten.
 
 logger = logging.getLogger(__name__)
+
+# Handler global stderr: tanpa ini logger app.* tidak menulis ke mana pun
+# (pm2 error log kosong dari outcome submit). Dipasang saat import supaya
+# berlaku di kedua worker uvicorn sebelum request pertama.
+configure_logging(getattr(settings, "LOG_LEVEL", "INFO") or "INFO")
 
 def _is_trusted_proxy(host: str, trusted: set[str]) -> bool:
     """True bila `host` sama persis dengan entri, atau masuk ke salah satu CIDR tepercaya.

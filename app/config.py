@@ -5,6 +5,8 @@ class Settings(BaseSettings):
     HOST: str = "127.0.0.1"
     PORT: int = 8300
     REDIS_URL: str = "redis://127.0.0.1:6379/2"
+    # Level logging global (app.*); invalid -> INFO di app/logging_config.py.
+    LOG_LEVEL: str = "INFO"
 
     API_KEY: str = ""
     ALLOWED_ORIGINS: str = "https://mira.muaraai.com,https://ubsi-api.muaraai.com"
