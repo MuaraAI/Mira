@@ -295,3 +295,18 @@ async def test_finish_quiz_reports_server_error(monkeypatch):
         await finish_quiz("12345678", "secret", "/selesai-ujian/tok-selesai")
 
     assert exc.value.status_code == 502
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["<html><script>alert('Ujian berakhir')</script></html>", ""])
+async def test_submit_quiz_answer_rejects_non_json_success(monkeypatch, text):
+    """jquery-ujian.js MyBest memakai dataType json: status 200 tanpa JSON berarti belum tersimpan."""
+    monkeypatch.setattr(
+        "app.modules.elearning.pooled_elearning_client.post_page",
+        AsyncMock(return_value=FakeResponse(200, text)),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        await submit_quiz_answer("12345678", "secret", "104643", "A/104643/269441", "csrf")
+
+    assert exc.value.detail["error"]["code"] == "QUIZ_ANSWER_REJECTED"

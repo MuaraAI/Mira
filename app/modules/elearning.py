@@ -3755,7 +3755,14 @@ async def submit_quiz_answer(
             ),
         )
 
-    if getattr(resp, "status_code", 200) >= 400 or is_logged_out_response(resp):
+    raw_res = (resp.text or "").strip()
+    try:
+        # Aturan jquery-ujian.js MyBest: hanya balasan JSON yang berarti tersimpan; HTML berstatus 200 = gagal.
+        json.loads(raw_res)
+        saved = resp.status_code < 400
+    except ValueError:
+        saved = False
+    if not saved:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=error_response(
@@ -3765,7 +3772,6 @@ async def submit_quiz_answer(
             ),
         )
 
-    raw_res = resp.text.strip() if hasattr(resp, "text") else ""
     return {
         "success": True,
         "id_soal": id_soal,

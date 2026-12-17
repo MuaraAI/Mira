@@ -740,7 +740,7 @@ Submits option answer for a specific quiz question in real-time (auto-save).
   }
   ```
   `data_jawab` wajib memakai nilai `data_jawab` dari opsi yang dipilih (format MyBest 2026), bukan `{id}_{key}`.
-- **Penolakan MyBest**: CSRF kedaluwarsa (419) dikirim ulang sekali dengan token baru; respons memuat `csrf_token` yang harus dipakai untuk jawaban berikutnya. Bila tetap ditolak, respons `502 QUIZ_ANSWER_REJECTED` (jawaban belum tersimpan).
+- **Penolakan MyBest**: CSRF kedaluwarsa (419) dikirim ulang sekali dengan token baru; respons memuat `csrf_token` yang harus dipakai untuk jawaban berikutnya. Bila tetap ditolak, atau MyBest membalas selain JSON, respons `502 QUIZ_ANSWER_REJECTED` (jawaban belum tersimpan).
 ### `GET /v1/elearning/grades`
 Recap of assignment grades (and quiz schedules) per meeting across all active courses, or a single course when the optional `token` query parameter (from `/v1/elearning/courses`) is provided. Returns totals, graded/ungraded counts, average/max/min scores, per-course breakdown, and per-meeting rows.
 - **Query Parameter**: `token` (optional)

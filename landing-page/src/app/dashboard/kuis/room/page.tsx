@@ -156,8 +156,11 @@ function QuizRoomContent() {
         csrfTokenRef.current = res.csrf_token || null;
         setFinishUrl(res.finish_url || null);
 
-        // Hitung sisa waktu jika tersedia string 'HH : MM : SS'
-        if (res.sisa_waktu) {
+        // MyBest menghitung mundur di browser dari waktu_akhir (WIB); sisa_waktu dari server biasanya "-- : -- : --".
+        const deadline = res.waktu_akhir ? Date.parse(`${res.waktu_akhir} GMT+0700`) : NaN;
+        if (!Number.isNaN(deadline)) {
+          setRemainingSeconds(Math.max(0, Math.floor((deadline - Date.now()) / 1000)));
+        } else if (res.sisa_waktu) {
           const parts = res.sisa_waktu.split(":").map((p) => parseInt(p.trim(), 10) || 0);
           if (parts.length === 3) {
             const secs = parts[0] * 3600 + parts[1] * 60 + parts[2];
