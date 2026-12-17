@@ -1074,3 +1074,12 @@ body::-webkit-scrollbar,
     animation: none !important;
   }
 }
+
+/* iOS Safari memperbesar halaman saat kolom berfont di bawah 16px difokus. Checkbox dan radio tidak terpengaruh font-size. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

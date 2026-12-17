@@ -220,20 +220,23 @@ export function PresenceQuestionnaireForm({
                   id={`presensi-q-${question.code}`}
                   className={`rounded-lg p-3 ${missing.includes(question.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-stroke bg-white"}`}
                 >
-                  <legend className="text-sm font-semibold text-foreground">
+                  <legend className="float-left w-full text-sm font-semibold text-foreground">
                     {question.statement}
                     {question.required ? <span className="text-red-600"> *</span> : " (opsional)"}
                   </legend>
-                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                  <div
+                    className="clear-both grid gap-1 pt-2"
+                    style={{ gridTemplateColumns: `repeat(${Math.min(question.options.length, 5)}, minmax(0, 1fr))` }}
+                  >
                     {question.options.map((option) => (
                       <label
                         key={option.value}
-                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground"
+                        className="flex min-h-11 cursor-pointer flex-col items-center gap-1.5 rounded-[6px] px-0.5 py-2 text-center text-[11px] leading-tight text-foreground [overflow-wrap:anywhere] has-[:checked]:bg-[#F0F7FB] has-[:checked]:font-bold sm:text-xs"
                       >
                         <input
                           type="radio"
                           name={`kuesioner-${question.code}`}
-                          className="h-4 w-4 accent-[#0369A1]"
+                          className="h-5 w-5 accent-[#0369A1]"
                           checked={answers[question.code] === Number(option.value)}
                           onChange={() => {
                             setPresetCodes((prev) => prev.filter((c) => c !== question.code));

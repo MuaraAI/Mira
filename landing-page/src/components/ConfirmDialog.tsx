@@ -52,13 +52,13 @@ function ConfirmModal({
   useEffect(() => cancelRef.current?.focus(), []);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4">
+    <div className="mira-portal fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-4">
       <div className="modal-backdrop fixed inset-0 bg-[#072033]/55 backdrop-blur-[2px]" onClick={() => onResolve(false)} aria-hidden="true" />
       <FocusDialog
         open
         onClose={() => onResolve(false)}
         labelledBy="confirm-title"
-        className="sheet-panel relative w-full bg-white max-sm:shadow-[0_-2px_0_0_#163A55] sm:max-w-md sm:px-card sm:[--px-drop:#0369A1] sm:[--px-off:8px]"
+        className="sheet-panel relative w-full overflow-hidden rounded-t-[12px] bg-white shadow-xl sm:max-w-md sm:rounded-[10px]"
       >
         <div className="flex items-start gap-4 p-5 sm:p-6">
           <span
@@ -84,7 +84,7 @@ function ConfirmModal({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3 border-t-2 border-px-soft bg-surface-alt px-5 py-4 sm:flex sm:justify-end sm:px-6">
+        <div className="grid grid-cols-2 gap-3 border-t-[1px] border-stroke bg-surface-alt px-5 py-4 sm:flex sm:justify-end sm:px-6">
           <button
             ref={cancelRef}
             type="button"
@@ -140,7 +140,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
       {children}
       {pending && <ConfirmModal options={pending.options} onResolve={resolve} />}
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-[80] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:items-end lg:bottom-8"
+        className="mira-portal pointer-events-none fixed inset-x-4 bottom-24 z-[80] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:items-end lg:bottom-8"
         aria-live="polite"
       >
         {notices.map((notice) => {
@@ -150,8 +150,7 @@ export function DialogProvider({ children }: { children: React.ReactNode }) {
             <div
               key={notice.id}
               role={ok ? "status" : "alert"}
-              className="menu-drop pointer-events-auto flex w-full max-w-sm items-start gap-3 bg-white p-4 text-sm text-foreground shadow-[0_-2px_0_0_#163A55,0_2px_0_0_#163A55,-2px_0_0_0_#163A55,2px_0_0_0_#163A55,6px_6px_0_0_var(--drop)]"
-              style={{ ["--drop" as string]: ok ? "#0F766E" : "#BE123C" }}
+              className="menu-drop pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[10px] border-[1px] border-stroke bg-white p-4 text-sm text-foreground shadow-xl"
             >
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${ok ? "text-[#0F766E]" : "text-[#BE123C]"}`} aria-hidden="true" />
               <p className="flex-1 leading-5">{notice.message}</p>

@@ -813,7 +813,7 @@ export function DemoKomunitasView() {
 
       {active && mobile ? (
         <SocialLinkContext.Provider value={linkHandlers}>
-          {createPortal(chatPane, document.body)}
+          {createPortal(<div className="mira-portal">{chatPane}</div>, document.body)}
         </SocialLinkContext.Provider>
       ) : null}
     </SocialLinkContext.Provider>

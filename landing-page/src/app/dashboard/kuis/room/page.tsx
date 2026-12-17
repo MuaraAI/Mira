@@ -468,12 +468,13 @@ function QuizRoomContent() {
 
       {/* Toast Peringatan Pasif (ID #toast identik MyBest) */}
       {toastMessage && (
-        <div id="toast" className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900/90 text-white rounded-lg shadow-lg border border-slate-700 text-xs font-medium flex items-center gap-2 animate-bounce">
+        <div id="toast" role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-full px-4 py-2 bg-slate-900/90 text-white rounded-lg shadow-lg border border-slate-700 text-xs font-medium flex items-center gap-2">
           <span>{toastMessage}</span>
           <button
             type="button"
             onClick={clearToast}
-            className="text-slate-400 hover:text-white font-bold ml-1 text-sm"
+            aria-label="Tutup pemberitahuan"
+            className="pointer-events-auto min-h-11 min-w-11 -my-2 -mr-4 text-slate-300 hover:text-white font-bold text-sm"
           >
             ×
           </button>
@@ -501,7 +502,7 @@ function QuizRoomContent() {
           <button
             type="button"
             onClick={() => setMobileGridOpen(true)}
-            className="px-3.5 py-1.5 rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+            className="min-h-11 px-3.5 py-1.5 rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
           >
             <span>Daftar Soal</span>
           </button>
