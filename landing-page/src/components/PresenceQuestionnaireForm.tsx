@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ClipboardList, Send } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, PERSIST_PREFIX } from "@/lib/api";
 import { kuesionerPresetPatch, type KuesionerPresetId } from "@/lib/kuesioner-preset";
 
 export interface PresenceQuestionnaireOption {
@@ -37,18 +37,43 @@ const PRESETS: { id: KuesionerPresetId; label: string }[] = [
   { id: "acak-bawah", label: "Acak cenderung kurang (1-3)" },
 ];
 
+interface Draft {
+  answers: Record<string, number>;
+  comment: string;
+}
+
+function readDraft(key: string): Draft {
+  try {
+    return { answers: {}, comment: "", ...JSON.parse(sessionStorage.getItem(key) ?? "{}") };
+  } catch {
+    return { answers: {}, comment: "" };
+  }
+}
+
+function writeDraft(key: string, draft: Draft | null) {
+  try {
+    if (draft) sessionStorage.setItem(key, JSON.stringify(draft));
+    else sessionStorage.removeItem(key);
+  } catch {
+    /* penyimpanan browser diblokir: form tetap jalan tanpa draf */
+  }
+}
+
 /**
  * Form kuesioner persepsi MyBest (gate presensi) yang dipakai dua tempat: section di
  * halaman Presensi dan modal dari kartu dashboard. `absenPath` "absen-mhs" untuk reguler,
  * path absen kuliah pengganti untuk sesi pengganti. Sukses submit memanggil `onSubmitted`
- * supaya pemanggil me-reload status presensi dari server.
+ * supaya pemanggil me-reload status presensi dari server. Jawaban disimpan per `draftId`
+ * (kode mapel, bukan token karena token MyBest berganti) sampai berhasil terkirim.
  */
 export function PresenceQuestionnaireForm({
   token,
+  draftId,
   absenPath = "absen-mhs",
   onSubmitted,
 }: {
   token: string;
+  draftId: string;
   absenPath?: string;
   onSubmitted?: (message: string) => void;
 }) {
@@ -56,8 +81,9 @@ export function PresenceQuestionnaireForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [comment, setComment] = useState("");
+  const draftKey = `${PERSIST_PREFIX}kuesioner:${absenPath}:${draftId}`;
+  const [answers, setAnswers] = useState<Record<string, number>>(() => readDraft(draftKey).answers);
+  const [comment, setComment] = useState(() => readDraft(draftKey).comment);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -86,6 +112,10 @@ export function PresenceQuestionnaireForm({
       cancelled = true;
     };
   }, [query, nonce]);
+
+  useEffect(() => {
+    writeDraft(draftKey, done ? null : { answers, comment });
+  }, [answers, comment, done, draftKey]);
 
   useEffect(() => {
     setMissing((prev) => prev.filter((code) => answers[code] !== undefined));
@@ -121,7 +151,6 @@ export function PresenceQuestionnaireForm({
       return;
     }
     setMissing([]);
-    setPresetCodes([]);
     setSending(true);
     setMessage(null);
     setError(null);
@@ -142,6 +171,7 @@ export function PresenceQuestionnaireForm({
       const okMessage = result.message || "Kuesioner berhasil dikirim. Sekarang presensi bisa dilakukan.";
       setMessage(okMessage);
       setDone(true);
+      writeDraft(draftKey, null);
       onSubmitted?.(okMessage);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kuesioner gagal dikirim.");
@@ -153,7 +183,7 @@ export function PresenceQuestionnaireForm({
   if (done) {
     return (
       <div className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]" role="status">
-        {message || "Kuesioner berhasil dikirim."} Presensi bisa dilakukan sekarang.
+        {message || "Kuesioner berhasil dikirim."}
       </div>
     );
   }

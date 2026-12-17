@@ -311,7 +311,14 @@ export default function PresensiPage() {
   // Tunggu daftar mapel dulu: tanpa token, backend akan men-scrape ulang daftar mapel + mapel pertama (lambat & sia-sia).
   const presencePath = activeCourse ? (token ? `/v1/elearning/presence?${absenQuery}` : "/v1/elearning/presence") : "";
   const presenceApi = useApi<PresenceData>(presencePath, { ttlMs: 3_000, refreshMs, persistMs: PRESENCE_PERSIST_MS });
-  const pData = presenceApi.data;
+  // Token MyBest berganti tiap daftar mapel disegarkan. Selama mapelnya sama, data terakhir tetap tampil
+  // supaya kuesioner yang sedang diisi tidak hilang diganti layar loading.
+  const presenceKey = activeCourse ? `${absenPath}:${activeCourse.id || activeCourse.kode || activeCourse.nama}` : "";
+  const [lastPresence, setLastPresence] = useState<{ key: string; data: PresenceData } | null>(null);
+  useEffect(() => {
+    if (presenceApi.data) setLastPresence({ key: presenceKey, data: presenceApi.data });
+  }, [presenceApi.data, presenceKey]);
+  const pData = presenceApi.data ?? (lastPresence?.key === presenceKey ? lastPresence.data : null);
 
   useEffect(() => setServerPresent(Boolean(pData?.present_today)), [pData?.present_today]);
 
@@ -368,7 +375,7 @@ export default function PresensiPage() {
     wasOpen.current = null;
     setLiveNote(null);
     setQuestionnaireMessage(null);
-  }, [token]);
+  }, [presenceKey]);
 
   async function handleSubmitPresence() {
     if (!token) return;
@@ -523,9 +530,9 @@ export default function PresensiPage() {
         }}
       />
 
-      {presenceApi.loading ? (
+      {presenceApi.loading && !pData ? (
         <PresenceSkeleton />
-      ) : presenceApi.error ? (
+      ) : presenceApi.error && !pData ? (
         <ErrorState error={presenceApi.error} onRetry={presenceApi.reload} />
       ) : (
         <div className="page-in space-y-6" key={activeCourse ? courseKey(activeCourse) : "none"}>
@@ -680,7 +687,7 @@ export default function PresensiPage() {
               className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]"
               role="status"
             >
-              {questionnaireMessage} Tombol absen di atas sekarang aktif.
+              {questionnaireMessage}
             </div>
           )}
 
@@ -700,10 +707,13 @@ export default function PresensiPage() {
                 </div>
               </div>
               <PresenceQuestionnaireForm
+                key={presenceKey}
                 token={token}
+                draftId={activeCourse?.kode || activeCourse?.id || activeCourse?.nama || ""}
                 absenPath={absenPath}
                 onSubmitted={(message) => {
                   setQuestionnaireMessage(message);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                   clearApiCache("/v1/elearning/presence");
                   presenceApi.reload();
                 }}

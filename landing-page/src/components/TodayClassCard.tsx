@@ -238,7 +238,11 @@ export function TodayClassCard({
         </Link>
       </div>
 
-      {gateOpen && item.token && <GateModal item={item} onClose={() => setGateOpen(false)} onDone={() => presence.reload()} />}
+      {gateOpen && item.token && <GateModal item={item} onClose={() => setGateOpen(false)} onDone={(message) => {
+        setGateOpen(false);
+        notify(message, "success");
+        presence.reload();
+      }} />}
     </article>
   );
 }
@@ -255,7 +259,7 @@ function GateModal({
 }: {
   item: TodayClass;
   onClose: () => void;
-  onDone: () => void;
+  onDone: (message: string) => void;
 }) {
   const titleId = `gate-title-${item.key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
   return (
@@ -292,7 +296,8 @@ function GateModal({
         <div className="min-h-0 flex-1 overflow-y-auto border-t-2 border-px-soft px-5 py-4 sm:px-6">
           <PresenceQuestionnaireForm
             token={item.token ?? ""}
-            onSubmitted={() => onDone()}
+            draftId={item.kode || item.key}
+            onSubmitted={onDone}
           />
         </div>
       </FocusDialog>
