@@ -263,6 +263,8 @@ async def test_submit_quiz_answer_refreshes_csrf_after_419(monkeypatch):
         {"X-CSRF-TOKEN": "csrf-lama"},
         {"X-CSRF-TOKEN": "csrf-baru"},
     ]
+    # Klien memakai token ini untuk jawaban berikutnya, supaya 419 tidak terulang tiap soal.
+    assert result["csrf_token"] == "csrf-baru"
 
 
 @pytest.mark.asyncio

@@ -705,7 +705,7 @@ async def mira_get_quiz_questions(
 
 @server.tool(
     name="mira_submit_quiz_answer",
-    description="Kirim / simpan pilihan jawaban (opsi A/B/C/D) untuk satu nomor soal kuis di portal MyBest.",
+    description="Kirim / simpan pilihan jawaban untuk satu nomor soal kuis di portal MyBest. `data_jawab` wajib nilai `opsi[].data_jawab` dari mira_get_quiz_questions (misal A/104643/269441), bukan huruf opsi saja.",
 )
 async def mira_submit_quiz_answer(
     id_soal: str,

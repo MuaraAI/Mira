@@ -3737,10 +3737,12 @@ async def submit_quiz_answer(
         )
 
     try:
-        resp = await post_answer(csrf_token or await fresh_csrf())
+        token = csrf_token or await fresh_csrf()
+        resp = await post_answer(token)
         if getattr(resp, "status_code", 200) == 419:
             # Sesi MyBest baru saja diperbarui, jadi CSRF dari halaman ujian lama sudah mati.
-            resp = await post_answer(await fresh_csrf())
+            token = await fresh_csrf()
+            resp = await post_answer(token)
     except HTTPException:
         raise
     except Exception as exc:
@@ -3768,6 +3770,7 @@ async def submit_quiz_answer(
         "success": True,
         "id_soal": id_soal,
         "data_jawab": data_jawab,
+        "csrf_token": token,
         "raw_response": raw_res,
         "message": f"Jawaban untuk soal ID {id_soal} berhasil dikirim ke sistem MyBest.",
     }

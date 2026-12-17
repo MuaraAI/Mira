@@ -66,7 +66,7 @@ function QuizRoomContent() {
   // State kuis
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
-  const [csrfToken, setCsrfToken] = useState<string | null>(null);
+  const csrfTokenRef = useRef<string | null>(null);
 
   // Daftar soal & raw simulation questions
   const [questions, setQuestions] = useState<StandardQuestion[]>([]);
@@ -153,7 +153,7 @@ function QuizRoomContent() {
           throw new Error("Gagal mengambil lembar pertanyaan dari server MyBest.");
         }
 
-        setCsrfToken(res.csrf_token || null);
+        csrfTokenRef.current = res.csrf_token || null;
         setFinishUrl(res.finish_url || null);
 
         // Hitung sisa waktu jika tersedia string 'HH : MM : SS'
@@ -246,14 +246,16 @@ function QuizRoomContent() {
       let failed = false;
       try {
         const selectedOption = question.opsi.find((o) => o.key === optionKey);
-        await apiFetch("/v1/elearning/quiz/answer", {
+        const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer", {
           method: "POST",
           json: {
             id_soal: question.id,
             data_jawab: selectedOption?.data_jawab || `${question.id}_${optionKey}`,
-            csrf_token: csrfToken || undefined,
+            csrf_token: csrfTokenRef.current || undefined,
           },
         });
+        // Token bisa diganti backend saat sesi MyBest diperbarui di tengah ujian.
+        if (res?.csrf_token) csrfTokenRef.current = res.csrf_token;
       } catch (err) {
         console.error("Auto-save answer error:", err);
         failed = true;
