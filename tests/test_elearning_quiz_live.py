@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
@@ -219,3 +220,76 @@ async def test_router_accepts_token_ujian_alias(monkeypatch):
 
     assert response.status_code == 200
     assert captured["token"] == "tok-alias"
+
+
+@pytest.mark.asyncio
+async def test_router_accepts_mybest_answer_format(monkeypatch, exam_html):
+    """data_jawab MyBest 2026 memuat garis miring; validasi router tidak boleh menolaknya."""
+    from app.modules.elearning import require_elearning_creds
+
+    option = parse_quiz_questions(exam_html)["current_soal"]["opsi"][0]["data_jawab"]
+    post = AsyncMock(return_value=FakeResponse(200, "2"))
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.post_page", post)
+    app.dependency_overrides[require_elearning_creds] = lambda: ("12345678", "secret")
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            response = await client.post(
+                "/v1/elearning/quiz/answer",
+                json={"id_soal": "104643", "data_jawab": option, "csrf_token": "dummy-csrf-token"},
+            )
+    finally:
+        app.dependency_overrides.pop(require_elearning_creds, None)
+
+    assert response.status_code == 200
+    assert post.await_args.kwargs["data"] == {"get_jawab": "A/104643/269441"}
+
+
+@pytest.mark.asyncio
+async def test_submit_quiz_answer_refreshes_csrf_after_419(monkeypatch):
+    """Sesi MyBest diperbarui di tengah ujian: CSRF lama ditolak, kirim ulang dengan yang baru."""
+    post = AsyncMock(side_effect=[FakeResponse(419, "Page Expired"), FakeResponse(200, "2")])
+    fetch = AsyncMock(return_value="<meta name='csrf-token' content='csrf-baru'>")
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.post_page", post)
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.fetch_page", fetch)
+
+    result = await submit_quiz_answer(
+        "12345678", "secret", "104643", "A/104643/269441", "csrf-lama"
+    )
+
+    assert result["success"] is True
+    assert [c.kwargs["headers"] for c in post.await_args_list] == [
+        {"X-CSRF-TOKEN": "csrf-lama"},
+        {"X-CSRF-TOKEN": "csrf-baru"},
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status_code", [404, 419, 500])
+async def test_submit_quiz_answer_reports_rejection(monkeypatch, status_code):
+    post = AsyncMock(return_value=FakeResponse(status_code, "error"))
+    fetch = AsyncMock(return_value="<meta name='csrf-token' content='csrf-baru'>")
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.post_page", post)
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.fetch_page", fetch)
+
+    with pytest.raises(HTTPException) as exc:
+        await submit_quiz_answer("12345678", "secret", "104643", "A/104643/269441", "csrf-lama")
+
+    assert exc.value.status_code == 502
+    assert exc.value.detail["error"]["code"] == "QUIZ_ANSWER_REJECTED"
+
+
+@pytest.mark.asyncio
+async def test_finish_quiz_reports_server_error(monkeypatch):
+    from app.modules.elearning import finish_quiz
+
+    monkeypatch.setattr(
+        "app.modules.elearning.pooled_elearning_client.fetch_page_response",
+        AsyncMock(return_value=FakeResponse(500, "Server Error")),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        await finish_quiz("12345678", "secret", "/selesai-ujian/tok-selesai")
+
+    assert exc.value.status_code == 502

@@ -351,6 +351,7 @@ async def test_post_quiz_answer(monkeypatch):
     monkeypatch.setenv("ELEARNING_PASS", "secret")
 
     mock_post_resp = AsyncMock()
+    mock_post_resp.status_code = 200
     mock_post_resp.text = "1"
 
     mock_redis = AsyncMock()

@@ -3694,6 +3694,15 @@ async def finish_quiz(nim: str, password: str, finish_url: str) -> dict[str, Any
                 module="elearning",
             ),
         )
+    if getattr(resp, "status_code", 200) >= 400 or is_logged_out_response(resp):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_FINISH_FAILED",
+                message="MyBest belum mengonfirmasi ujian selesai. Coba lagi.",
+                module="elearning",
+            ),
+        )
     return {"success": True, "message": "Ujian ditandai selesai di MyBest."}
 
 
@@ -3703,7 +3712,7 @@ class QuizFinishPayload(BaseModel):
 
 class QuizAnswerPayload(BaseModel):
     id_soal: str = Field(..., pattern=r"^[0-9]+$", description="ID Soal Kuis (angka)")
-    data_jawab: str = Field(..., pattern=r"^[A-Za-z0-9_.-]+$", description="Payload data-jawab atau kode opsi (misal: 501_A atau A)")
+    data_jawab: str = Field(..., pattern=r"^[A-Za-z0-9_./-]+$", description="Nilai data_jawab dari opsi MyBest (misal: A/104643/269441)")
     csrf_token: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9+/=_-]+$", description="CSRF Token dari halaman ujian")
 
 async def submit_quiz_answer(
@@ -3714,19 +3723,24 @@ async def submit_quiz_answer(
     csrf_token: Optional[str] = None,
 ) -> dict[str, Any]:
     """Kirim pilihan jawaban kuis (A/B/C/D) ke MyBest."""
-    token = csrf_token
-    if not token:
+    async def fresh_csrf() -> Optional[str]:
         try:
             h = await pooled_elearning_client.fetch_page("/exercise", nim, password)
-            token = parse_quiz_questions(h).get("csrf_token")
+            return parse_quiz_questions(h).get("csrf_token")
         except Exception:
-            token = None
+            return None
 
-    headers = {"X-CSRF-TOKEN": token} if token else {}
-    try:
-        resp = await pooled_elearning_client.post_page(
+    async def post_answer(token: Optional[str]) -> Any:
+        headers = {"X-CSRF-TOKEN": token} if token else {}
+        return await pooled_elearning_client.post_page(
             "/jawaban", nim, password, data={"get_jawab": data_jawab}, headers=headers
         )
+
+    try:
+        resp = await post_answer(csrf_token or await fresh_csrf())
+        if getattr(resp, "status_code", 200) == 419:
+            # Sesi MyBest baru saja diperbarui, jadi CSRF dari halaman ujian lama sudah mati.
+            resp = await post_answer(await fresh_csrf())
     except HTTPException:
         raise
     except Exception as exc:
@@ -3735,6 +3749,16 @@ async def submit_quiz_answer(
             detail=error_response(
                 code="UPSTREAM_ERROR",
                 message=f"Gagal mengirim jawaban ke MyBest: {exc}",
+                module="elearning",
+            ),
+        )
+
+    if getattr(resp, "status_code", 200) >= 400 or is_logged_out_response(resp):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_ANSWER_REJECTED",
+                message="MyBest menolak jawaban ini. Coba simpan lagi.",
                 module="elearning",
             ),
         )
