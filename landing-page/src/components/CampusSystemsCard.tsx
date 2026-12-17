@@ -215,7 +215,7 @@ export function CampusSystemsCard({ me, onChanged }: { me: MeLinks | null; onCha
               <div>
                 <Link
                   href="/lupa-password?system=siakad"
-                  className="text-[11.5px] font-medium text-[#0369A1] hover:underline"
+                  className="inline-flex min-h-11 items-center text-xs font-medium text-[#0369A1] hover:underline"
                 >
                   Lupa password SIAKAD?
                 </Link>
@@ -228,7 +228,7 @@ export function CampusSystemsCard({ me, onChanged }: { me: MeLinks | null; onCha
               </button>
               <Link
                 href="/lupa-password?system=siakad"
-                className="text-xs font-medium text-[#0369A1] hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[#0369A1] hover:underline"
               >
                 Lupa password SIAKAD?
               </Link>
@@ -328,7 +328,7 @@ function SystemRow({
         href={portal}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#0369A1] hover:underline"
+        className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[#0369A1] hover:underline"
       >
         Buka portal
         <ExternalLink className="h-3 w-3" aria-hidden="true" />

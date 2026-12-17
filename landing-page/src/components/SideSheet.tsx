@@ -63,7 +63,7 @@ export function SideSheet({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div ref={root} className={`fixed inset-0 z-[60] flex justify-end ${side === "right" ? "items-stretch" : "items-end sm:items-stretch"}`}>
+    <div ref={root} className={`mira-portal fixed inset-0 z-[60] flex justify-end ${side === "right" ? "items-stretch" : "items-end sm:items-stretch"}`}>
       <div className="modal-backdrop fixed inset-0 bg-[#072033]/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <FocusDialog
         open={open}
@@ -71,11 +71,11 @@ export function SideSheet({
         labelledBy={titleId}
         className={
           side === "right"
-            ? `side-sheet-right relative z-10 flex h-full w-[92%] flex-col border-l-2 border-[#163A55] bg-white shadow-[-6px_0_0_0_#0369A1] ${WIDTHS[width]}`
-            : `side-sheet relative z-10 flex ${flush ? "h-[92dvh]" : ""} max-h-[92dvh] w-full flex-col bg-white shadow-[0_-4px_0_0_#0369A1] sm:h-full sm:max-h-none sm:border-l-2 sm:border-[#163A55] sm:shadow-[-6px_0_0_0_#0369A1] ${WIDTHS[width]}`
+            ? `side-sheet-right relative z-10 flex h-full w-[92%] flex-col border-l-[1px] border-stroke bg-white shadow-xl ${WIDTHS[width]}`
+            : `side-sheet relative z-10 flex ${flush ? "h-[92dvh]" : ""} max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[12px] bg-white shadow-xl sm:h-full sm:max-h-none sm:rounded-none sm:border-l-[1px] sm:border-stroke ${WIDTHS[width]}`
         }
       >
-        <div className="flex shrink-0 items-start gap-3 border-b-2 border-px-soft bg-px-tint p-4">
+        <div className="flex shrink-0 items-start gap-3 border-b-[1px] border-stroke bg-surface-alt p-4">
           <div className="min-w-0 flex-1">
             {eyebrow && <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#0369A1]">{eyebrow}</p>}
             <h3 id={titleId} className="break-words text-base font-display font-bold leading-snug text-foreground">
@@ -87,7 +87,7 @@ export function SideSheet({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel"
-            className="px-frame flex min-h-11 min-w-11 shrink-0 items-center justify-center bg-white text-secondary [--px-line:#CFE2EE] hover:text-foreground"
+            className="px-frame flex min-h-11 min-w-11 shrink-0 items-center justify-center bg-white text-secondary hover:text-foreground"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -96,7 +96,7 @@ export function SideSheet({
         <div className={`relative min-h-0 flex-1 ${fill ? "flex flex-col overflow-hidden" : "overflow-y-auto"} ${flush ? "" : "p-4 sm:p-6"}`}>{children}</div>
 
         {footer && (
-          <div className="shrink-0 border-t-2 border-dashed border-px-soft bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+          <div className="shrink-0 border-t-[1px] border-stroke bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
         )}
       </FocusDialog>
     </div>,

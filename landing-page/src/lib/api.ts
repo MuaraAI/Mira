@@ -47,6 +47,7 @@ interface EnvelopeError {
 }
 
 interface EnvelopePayload {
+  success?: boolean;
   data?: unknown;
   detail?: { error?: EnvelopeError };
   error?: EnvelopeError;
@@ -129,7 +130,8 @@ export async function apiFetch<T>(
     payload = null;
   }
 
-  if (!res.ok) {
+  // Penolakan kampus (mis. kuesioner REJECTED) datang sebagai HTTP 200 dengan `success: false` tanpa `data`.
+  if (!res.ok || payload?.success === false) {
     const err = payload?.detail?.error ?? payload?.error;
     throw new ApiError(
       err?.code ?? `HTTP_${res.status}`,
@@ -248,7 +250,7 @@ interface CacheEntry<T> {
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
 const DEFAULT_TTL_MS = 3 * 60 * 1000; // 3 menit cache RAM di browser
-const PERSIST_PREFIX = "mira_api_cache:";
+export const PERSIST_PREFIX = "mira_api_cache:";
 
 export function setApiCache<T>(path: string, data: T) {
   memoryCache.set(path, { data, timestamp: Date.now() });

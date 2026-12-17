@@ -160,7 +160,7 @@ export function MessageMenu({
   );
 
   return createPortal(
-    <div className="chat-ui fixed inset-0 z-[65]">
+    <div className="mira-portal"><div className="chat-ui fixed inset-0 z-[65]">
       <div
         className={`modal-backdrop absolute inset-0 ${sheet ? "bg-[#072033]/40 backdrop-blur-[2px]" : ""}`}
         onClick={onClose}
@@ -203,7 +203,7 @@ export function MessageMenu({
           {list}
         </div>
       </FocusDialog>
-    </div>,
+    </div></div>,
     document.body
   );
 }

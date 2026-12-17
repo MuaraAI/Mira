@@ -169,7 +169,7 @@ function TaskCard({
             <button
               type="button"
               onClick={() => setOpen((v) => !v)}
-              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1]"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-[#0369A1]"
               aria-expanded={open}
             >
               {open ? "Tutup" : "Selengkapnya"}
@@ -456,7 +456,7 @@ export default function TugasPage() {
         </div>
 
         {allRows.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
             {courseOptions.length > 1 && (
               <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
                 <span className="sr-only">Filter mata kuliah</span>
@@ -465,7 +465,7 @@ export default function TugasPage() {
                   value={courseFilter}
                   onChange={(e) => setCourseFilter(e.target.value)}
                   aria-label="Filter mata kuliah"
-                  className="min-h-10 w-full max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-52"
+                  className="min-h-11 w-full sm:min-h-10 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-52"
                 >
                   <option value="all">Semua mata kuliah ({courseOptions.length})</option>
                   {courseOptions.map((opt) => (
@@ -484,7 +484,7 @@ export default function TugasPage() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as TaskSortKey)}
                 aria-label="Urutkan tugas"
-                className="min-h-10 w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-44"
+                className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-44"
               >
                 {TASK_SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -501,7 +501,7 @@ export default function TugasPage() {
                   setCourseFilter("all");
                   setSortBy("default");
                 }}
-                className="inline-flex min-h-10 items-center gap-1 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
+                className="inline-flex min-h-11 items-center justify-center gap-1 sm:min-h-10 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset

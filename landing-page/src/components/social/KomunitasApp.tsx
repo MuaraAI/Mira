@@ -841,7 +841,7 @@ export function KomunitasApp() {
         )}
       </div>
 
-      {active && mobile && createPortal(<SocialLinkContext.Provider value={linkHandlers}>{chatPane}</SocialLinkContext.Provider>, document.body)}
+      {active && mobile && createPortal(<SocialLinkContext.Provider value={linkHandlers}><div className="mira-portal">{chatPane}</div></SocialLinkContext.Provider>, document.body)}
 
       <CreateSpaceSheet
         open={sheet === "create"}

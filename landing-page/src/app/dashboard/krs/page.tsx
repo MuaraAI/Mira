@@ -130,7 +130,7 @@ export default function KrsPage() {
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as KrsSortKey)}
                       aria-label="Urutkan mata kuliah KRS"
-                      className="min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
+                      className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
                     >
                       {KRS_SORT_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>

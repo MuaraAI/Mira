@@ -794,7 +794,7 @@ export default function NilaiPage() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
                 {courseOptions.length > 1 && (
                   <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
                     <span className="sr-only">Filter mata kuliah</span>
@@ -803,7 +803,7 @@ export default function NilaiPage() {
                       value={courseFilter}
                       onChange={(e) => setCourseFilter(e.target.value)}
                       aria-label="Filter mata kuliah"
-                      className="min-h-10 w-full max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
+                      className="min-h-11 w-full sm:min-h-10 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
                     >
                       <option value="all">Semua mata kuliah</option>
                       {courseOptions.map((opt) => (
@@ -821,7 +821,7 @@ export default function NilaiPage() {
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as GradeStatusFilter)}
                     aria-label="Filter status nilai"
-                    className="min-h-10 w-full rounded-[8px] border border-stroke bg-white px-3 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-36"
+                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white px-3 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-36"
                   >
                     {GRADE_STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -838,7 +838,7 @@ export default function NilaiPage() {
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as GradeSortKey)}
                     aria-label="Urutkan nilai tugas"
-                    className="min-h-10 w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
+                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
                   >
                     {GRADE_SORT_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -856,7 +856,7 @@ export default function NilaiPage() {
                       setStatusFilter("all");
                       setSortBy("pertemuan_desc");
                     }}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 sm:min-h-10 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     Reset

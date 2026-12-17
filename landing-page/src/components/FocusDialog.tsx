@@ -20,6 +20,11 @@ export function FocusDialog({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+  // Lewat ref: onClose inline dari pemanggil tidak boleh memicu ulang efek fokus (merebut fokus saat mengetik).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -29,7 +34,7 @@ export function FocusDialog({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -50,7 +55,7 @@ export function FocusDialog({
       document.removeEventListener("keydown", handleKeyDown);
       restoreRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (

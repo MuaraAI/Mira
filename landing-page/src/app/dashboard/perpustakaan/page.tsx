@@ -90,6 +90,73 @@ export default function PerpustakaanPage() {
   const items = searchApi.data?.items ?? [];
   const totalCount = searchApi.data?.total_count ?? 0;
 
+  const detail = detailLoading ? (
+    <LoadingState label="Memeriksa stok cabang..." />
+  ) : bookDetail ? (
+    <div className="space-y-3 text-xs">
+      <div>
+        <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
+          Judul Lengkap
+        </span>
+        <span className="font-bold text-foreground text-sm">
+          {bookDetail.judul_buku || "-"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke/60">
+        <div>
+          <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
+            Penulis
+          </span>
+          <span className="text-foreground font-medium">
+            {bookDetail.penulis || "-"}
+          </span>
+        </div>
+        <div>
+          <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
+            Tahun & Penerbit
+          </span>
+          <span className="text-foreground">
+            {bookDetail.tahun ? `${bookDetail.tahun} | ` : ""}
+            {bookDetail.penerbit || "-"}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke/60">
+        <div>
+          <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
+            Kode Klasifikasi
+          </span>
+          <span className="font-mono font-bold text-[#0369A1]">
+            {bookDetail.kode_klasifikasi || "-"}
+          </span>
+        </div>
+        <div>
+          <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
+            ISBN
+          </span>
+          <span className="font-mono text-secondary">
+            {bookDetail.isbn || "-"}
+          </span>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-stroke/60">
+        <span className="block text-[10px] font-mono uppercase text-secondary font-bold mb-1">
+          Ketersediaan Stok Fisik
+        </span>
+        <div className="p-2.5 rounded-sm bg-[#F0F7FB] border border-stroke text-foreground font-semibold">
+          {bookDetail.stok || "Stok tersedia di perpustakaan cabang kampus."}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div className="text-center py-6 text-xs text-secondary">
+      Gagal memuat detail buku.
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -125,7 +192,7 @@ export default function PerpustakaanPage() {
 
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-pill bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold transition-all shadow-sm shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-5 py-2.5 rounded-pill bg-[#0369A1] hover:bg-[#075985] text-white text-xs sm:text-sm font-semibold transition-all shadow-sm shrink-0"
           >
             <Search className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Cari Koleksi</span>
@@ -158,9 +225,9 @@ export default function PerpustakaanPage() {
             {items.map((b) => {
               const active = selectedBookId === b.id;
               return (
+                <div key={b.id}>
                 <button
                   type="button"
-                  key={b.id}
                   onClick={() => handleSelectBook(b.id)}
                   aria-pressed={active}
                   aria-label={`Lihat rincian buku ${b.title}`}
@@ -190,86 +257,28 @@ export default function PerpustakaanPage() {
                     </span>
                   </div>
                 </button>
+                {/* HP dan tablet: rincian tepat di bawah buku yang ditap; desktop memakai panel samping. */}
+                {active && (
+                  <div className="glass-card mt-2 p-4 lg:hidden" role="status">
+                    {detail}
+                  </div>
+                )}
+                </div>
               );
             })}
           </div>
 
           {/* Book Detail Inspector (1 Col sticky) */}
-          <div className="lg:col-span-1">
+          <div className="hidden lg:col-span-1 lg:block">
             <div className="glass-card p-5 sticky top-20 space-y-4">
               <h3 className="font-display font-bold text-sm text-foreground border-b border-stroke pb-3 flex items-center gap-2">
                 <Library className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
                 <span>Rincian Stok & Rak Buku</span>
               </h3>
 
-              {!selectedBookId ? (
+              {selectedBookId ? detail : (
                 <div className="text-center py-8 text-xs text-secondary leading-relaxed">
                   Pilih salah satu judul buku dari hasil pencarian untuk melihat nomor rak, edisi, dan ketersediaan stok fisik.
-                </div>
-              ) : detailLoading ? (
-                <LoadingState label="Memeriksa stok cabang..." />
-              ) : bookDetail ? (
-                <div className="space-y-3 text-xs">
-                  <div>
-                    <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
-                      Judul Lengkap
-                    </span>
-                    <span className="font-bold text-foreground text-sm">
-                      {bookDetail.judul_buku || "-"}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke/60">
-                    <div>
-                      <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
-                        Penulis
-                      </span>
-                      <span className="text-foreground font-medium">
-                        {bookDetail.penulis || "-"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
-                        Tahun & Penerbit
-                      </span>
-                      <span className="text-foreground">
-                        {bookDetail.tahun ? `${bookDetail.tahun} | ` : ""}
-                        {bookDetail.penerbit || "-"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke/60">
-                    <div>
-                      <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
-                        Kode Klasifikasi
-                      </span>
-                      <span className="font-mono font-bold text-[#0369A1]">
-                        {bookDetail.kode_klasifikasi || "-"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] font-mono uppercase text-secondary font-bold">
-                        ISBN
-                      </span>
-                      <span className="font-mono text-secondary">
-                        {bookDetail.isbn || "-"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-stroke/60">
-                    <span className="block text-[10px] font-mono uppercase text-secondary font-bold mb-1">
-                      Ketersediaan Stok Fisik
-                    </span>
-                    <div className="p-2.5 rounded-sm bg-[#F0F7FB] border border-stroke text-foreground font-semibold">
-                      {bookDetail.stok || "Stok tersedia di perpustakaan cabang kampus."}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-6 text-xs text-secondary">
-                  Gagal memuat detail buku.
                 </div>
               )}
             </div>
