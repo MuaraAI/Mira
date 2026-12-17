@@ -375,9 +375,10 @@ section[id] { scroll-margin-top: 96px; }
 .drawer-panel { animation: drawer-in .3s var(--ease-px) both; }
 .menu-drop { animation: menu-drop .24s var(--ease-px) both; }
 
-/* Page content enters quickly on each dashboard route (GPU-only, ringan). */
+/* Page content enters quickly on each dashboard route (GPU-only, ringan).
+ * Tanpa fill mode: `both` menahan transform setelah animasi selesai, sehingga modal `fixed` di dalamnya ikut konten, bukan layar. */
 @keyframes page-in { from { opacity: 0.72; transform: translateY(2px); } }
-.page-in { animation: page-in .14s ease-out both; }
+.page-in { animation: page-in .14s ease-out; }
 
 /* Mobile rails: card groups scroll sideways with snap instead of stacking. */
 @media (max-width: 767px) {

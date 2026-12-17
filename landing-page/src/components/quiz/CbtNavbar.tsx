@@ -7,6 +7,9 @@ export interface CbtNavbarProps {
   subjudul?: string;
   remainingSeconds: number;
   syncStatus?: "saved" | "saving" | "error" | "offline";
+  /** Nomor soal yang jawabannya gagal tersimpan di MyBest. */
+  failedNos?: number[];
+  onRetrySave?: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onFinishClick: () => void;
@@ -18,6 +21,8 @@ export function CbtNavbar({
   subjudul,
   remainingSeconds,
   syncStatus = "saved",
+  failedNos = [],
+  onRetrySave,
   isFullscreen,
   onToggleFullscreen,
   onFinishClick,
@@ -131,6 +136,24 @@ export function CbtNavbar({
           </button>
         </div>
       </div>
+
+      {failedNos.length > 0 && (
+        <div role="alert" className="bg-rose-700 text-white">
+          <div className="max-w-7xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3">
+            <p className="min-w-0 text-xs leading-snug">
+              Jawaban soal {failedNos.slice(0, 5).join(", ")}
+              {failedNos.length > 5 ? ` dan ${failedNos.length - 5} lainnya` : ""} belum tersimpan di MyBest.
+            </p>
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="min-h-11 shrink-0 rounded-md bg-white px-3 text-xs font-bold text-rose-700"
+            >
+              Simpan lagi
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
