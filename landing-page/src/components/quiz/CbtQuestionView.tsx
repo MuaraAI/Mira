@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, HelpCircle, CheckCircle2 } from "lucide-react";
 import type { OptionKey } from "@/data/quiz-catalog";
+import { LoadingState, ghostButtonClass } from "@/components/dashboard-ui";
 
 export interface QuestionViewData {
   id: string;
@@ -23,6 +24,9 @@ export interface CbtQuestionViewProps {
   onFinish: () => void;
   isFirst: boolean;
   isLast: boolean;
+  /** Diisi selama butir soal belum didapat dari MyBest. */
+  loadState?: "loading" | "error";
+  onRetryLoad?: () => void;
 }
 
 export function CbtQuestionView({
@@ -37,6 +41,8 @@ export function CbtQuestionView({
   onFinish,
   isFirst,
   isLast,
+  loadState,
+  onRetryLoad,
 }: CbtQuestionViewProps) {
   return (
     <article id="wrap-soal" className="bg-white rounded-lg border border-slate-200 shadow-sm flex flex-col overflow-hidden">
@@ -62,8 +68,18 @@ export function CbtQuestionView({
         </span>
       </div>
 
+      {loadState === "loading" && <LoadingState label="Memuat soal" />}
+      {loadState === "error" && (
+        <div role="alert" className="flex flex-col items-center gap-4 px-5 py-12 text-center">
+          <p className="text-sm text-slate-900">Soal nomor {soal.no} gagal dimuat dari MyBest.</p>
+          <button type="button" onClick={onRetryLoad} className={ghostButtonClass}>
+            Coba lagi
+          </button>
+        </div>
+      )}
+
       {/* Teks Pertanyaan */}
-      <div className="soal p-5 sm:p-6 space-y-6 flex-1" id="soal-text-container">
+      <div hidden={Boolean(loadState)} className="soal p-5 sm:p-6 space-y-6 flex-1" id="soal-text-container">
         <p id="soal-text" className="text-sm sm:text-base text-slate-900 leading-relaxed font-sans font-medium whitespace-pre-wrap select-none">
           {soal.pertanyaan}
         </p>

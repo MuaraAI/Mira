@@ -121,9 +121,9 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Navigation (Topbar, Bottom dock & Drawer) */}
       <DashboardMobileNav nim={nim} profile={socialProfile} hasSiakad={hasSiakad} />
 
-      {/* Main Content Area */}
+      {/* Main Content Area. Tanpa z-index: modal di dalam halaman harus bisa tampil di atas topbar dan bottom nav (z-40). */}
       <div
-        className={`relative z-10 flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
+        className={`relative flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
           sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"
         }`}
       >

@@ -339,7 +339,7 @@ API_DOCS_DATA: dict[str, Any] = {
                 "method": "POST",
                 "auth": "Session / API Key",
                 "description": "Kirim pilihan jawaban satu butir soal kuis ke sistem MyBest.",
-                "payload": {"id_soal": "string", "data_jawab": "string (misal: 501_A)", "csrf_token": "string (opsional)"},
+                "payload": {"id_soal": "string", "data_jawab": "string (nilai data_jawab dari opsi, misal: A/104643/269441)", "csrf_token": "string (opsional)"},
             },
             {
                 "path": "/v1/elearning/grades",

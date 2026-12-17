@@ -9,6 +9,9 @@ export interface CbtFinishModalProps {
   answeredCount: number;
   raguCount: number;
   unansweredCount: number;
+  /** Jawaban yang belum dikonfirmasi tersimpan oleh MyBest. */
+  unsavedCount?: number;
+  error?: string | null;
   submitting?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -20,6 +23,8 @@ export function CbtFinishModal({
   answeredCount,
   raguCount,
   unansweredCount,
+  unsavedCount = 0,
+  error = null,
   submitting = false,
   onCancel,
   onConfirm,
@@ -88,6 +93,20 @@ export function CbtFinishModal({
               Masih terdapat <strong>{unansweredCount} soal belum dijawab</strong>
               {hasRagu ? ` dan ${raguCount} soal ditandai ragu-ragu` : ""}. Anda tetap dapat menyelesaikan ujian sekarang.
             </p>
+          </div>
+        )}
+
+        {(unsavedCount > 0 || error) && (
+          <div role="alert" className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-900">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1 leading-relaxed">
+              {error && <p>{error}</p>}
+              {unsavedCount > 0 && (
+                <p>
+                  <strong>{unsavedCount} jawaban belum tersimpan di MyBest.</strong> Kembali ke soal dan simpan lagi sebelum menyelesaikan ujian.
+                </p>
+              )}
+            </div>
           </div>
         )}
 
