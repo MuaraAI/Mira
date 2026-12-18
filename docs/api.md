@@ -907,12 +907,23 @@ Sends a test news publication alert to configured channels (`all`, `discord`, `t
   }
   ```
 
-### `GET /v1/repository/recent`
-Retrieves recent undergraduate theses and faculty research publications from EPrints.
+### `GET /v1/repository/recent?page={page}`
+Retrieves recent undergraduate theses and faculty research publications from the UBSI institutional repository (`/repo/latest`).
+- **Query Parameters**: `page` (default 1)
+- **Response**: `data.items`, `data.page`, `data.total_pages`, `data.has_more`
 - **Cache TTL**: 1 hour (3600 seconds)
 
-### `GET /v1/repository/search?q={query}`
-Performs a full-text search across institutional research publications.
+### `GET /v1/repository/search?q={query}&type={type}&page={page}`
+Performs a full-text search across institutional research publications through the repository AJAX endpoint.
+- **Query Parameters**: `q` (required), `type` (`item` default, atau `file`), `page` (default 1)
+- **Response**: `data.items`, `data.type`, `data.query`, `data.page`, `data.total_pages`, `data.has_more`
+- **Catatan**: pencarian memakai cookie sesi dan `X-Search-Token` dari `/repo/cari`; token diambil ulang otomatis bila ditolak.
+- **Cache TTL**: 1 hour (3600 seconds)
+
+### `GET /v1/repository/item/{item_id}`
+Retrieves one repository item with abstract, keywords, category, views, and downloadable files.
+- **Response**: object item dengan `files[]` berisi `file_id`, `filename`, `url`, `size`, `downloads`, dan `last_downloaded_at`.
+- **Cache TTL**: 1 hour (3600 seconds)
 
 ### `GET /v1/ejournal/journals`
 Lists the catalog of 23 official UBSI peer-reviewed scientific journals.

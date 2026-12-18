@@ -751,11 +751,20 @@ async def mira_search_library(
 
 @server.tool(
     name="mira_get_repository",
-    description="Ambil publikasi karya ilmiah, jurnal, dan skripsi mahasiswa terbaru dari repositori EPrints.",
+    description="Ambil publikasi karya ilmiah, jurnal, dan skripsi mahasiswa terbaru dari repositori institusi UBSI.",
 )
-async def mira_get_repository(query: Optional[str] = None, api_key: Optional[str] = None) -> str:
+async def mira_get_repository(
+    query: Optional[str] = None,
+    item_id: Optional[str] = None,
+    type: str = "item",
+    page: int = 1,
+    api_key: Optional[str] = None,
+) -> str:
+    if item_id:
+        res = await _api_get(f"/v1/repository/item/{item_id}", api_key=api_key)
+        return _json_dumps(res)
     path = "/v1/repository/search" if query else "/v1/repository/recent"
-    params = {"q": query} if query else None
+    params = {"q": query, "type": type, "page": page} if query else {"page": page}
     res = await _api_get(path, params=params, api_key=api_key)
     return _json_dumps(res)
 
