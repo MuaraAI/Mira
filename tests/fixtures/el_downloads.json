@@ -1,0 +1,9 @@
+{
+  "draw": 1,
+  "recordsTotal": 2,
+  "recordsFiltered": 2,
+  "data": [
+    [1, "PANDUAN E-JOURNAL DUMMY", "Panduan Lain", "2025-12-11 15:57:27", "<a href=\"https://elibrary.bsi.ac.id/homepage/download/dokumen/20260706090331-panduan.pdf\" target=\"_blank\">Download</a>"],
+    [2, "PROFIL PERPUSTAKAAN", "Pengumuman", "2023-06-19 09:46:55", "<a href=\"/homepage/download/dokumen/20230619094655-profil.pdf\" target=\"_blank\">Download</a>"]
+  ]
+}

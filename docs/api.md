@@ -822,36 +822,46 @@ Lists direct links to official PDF guide manuals for MyBest, Online Exam, and Qu
 
 ## 4. Elibrary (Library Catalog)
 
-Public catalog search and physical book availability.
+Dua mode: katalog publik dan area member read-only dengan kredensial StudentV2.
 
 ### `GET /v1/elibrary/search`
-Searches the OPAC public catalog.
-- **Query Parameters**:
-  - `q` (required): Search keyword.
-  - `opsi` (default: `buku`): Options include `buku`, `semua`, `ta`, `skripsi`, `jurnal`, `prosiding`, `ebook`.
-  - `page` (default: 1): Page offset number.
-- **Cache TTL**: 1 hour (3600 seconds)
-- **Response Sample**:
-  ```json
-  {
-    "success": true,
-    "data": {
-      "total_count": 967,
-      "items": [
-        {
-          "id": "240688",
-          "title": "Kupas tuntas algoritma clustering",
-          "url": "https://elibrary.bsi.ac.id/readbook/240688/kupas-tuntas-algoritma-clustering"
-        }
-      ]
-    },
-    "cached": false
-  }
-  ```
+Mencari seluruh koleksi OPAC: `semua`, `buku`, `ta`, `skripsi`, `jurnal`, `prosiding`, atau `ebook`.
+- **Query Parameters**: `q` (required), `opsi` (default `buku`), `page` (default 1, max 5000).
+- **Response**: `total_count`, `page`, `page_size`, `has_more`, dan `items`.
+- **Item fields**: `kind`, `id`, `title`, `url`, `authors`, `publisher`, `year`, `edition`, `isbn`, `description`, `code`, `classification`, `copies`, `libraries_count`, `views`, `borrowed_count`, `keywords`, `abstract`, `cover_url`.
+- **Pagination**: ukuran halaman mengikuti koleksi: buku/semua 10, TA 5, skripsi 10, jurnal 5, prosiding 5, ebook 50.
+- **Cache TTL**: 1 jam.
 
 ### `GET /v1/elibrary/book/{book_id}`
-Retrieves book metadata, classification code, publisher, ISBN, and physical shelf stock.
-- **Cache TTL**: 1 hour (3600 seconds)
+Detail buku: metadata, sinopsis, petugas, kata kunci, ketersediaan kampus, opsi stok perpustakaan.
+- **Cache TTL**: 1 jam.
+
+### `GET /v1/elibrary/item/{kind}/{item_id}`
+Detail generik untuk `kind` `buku`, `ta`, `skripsi`, `jurnal`, `prosiding`, atau `ebook`.
+- Buku: field detail buku di atas.
+- TA/skripsi: `judul`, `nim`, `nama`, `prodi`, `kampus`, `tahun`, `pembimbing`, `kode`, `status_akses`, `diinput_oleh`, `terakhir_update`, `dilihat`, `abstrak`, `full_text_tersedia`.
+- Jurnal/prosiding: `nama`, `issn_isbn`, `kategori`, `publisher`, `website`, `kode`, `disimpan_di`, `diinput_oleh`, `terakhir_update`, `dilihat`.
+- Ebook: metadata ebook; `login_required` true untuk publik. Detail member menyertakan `baca_url` dan `pdf_url`.
+
+### `GET /v1/elibrary/downloads`
+Daftar file panduan/dokumen publik. Parameter `page`, `per_page` (1-100), `search`.
+- **Response**: `total_count`, `page`, `page_size`, `has_more`, `items` (`no`, `nama`, `kategori`, `tanggal_update`, `url`).
+
+### Mode member read-only
+
+Semua endpoint `/v1/elibrary/me/*` memakai kredensial StudentV2 kanonis dan sesi `ci_session` per NIM.
+
+- `GET /v1/elibrary/me`: ringkasan dashboard dan aktivitas login.
+- `GET /v1/elibrary/me/profile`: allowlist `nim`, `nama`, `kode_kampus`, `kode_prodi`, `kelas`.
+- `GET /v1/elibrary/me/loans?page=&per_page=&search=`: riwayat pinjam.
+- `GET /v1/elibrary/me/bookings?page=&per_page=&search=`: daftar booking.
+- `GET /v1/elibrary/me/fines?page=&per_page=&search=`: keterlambatan/denda.
+- `GET /v1/elibrary/me/proposals?page=&per_page=&search=`: usulan buku.
+- `GET /v1/elibrary/me/reference-services`: riwayat layanan referensi.
+- `GET /v1/elibrary/me/questionnaire/status`: status kuesioner perpustakaan.
+- `GET /v1/elibrary/me/ebook/{ebook_id}`: detail ebook dengan tautan baca untuk member.
+
+Mutasi booking, usulan buku, layanan referensi, dan profil belum diekspos.
 
 ---
 
