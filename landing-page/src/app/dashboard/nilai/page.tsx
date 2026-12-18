@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpDown, BookOpen, Download, Eye, EyeOff, FileSpreadsheet, Filter, Share2, X } from "lucide-react";
+import { ArrowUpDown, BookOpen, ClipboardList, Download, Eye, EyeOff, FileSpreadsheet, Filter, Send, Share2, X } from "lucide-react";
 import { toPng } from "html-to-image";
-import { useApi } from "@/lib/api";
+import { apiFetch, clearApiCache, useApi } from "@/lib/api";
+import { kuesionerPresetPatch, type KuesionerPresetId } from "@/lib/kuesioner-preset";
 import { gradeValue } from "@/lib/assignments";
 import {
   GRADE_SORT_OPTIONS,
@@ -114,6 +115,327 @@ function normalizeElearningGrades(data: ElearningGradesData | null): ElearningGr
     per_matkul: perMatkul,
     per_pertemuan: perPertemuan,
   };
+}
+
+interface Studentv2GradesData {
+  items?: unknown[];
+  gate?: string | null;
+}
+
+interface KuesionerOption {
+  value: string;
+  label: string;
+}
+
+interface KuesionerQuestion {
+  code: string;
+  kind: "likert" | "choice" | "choice_multi" | "text" | "textarea";
+  statement: string;
+  sub?: string | null;
+  required: boolean;
+  options: KuesionerOption[];
+}
+
+interface KuesionerSection {
+  title: string;
+  questions: KuesionerQuestion[];
+}
+
+interface KuesionerFormData {
+  available: boolean;
+  sections: KuesionerSection[];
+}
+
+function SiakadKuesionerGate() {
+  const gradesApi = useApi<Studentv2GradesData>("/v1/studentv2/grades");
+  const gate = gradesApi.data?.gate ?? null;
+  const [form, setForm] = useState<KuesionerFormData | null>(null);
+  const [loadingForm, setLoadingForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [missing, setMissing] = useState<string[]>([]);
+  const [presetCodes, setPresetCodes] = useState<string[]>([]);
+  const [formNonce, setFormNonce] = useState(0);
+  const loadingRef = useRef(false);
+
+  useEffect(() => {
+    if (!gate || form || loadingRef.current) return;
+    let cancelled = false;
+    loadingRef.current = true;
+    setLoadingForm(true);
+    setFormError(null);
+    apiFetch<KuesionerFormData>("/v1/studentv2/kuesioner/form?survey=layanan")
+      .then((data) => {
+        if (!cancelled) {
+          setForm(data);
+          setPresetCodes([]);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setFormError(error instanceof Error ? error.message : "Kuesioner gagal dimuat.");
+      })
+      .finally(() => {
+        loadingRef.current = false;
+        if (!cancelled) setLoadingForm(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [gate, form, formNonce]);
+
+  const allQuestions = form?.sections.flatMap((s) => s.questions) ?? [];
+  const requiredQuestions = allQuestions.filter((q) => q.required);
+  function isAnswered(code: string) {
+    const v = answers[code];
+    return v !== undefined && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
+  }
+
+  useEffect(() => {
+    setMissing((prev) => prev.filter((code) => isAnswered(code)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers]);
+
+  const answeredRequired = requiredQuestions.filter((q) => isAnswered(q.code)).length;
+
+  async function handleSubmit() {
+    const missingNow = requiredQuestions.filter((q) => !isAnswered(q.code)).map((q) => q.code);
+    if (missingNow.length > 0) {
+      setMissing(missingNow);
+      setFormError(null);
+      document.getElementById(`siakad-q-${missingNow[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setMissing([]);
+    setSending(true);
+    setFormError(null);
+    setMessage(null);
+    try {
+      const result = await apiFetch<{ success: boolean; message?: string }>("/v1/studentv2/kuesioner/submit", {
+        method: "POST",
+        json: { survey: "layanan", answers },
+      });
+      if (!result.success) throw new Error(result.message || "Kuesioner gagal dikirim.");
+      setMessage(result.message || "Kuesioner berhasil dikirim. Nilai SIAKAD sekarang bisa dibuka.");
+      setDone(true);
+      clearApiCache("/v1/studentv2/grades");
+      gradesApi.reload();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Kuesioner gagal dikirim.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const PRESETS: { id: KuesionerPresetId; label: string }[] = [
+    { id: "u5", label: "Semua nilai 5" },
+    { id: "u4", label: "Semua nilai 4" },
+    { id: "u3", label: "Semua nilai 3" },
+    { id: "acak-atas", label: "Acak rentang atas (3-5)" },
+    { id: "acak-tengah", label: "Acak rentang tengah (2-4)" },
+    { id: "acak-bawah", label: "Acak rentang bawah (1-3)" },
+  ];
+
+  function markManual(code: string) {
+    setPresetCodes((prev) => prev.filter((c) => c !== code));
+  }
+
+  function handlePreset(id: KuesionerPresetId) {
+    if (!form) return;
+    const patch = kuesionerPresetPatch(
+      form.sections.flatMap((s) => s.questions),
+      new Set(Object.keys(answers)),
+      id,
+      new Set(presetCodes)
+    );
+    setAnswers((prev) => ({ ...prev, ...patch }));
+    setPresetCodes((prev) => [...new Set([...prev, ...Object.keys(patch)])]);
+  }
+
+  function toggleChoice(code: string, value: string) {
+    markManual(code);
+    setAnswers((prev) => {
+      const current = Array.isArray(prev[code]) ? (prev[code] as string[]) : [];
+      const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+      return { ...prev, [code]: next };
+    });
+  }
+
+  if (!gate) return null;
+
+  if (done) {
+    return (
+      <section className="glass-card p-4 sm:p-6" aria-label="Kuesioner SIAKAD selesai">
+        <div className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]" role="status">
+          {message}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="glass-card p-4 sm:p-6" aria-labelledby="siakad-kuesioner-title">
+      <div className="flex items-start gap-3">
+        <span className="px-icon shrink-0" aria-hidden="true">
+          <ClipboardList className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h3 id="siakad-kuesioner-title" className="font-display text-base font-bold text-foreground">
+            Kuesioner Layanan Kemahasiswaan SIAKAD
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-secondary">{gate}</p>
+          <p className="mt-1 text-xs leading-relaxed text-secondary">
+            Isi kuesioner ini lewat Mira supaya nilai murni SIAKAD terbuka. Pertanyaan bertanda * wajib dijawab.
+          </p>
+        </div>
+      </div>
+      {loadingForm && (
+        <p role="status" className="mt-4 text-sm text-secondary">
+          Memuat kuesioner...
+        </p>
+      )}
+      {formError && (
+        <div className="px-frame mt-4 bg-red-50 p-3 text-sm font-bold text-red-700 [--px-line:#F1B8B8]" role="alert">
+          <p>{formError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFormError(null);
+              setFormNonce((n) => n + 1);
+            }}
+            className="px-btn mt-3 inline-flex min-h-11 items-center justify-center px-5 text-sm font-bold"
+          >
+            Muat ulang kuesioner
+          </button>
+        </div>
+      )}
+      {form && (
+        <div className="mt-5 rounded-lg border border-dashed border-[#9DB8C4] p-3">
+          <p className="text-xs font-bold text-foreground">
+            Isi cepat: terapkan ke pertanyaan radio yang belum dijawab
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={sending}
+                onClick={() => handlePreset(p.id)}
+                className={`${ghostButtonClass} px-btn min-h-11 px-3 text-xs`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-secondary">
+            Opsi acak dibuat dalam rentang nilai tersebut. Periksa dan ubah jawaban per pertanyaan sebelum mengirim.
+          </p>
+        </div>
+      )}
+      {form?.sections.map((section) => (
+        <div key={section.title} className="mt-6">
+          <h4 className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-secondary">{section.title}</h4>
+          <div className="mt-3 space-y-5">
+            {section.questions.map((q) => (
+              <fieldset
+                key={`${section.title}-${q.code}`}
+                id={`siakad-q-${q.code}`}
+                className={`rounded-lg p-3 ${missing.includes(q.code) ? "border-2 border-red-400 bg-red-50" : "border-2 border-stroke bg-white"}`}
+              >
+                <legend className="text-sm font-semibold text-foreground">
+                  {q.statement}
+                  {q.required ? <span className="text-red-600"> *</span> : ""}
+                </legend>
+                {q.sub && (
+                  <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary">{q.sub}</p>
+                )}
+                {(q.kind === "likert" || q.kind === "choice") && (
+                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                    {q.options.map((opt) => (
+                      <label key={opt.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="radio"
+                          name={`siakad-${q.code}`}
+                          className="h-4 w-4 accent-[#0369A1]"
+                          checked={answers[q.code] === opt.value}
+                          onChange={() => {
+                            markManual(q.code);
+                            setAnswers((prev) => ({ ...prev, [q.code]: opt.value }));
+                          }}
+                        />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {q.kind === "choice_multi" && (
+                  <div className="mt-2 flex flex-col gap-1">
+                    {q.options.map((opt) => (
+                      <label key={opt.value} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 accent-[#0369A1]"
+                          checked={Array.isArray(answers[q.code]) && (answers[q.code] as string[]).includes(opt.value)}
+                          onChange={() => toggleChoice(q.code, opt.value)}
+                        />
+                        {opt.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {q.kind === "text" && (
+                  <input
+                    type="text"
+                    className="px-input mt-2 w-full p-3 text-base sm:text-sm"
+                    value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
+                    onChange={(e) => {
+                      markManual(q.code);
+                      setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }));
+                    }}
+                    aria-label={q.statement}
+                  />
+                )}
+                {q.kind === "textarea" && (
+                  <textarea
+                    className="px-input mt-2 min-h-24 w-full p-3 text-base sm:text-sm"
+                    value={typeof answers[q.code] === "string" ? (answers[q.code] as string) : ""}
+                    onChange={(e) => {
+                      markManual(q.code);
+                      setAnswers((prev) => ({ ...prev, [q.code]: e.target.value }));
+                    }}
+                    aria-label={q.statement}
+                  />
+                )}
+              </fieldset>
+            ))}
+          </div>
+        </div>
+      ))}
+      {missing.length > 0 && (
+        <div className="px-frame mt-4 bg-red-50 p-3 text-sm font-bold text-red-700 [--px-line:#F1B8B8]" role="alert">
+          {missing.length} pertanyaan wajib belum dijawab. Bagian yang ditandai merah di bawah wajib diisi dulu.
+        </div>
+      )}
+      {form && (
+        <div className="sticky bottom-20 z-10 mt-6 flex flex-wrap items-center gap-3 border-t-2 border-stroke bg-white/95 px-3 py-3 backdrop-blur sm:bottom-4">
+          <button
+            type="button"
+            onClick={() => void handleSubmit()}
+            disabled={sending || !form}
+            className={`${primaryButtonClass} px-btn-primary disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {sending ? "Mengirim kuesioner..." : "Kirim Kuesioner"}
+          </button>
+          <p className="text-xs text-secondary">
+            {answeredRequired} dari {requiredQuestions.length} pertanyaan wajib terjawab
+          </p>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function NilaiPage() {
@@ -374,6 +696,8 @@ export default function NilaiPage() {
 
       <KhsSemesterCard />
 
+      <SiakadKuesionerGate />
+
       <div className="border-t-2 border-dashed border-px-soft pt-6">
         <h2 className="font-display text-base font-bold text-foreground">Rekap Nilai Tugas MyBest</h2>
         <p className="mt-1 text-xs leading-relaxed text-secondary">
@@ -470,7 +794,7 @@ export default function NilaiPage() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
                 {courseOptions.length > 1 && (
                   <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
                     <span className="sr-only">Filter mata kuliah</span>
@@ -479,7 +803,7 @@ export default function NilaiPage() {
                       value={courseFilter}
                       onChange={(e) => setCourseFilter(e.target.value)}
                       aria-label="Filter mata kuliah"
-                      className="min-h-10 w-full max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
+                      className="min-h-11 w-full sm:min-h-10 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
                     >
                       <option value="all">Semua mata kuliah</option>
                       {courseOptions.map((opt) => (
@@ -497,7 +821,7 @@ export default function NilaiPage() {
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as GradeStatusFilter)}
                     aria-label="Filter status nilai"
-                    className="min-h-10 w-full rounded-[8px] border border-stroke bg-white px-3 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-36"
+                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white px-3 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-36"
                   >
                     {GRADE_STATUS_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -514,7 +838,7 @@ export default function NilaiPage() {
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as GradeSortKey)}
                     aria-label="Urutkan nilai tugas"
-                    className="min-h-10 w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
+                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
                   >
                     {GRADE_SORT_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -532,7 +856,7 @@ export default function NilaiPage() {
                       setStatusFilter("all");
                       setSortBy("pertemuan_desc");
                     }}
-                    className="inline-flex min-h-10 items-center gap-1 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 sm:min-h-10 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     Reset

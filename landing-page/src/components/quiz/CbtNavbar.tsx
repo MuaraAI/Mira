@@ -7,6 +7,9 @@ export interface CbtNavbarProps {
   subjudul?: string;
   remainingSeconds: number;
   syncStatus?: "saved" | "saving" | "error" | "offline";
+  /** Nomor soal yang jawabannya gagal tersimpan di MyBest. */
+  failedNos?: number[];
+  onRetrySave?: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onFinishClick: () => void;
@@ -18,6 +21,8 @@ export function CbtNavbar({
   subjudul,
   remainingSeconds,
   syncStatus = "saved",
+  failedNos = [],
+  onRetrySave,
   isFullscreen,
   onToggleFullscreen,
   onFinishClick,
@@ -31,11 +36,11 @@ export function CbtNavbar({
 
   return (
     <header className="sticky top-0 z-40 bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] text-white border-b border-slate-700/60 shadow-md">
-      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 py-2 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5">
         {/* Brand & Judul Ujian */}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
           <div className="flex items-center gap-2">
-            <span className="exam-meta-pill px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase bg-[#0369A1] text-white shrink-0">
+            <span className="exam-meta-pill hidden sm:inline px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase bg-[#0369A1] text-white shrink-0">
               CBT ROOM
             </span>
             <h1 className="exam-subject-title text-sm sm:text-base font-display font-bold text-white truncate">
@@ -43,7 +48,7 @@ export function CbtNavbar({
             </h1>
           </div>
           {subjudul && (
-            <p className="text-[11px] text-slate-300 truncate mt-0.5 font-sans">
+            <p className="hidden sm:block text-[11px] text-slate-300 truncate mt-0.5 font-sans">
               {subjudul}
             </p>
           )}
@@ -102,7 +107,7 @@ export function CbtNavbar({
               onClick={onOpenGridMobile}
               aria-label="Buka daftar nomor soal"
               title="Daftar Soal"
-              className="lg:hidden min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white transition-colors"
+              className="lg:hidden min-w-11 min-h-11 flex items-center justify-center rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white transition-colors"
             >
               <LayoutGrid className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -125,12 +130,30 @@ export function CbtNavbar({
           <button
             type="button"
             onClick={onFinishClick}
-            className="px-2.5 sm:px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shadow-sm"
+            className="min-h-11 sm:min-h-0 px-3 py-1.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shadow-sm"
           >
             Selesai
           </button>
         </div>
       </div>
+
+      {failedNos.length > 0 && (
+        <div role="alert" className="bg-rose-700 text-white">
+          <div className="max-w-7xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3">
+            <p className="min-w-0 text-xs leading-snug">
+              Jawaban soal {failedNos.slice(0, 5).join(", ")}
+              {failedNos.length > 5 ? ` dan ${failedNos.length - 5} lainnya` : ""} belum tersimpan di MyBest.
+            </p>
+            <button
+              type="button"
+              onClick={onRetrySave}
+              className="min-h-11 shrink-0 rounded-md bg-white px-3 text-xs font-bold text-rose-700"
+            >
+              Simpan lagi
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

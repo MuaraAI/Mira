@@ -14,13 +14,13 @@ from app.mcp_server import (
 async def test_mcp_tool_listing():
     tools = await server.list_tools()
     tool_names = {t.name for t in tools}
-    # Satu namespace: 42 tool akademik tanpa alias lama
-    assert len(tool_names) == 42
+    # Satu namespace: 46 tool akademik tanpa alias lama
+    assert len(tool_names) == 46
     assert not any(n.startswith("ubsi_") for n in tool_names)
 
     # Pastikan seluruh tool mira_* terdaftar lengkap
     core_suffixes = [
-        "whoami", "get_schedule", "get_grades", "get_profile", "get_khs", "get_krs",
+        "whoami", "get_schedule", "get_grades", "get_kuesioner", "submit_kuesioner", "get_profile", "get_khs", "get_krs",
         "get_uts", "get_courses", "get_presence", "submit_presence", "get_quiz",
         "get_quiz_questions", "submit_quiz_answer", "list_channels", "trigger_reminder",
         "get_course_grades", "upload_assignment", "submit_assignment", "get_discussions",
@@ -28,6 +28,7 @@ async def test_mcp_tool_listing():
         "get_elearning_profile", "get_makeup_classes", "get_elearning_guides", "get_uas",
         "get_academic_calendar", "get_prodi_contacts", "get_certificates", "get_lecturers",
         "get_api_docs", "get_materials", "get_learning_media", "submit_teaching_feedback",
+        "get_presence_questionnaire", "submit_presence_questionnaire",
         "get_assignments", "search_library", "get_news",
         "get_repository", "get_dashboard", "get_grades_recap", "get_exams", "get_exam_schedule",
     ]
@@ -388,7 +389,7 @@ async def test_mcp_presence_and_quiz_write_tools():
     assert parsed_docs["success"] is True
     assert "endpoints" in parsed_docs["data"]
     assert "mcp" in parsed_docs["data"]
-    assert parsed_docs["data"]["mcp"]["total_tools"] == 42
+    assert parsed_docs["data"]["mcp"]["total_tools"] == 46
 
     res_docs_cat = await mira_get_api_docs(category="elearning")
     parsed_docs_cat = json.loads(res_docs_cat)
@@ -398,7 +399,7 @@ async def test_mcp_presence_and_quiz_write_tools():
 
 @pytest.mark.asyncio
 async def test_mcp_dual_execution_all_80_tools():
-    """Memverifikasi seluruh 42 tool `mira_*` dapat dieksekusi tanpa error."""
+    """Memverifikasi seluruh 46 tool `mira_*` dapat dieksekusi tanpa error."""
     dummy_args = {
         "upload_assignment": {"token_tugas": "tok", "filename": "tugas.pdf", "file_base64": "YQ=="},
         "submit_assignment": {"token_send": "tok", "link_tugas": "https://github.com/test"},
@@ -412,6 +413,8 @@ async def test_mcp_dual_execution_all_80_tools():
         "submit_quiz_answer": {"id_soal": "1", "data_jawab": "A"},
         "search_library": {"query": "python"},
         "submit_teaching_feedback": {"token": "tok", "komentar": "Materi sesuai RPS"},
+        "submit_presence_questionnaire": {"token": "tok", "answers": {"f31": 5}},
+        "submit_kuesioner": {"survey": "layanan", "answers": {"f41": 1}},
     }
 
     mock_resp = AsyncMock()
@@ -424,7 +427,7 @@ async def test_mcp_dual_execution_all_80_tools():
     with patch("httpx.AsyncClient.get", return_value=mock_resp), \
          patch("httpx.AsyncClient.post", return_value=mock_resp):
         tools = await server.list_tools()
-        assert len(tools) == 42
+        assert len(tools) == 46
         for t in tools:
             args = {}
             for k, v in dummy_args.items():

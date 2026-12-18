@@ -590,6 +590,78 @@ Sends lecturer teaching feedback (Sesuai / Tidak Sesuai plus a comment) through 
   }
   ```
 
+### `GET /v1/elearning/presence/questionnaire`
+Retrieves the student perception questionnaire (presensi gate) from the attendance page. `GET /v1/elearning/presence` exposes the same gate via `questionnaire_required`; while the gate is active, MyBest blocks attendance submission until the questionnaire is filled.
+- **Query Parameter**: `token` (optional; falls back to the first course attendance token), `path` (default `absen-mhs`)
+- **Response Sample**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "available": true,
+      "required": true,
+      "sections": [
+        {
+          "title": "F3: Kemampuan Mengajar Dosen",
+          "questions": [
+            {
+              "code": "f31",
+              "statement": "Menguasai materi yang diajarkan",
+              "required": true,
+              "options": [{"value": "5", "label": "Sangat Setuju"}, {"value": "4", "label": "Setuju"}, {"value": "3", "label": "Cukup Setuju"}, {"value": "2", "label": "Tidak Setuju"}, {"value": "1", "label": "Sangat Tidak Setuju"}]
+            }
+          ]
+        }
+      ],
+      "comment": {"code": "f6", "label": "Berikan masukan untuk program studi mengenai mata kuliah dan dosen"}
+    }
+  }
+  ```
+  CSRF token and profile fields are never returned; they are re-fetched server-side on submit.
+
+### `POST /v1/elearning/presence/questionnaire` **[WRITE]**
+Submits questionnaire answers through MyBest `/store/kuisoner-mpd` so attendance can be submitted afterwards. Profile fields and `_token` are re-fetched from the live form server-side, exactly like the browser flow.
+- **JSON Body**:
+  - `token` (required): encrypted attendance session token from `/courses` or `/makeups`
+  - `answers` (required): answer per statement code, e.g. `{"f31": 5, "f32": 4}`; `5` = Sangat Setuju, `4` = Setuju, `3` = Cukup Setuju, `2` = Tidak Setuju, `1` = Sangat Tidak Setuju. Every required statement (`f31`..`f54`) must be answered.
+  - `komentar` (optional, max 1000 chars): extra input for the study program (F6)
+  - `absen_path` (default `absen-mhs`): attendance page path; use the path from `/makeups` for a replacement class
+- **Response Sample**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "success": true,
+      "status": "Terkirim",
+      "message": "Kuesioner berhasil dikirim. Sekarang presensi bisa dilakukan.",
+      "questionnaire_required_after": false
+    }
+  }
+  ```
+
+### `GET /v1/studentv2/kuesioner`
+Lists SIAKAD questionnaire surveys (slug, title, period, open/closed status). The `layanan` survey gates `/v1/studentv2/grades`: while it is still open, grades returns empty items plus a `gate` message.
+
+### `GET /v1/studentv2/kuesioner/form?survey=layanan`
+Retrieves questionnaire questions grouped by aspect (Likert radios, multi-choice checkboxes, free text) without `_token` or profile values. Answer codes look like `f21` (Likert 1-5), `f22` (multi-choice values list), or `f215` (free text in the first aspect).
+
+### `POST /v1/studentv2/kuesioner/submit` **[WRITE]**
+Submits questionnaire answers through the official SIAKAD form so the grades gate lifts. Hidden profile fields and `_token` are re-fetched server-side from the live form, required questions are validated against the form itself, and delivery is verified by reloading the survey page.
+- **JSON Body**:
+  - `survey` (required): survey slug, e.g. `layanan`
+  - `answers` (required): per question code, e.g. `{"f21": 5, "f53": ["1", "4"], "f215": "Masukan dummy"}`
+- **Response Sample**:
+  ```json
+  {
+    "status": "success",
+    "data": {
+      "success": true,
+      "status": "Terkirim",
+      "message": "Kuesioner berhasil dikirim. Nilai yang sebelumnya tergerbang kini dapat dibuka."
+    }
+  }
+  ```
+
 ### `GET /v1/elearning/materials`
 Retrieves direct download links for lecture syllabus and weekly module packages (ZIP/PDF), plus lecturer uploaded materials.
 - **Query Parameter**: `token` (optional, the `token_learning` from `/courses`)
@@ -655,6 +727,7 @@ Fetches a single question via MyBest AJAX `/get-soal` untuk navigasi antar nomor
 ### `POST /v1/elearning/quiz/finish`
 Marks the exam as finished di MyBest setelah konfirmasi pengguna.
 - **Payload**: `{ "finish_url": "/selesai-ujian/{token}" }` (dari `finish_url` pada `GET /quiz/questions`)
+- **Error**: `400 QUIZ_FINISH_INVALID` (sesi ujian tidak valid), `502 QUIZ_FINISH_FAILED` (MyBest belum mengonfirmasi)
 
 ### `POST /v1/elearning/quiz/answer`
 Submits option answer for a specific quiz question in real-time (auto-save).
@@ -667,6 +740,7 @@ Submits option answer for a specific quiz question in real-time (auto-save).
   }
   ```
   `data_jawab` wajib memakai nilai `data_jawab` dari opsi yang dipilih (format MyBest 2026), bukan `{id}_{key}`.
+- **Penolakan MyBest**: CSRF kedaluwarsa (419) dikirim ulang sekali dengan token baru; respons memuat `csrf_token` yang harus dipakai untuk jawaban berikutnya. Bila tetap ditolak, atau MyBest membalas selain JSON, respons `502 QUIZ_ANSWER_REJECTED` (jawaban belum tersimpan).
 ### `GET /v1/elearning/grades`
 Recap of assignment grades (and quiz schedules) per meeting across all active courses, or a single course when the optional `token` query parameter (from `/v1/elearning/courses`) is provided. Returns totals, graded/ungraded counts, average/max/min scores, per-course breakdown, and per-meeting rows.
 - **Query Parameter**: `token` (optional)
@@ -995,7 +1069,7 @@ Tipe event: `message.created` (dengan flag `mentioned`), `message.updated` (fiel
 
 ## 10. Model Context Protocol (MCP) Server
 
-Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **42 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
+Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **46 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
 - Endpoint: `https://api.muaraai.com/v1/mira/mcp`
 - Authentication: `Authorization: Bearer muara_mira_<key>` (prefix lama `muara_ubsi_<key>` masih diterima agar key yang sudah beredar tetap berlaku)
 - Agent Skills (`skills.sh`): `npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api` ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira))

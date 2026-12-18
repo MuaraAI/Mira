@@ -9,6 +9,7 @@ import {
   MapPin,
   User,
   CheckCircle2,
+  ClipboardList,
   XCircle,
   AlertCircle,
   ChevronDown,
@@ -18,6 +19,7 @@ import {
   Send,
 } from "lucide-react";
 import { apiFetch, useApi, clearApiCache } from "@/lib/api";
+import { PresenceQuestionnaireForm } from "@/components/PresenceQuestionnaireForm";
 import {
   EmptyState,
   ErrorState,
@@ -114,6 +116,8 @@ interface PresenceData {
   jam_keluar?: string;
   status_sesi?: string | null;
   can_submit?: boolean;
+  questionnaire_required?: boolean;
+  questionnaire_available?: boolean;
   total_kehadiran?: number;
   /** Sudah absen hari ini menurut rekap MyBest. */
   present_today?: boolean;
@@ -307,7 +311,14 @@ export default function PresensiPage() {
   // Tunggu daftar mapel dulu: tanpa token, backend akan men-scrape ulang daftar mapel + mapel pertama (lambat & sia-sia).
   const presencePath = activeCourse ? (token ? `/v1/elearning/presence?${absenQuery}` : "/v1/elearning/presence") : "";
   const presenceApi = useApi<PresenceData>(presencePath, { ttlMs: 3_000, refreshMs, persistMs: PRESENCE_PERSIST_MS });
-  const pData = presenceApi.data;
+  // Token MyBest berganti tiap daftar mapel disegarkan. Selama mapelnya sama, data terakhir tetap tampil
+  // supaya kuesioner yang sedang diisi tidak hilang diganti layar loading.
+  const presenceKey = activeCourse ? `${absenPath}:${activeCourse.id || activeCourse.kode || activeCourse.nama}` : "";
+  const [lastPresence, setLastPresence] = useState<{ key: string; data: PresenceData } | null>(null);
+  useEffect(() => {
+    if (presenceApi.data) setLastPresence({ key: presenceKey, data: presenceApi.data });
+  }, [presenceApi.data, presenceKey]);
+  const pData = presenceApi.data ?? (lastPresence?.key === presenceKey ? lastPresence.data : null);
 
   useEffect(() => setServerPresent(Boolean(pData?.present_today)), [pData?.present_today]);
 
@@ -320,6 +331,8 @@ export default function PresensiPage() {
   const [feedbackSending, setFeedbackSending] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [questionnaireMessage, setQuestionnaireMessage] = useState<string | null>(null);
+  const questionnaireRequired = Boolean(pData?.questionnaire_required);
 
   async function handleSendFeedback() {
     if (!token) return;
@@ -361,7 +374,8 @@ export default function PresensiPage() {
   useEffect(() => {
     wasOpen.current = null;
     setLiveNote(null);
-  }, [token]);
+    setQuestionnaireMessage(null);
+  }, [presenceKey]);
 
   async function handleSubmitPresence() {
     if (!token) return;
@@ -444,6 +458,7 @@ export default function PresensiPage() {
   const scheduleDay = dayName(activeMakeup?.hari || pData?.hari || activeCourse?.hari);
   const nextDate = activeTiming ? activeTiming.date : null;
   const presentToday = Boolean(pData?.present_today) || (activeCourse !== null && justPresent === courseKey(activeCourse));
+  const gateActive = questionnaireRequired && !presentToday;
   let phase: Phase;
   if (presentToday) phase = "present";
   else if (isActiveSession) phase = "open";
@@ -459,13 +474,14 @@ export default function PresensiPage() {
         : scheduleDay
           ? `hari ${scheduleDay}`
           : "sesuai jadwal";
-  const copy =
-    phase === "off"
+  const copy = gateActive
+    ? { chip: "Isi Kuesioner Dulu", button: "Isi kuesioner untuk membuka presensi" }
+    : phase === "off"
       ? { chip: activeTiming?.daysAway === 1 ? "Besok" : scheduleDay ? `Jadwal ${scheduleDay}` : PHASE_COPY.off.chip, button: `Absen dibuka ${nextDay}` }
       : phase === "ended" && activeTiming
         ? { chip: PHASE_COPY.ended.chip, button: "Kelas hari ini sudah selesai" }
         : PHASE_COPY[phase];
-  const canAbsen = phase === "open";
+  const canAbsen = phase === "open" && !gateActive;
 
   // Semua kuliah pengganti yang belum lewat, urut tanggal; dipetakan ke mapel agar absennya bisa langsung dibuka.
   const upcomingMakeups = makeups
@@ -510,12 +526,13 @@ export default function PresensiPage() {
           setFeedbackMessage(null);
           setFeedbackError(null);
           setFeedbackText("");
+          setQuestionnaireMessage(null);
         }}
       />
 
-      {presenceApi.loading ? (
+      {presenceApi.loading && !pData ? (
         <PresenceSkeleton />
-      ) : presenceApi.error ? (
+      ) : presenceApi.error && !pData ? (
         <ErrorState error={presenceApi.error} onRetry={presenceApi.reload} />
       ) : (
         <div className="page-in space-y-6" key={activeCourse ? courseKey(activeCourse) : "none"}>
@@ -663,6 +680,45 @@ export default function PresensiPage() {
             >
               {submitError || submitMessage}
             </div>
+          )}
+
+          {questionnaireMessage && (
+            <div
+              className="px-frame bg-[#F0FDF4] p-3 text-sm font-bold text-[#0F766E] [--px-line:#99D5CC]"
+              role="status"
+            >
+              {questionnaireMessage}
+            </div>
+          )}
+
+          {token && gateActive && (
+            <section className="glass-card p-4 sm:p-6" aria-labelledby="kuesioner-title">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="px-icon flex h-9 w-9 shrink-0 items-center justify-center">
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h3 id="kuesioner-title" className="text-base font-display font-bold text-foreground">
+                    Kuesioner Persepsi Mahasiswa Mengenai Dosen
+                  </h3>
+                  <p className="text-xs text-secondary">
+                    MyBest mewajibkan kuesioner ini sebelum presensi dicatat. Semua pernyataan wajib dijawab.
+                  </p>
+                </div>
+              </div>
+              <PresenceQuestionnaireForm
+                key={presenceKey}
+                token={token}
+                draftId={activeCourse?.kode || activeCourse?.id || activeCourse?.nama || ""}
+                absenPath={absenPath}
+                onSubmitted={(message) => {
+                  setQuestionnaireMessage(message);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  clearApiCache("/v1/elearning/presence");
+                  presenceApi.reload();
+                }}
+              />
+            </section>
           )}
 
           {token && (

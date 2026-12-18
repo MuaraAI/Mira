@@ -13,9 +13,9 @@ import { API_BASE_URL, API_DOCS_URL, GITHUB_URL, MCP_URL, SKILLS_URL } from "@/l
 import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/site";
 
 export const metadata = buildPageMetadata({
-  title: "REST API, MCP Server & Agent Skills UBSI (42 Tools)",
+  title: "REST API, MCP Server & Agent Skills UBSI (46 Tools)",
   description:
-    "Dokumentasi pengembang Mira UBSI: integrasikan REST API akademik, server MCP 42 tools mira_*, dan Agent Skills resmi (npx skills add MuaraAI/Mira) untuk AI agent serta bot mahasiswa.",
+    "Dokumentasi pengembang Mira UBSI: integrasikan REST API akademik, server MCP 46 tools mira_*, dan Agent Skills resmi (npx skills add MuaraAI/Mira) untuk AI agent serta bot mahasiswa.",
   path: "/developers",
 });
 
@@ -27,9 +27,9 @@ const breadcrumbJsonLd = buildBreadcrumbJsonLd([
 const techArticleJsonLd = {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  headline: "REST API, MCP Server & Agent Skills Mira UBSI (42 Tools)",
+  headline: "REST API, MCP Server & Agent Skills Mira UBSI (46 Tools)",
   description:
-    "Panduan autentikasi Personal API Key, contoh pemanggilan REST API, konfigurasi MCP Streamable HTTP untuk AI agent, instalasi Agent Skills di skills.sh, serta katalog 42 tools mira_*.",
+    "Panduan autentikasi Personal API Key, contoh pemanggilan REST API, konfigurasi MCP Streamable HTTP untuk AI agent, instalasi Agent Skills di skills.sh, serta katalog 46 tools mira_*.",
   url: `${SITE_URL}/developers`,
   inLanguage: "id-ID",
   author: { "@id": `${SITE_URL}/#organization` },
@@ -44,12 +44,14 @@ const ENVELOPE_EXAMPLE = `{
 
 const TOOL_GROUPS = [
   {
-    name: "Kategori A: SIAKAD students.bsi.ac.id (12 Tools)",
+    name: "Kategori A: SIAKAD students.bsi.ac.id (14 Tools)",
     note: "Membutuhkan akun SIAKAD yang sudah ditautkan di menu Sesi & Keamanan.",
     tools: [
       { id: "mira_get_profile", desc: "Biodata akademik mahasiswa (NIM, prodi, kelas, semester, kampus, dosen PA)." },
       { id: "mira_get_schedule", desc: "Jadwal kuliah aktif: hari, jam, ruang, SKS, kode dosen, dan praktikum." },
       { id: "mira_get_grades", desc: "Transkrip nilai murni SIAKAD (Absen 20%, Tugas 25%, UTS 25%, UAS 30%)." },
+      { id: "mira_get_kuesioner", desc: "Daftar survei kuesioner SIAKAD atau form pertanyaan satu survei." },
+      { id: "mira_submit_kuesioner", desc: "[WRITE] Kirim jawaban kuesioner SIAKAD agar gerbang nilai terbuka." },
       { id: "mira_get_khs", desc: "Kartu Hasil Studi per semester, IPK kumulatif, mutu poin, dan SKS lulus." },
       { id: "mira_get_krs", desc: "Kartu Rencana Studi semester berjalan beserta kelompok ujian." },
       { id: "mira_get_uts", desc: "Jadwal ruang UTS online dan tautan berkas UTS." },
@@ -62,7 +64,7 @@ const TOOL_GROUPS = [
     ],
   },
   {
-    name: "Kategori B: Elearning MyBest elearning.bsi.ac.id (23 Tools)",
+    name: "Kategori B: Elearning MyBest elearning.bsi.ac.id (25 Tools)",
     note: "Menggunakan token kursus terenkripsi Laravel (eyJ...) dari mira_get_courses.",
     tools: [
       { id: "mira_get_courses", desc: "Daftar mata kuliah aktif lengkap dengan token absen, materi, tugas, dan diskusi." },
@@ -74,6 +76,8 @@ const TOOL_GROUPS = [
       { id: "mira_get_materials", desc: "Unduh paket arsip resmi ZIP Silabus, RPS, RTM, Slide, dan Modul." },
       { id: "mira_get_learning_media", desc: "Video pembelajaran dan dokumen slide pada halaman /learning." },
       { id: "mira_submit_teaching_feedback", desc: "[WRITE] Kirim komentar pengajaran dosen pada sesi absen." },
+      { id: "mira_get_presence_questionnaire", desc: "Ambil kuesioner persepsi wajib sebelum presensi (gate MyBest)." },
+      { id: "mira_submit_presence_questionnaire", desc: "[WRITE] Kirim jawaban kuesioner persepsi agar presensi bisa dilakukan." },
       { id: "mira_get_quiz", desc: "Daftar kuis latihan dan ujian online MyBest." },
       { id: "mira_get_quiz_questions", desc: "Pratinjau soal kuis pilihan ganda beserta sisa waktu hitung mundur." },
       { id: "mira_get_exams", desc: "Daftar jenis ujian Ujian Online BSI (latihan, UTS, UAS, HER, pengganti)." },
@@ -141,7 +145,7 @@ export default function DevelopersPage() {
         <p className="mt-3 text-sm leading-relaxed text-secondary sm:text-base">
           Mira API (sebelumnya dikenal sebagai UBSI API / BSI API dari Muara AI) memudahkan Anda
           menghubungkan bot mahasiswa, skrip pengingat, atau AI agent seperti Claude Code, Cursor,
-          Codex, dan Hermes ke ekosistem akademik UBSI (BSI) melalui REST API dan 42 tools MCP dalam
+          Codex, dan Hermes ke ekosistem akademik UBSI (BSI) melalui REST API dan 46 tools MCP dalam
           satu namespace <code className="font-mono text-xs text-foreground">mira_*</code>.
         </p>
 
@@ -246,7 +250,7 @@ export default function DevelopersPage() {
               2. Hubungkan Server MCP ke AI Agent
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              Server MCP berjalan di port Streamable HTTP dan mengekspos 42 tools terisolasi per
+              Server MCP berjalan di port Streamable HTTP dan mengekspos 46 tools terisolasi per
               akun. Password kampus tetap terenkripsi di server dan tidak pernah dikirim ke model AI.
             </p>
             <div className="mt-4 space-y-4">
@@ -276,7 +280,7 @@ export default function DevelopersPage() {
               id="dev-tools"
               className="font-display text-xl font-bold tracking-tight text-foreground"
             >
-              3. Katalog 42 Tools MCP Akademik (mira_*)
+              3. Katalog 46 Tools MCP Akademik (mira_*)
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
               Seluruh fungsi read dan write memakai namespace tunggal <code className="font-mono text-xs">mira_*</code>.

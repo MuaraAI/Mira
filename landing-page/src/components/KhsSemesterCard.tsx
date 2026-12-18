@@ -106,7 +106,7 @@ export function KhsSemesterCard() {
               <select
                 value={String(semester || data?.semester || options[0]?.semester || "")}
                 onChange={(e) => setSemester(e.target.value)}
-                className="min-h-10 rounded-[8px] border border-stroke bg-white px-2.5 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
+                className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white px-2.5 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
               >
                 {options.map((opt) => (
                   <option key={String(opt.semester)} value={String(opt.semester)}>
@@ -125,7 +125,7 @@ export function KhsSemesterCard() {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as KhsSortKey)}
                 aria-label="Urutkan mata kuliah KHS"
-                className="min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
+                className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
               >
                 {KHS_SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>

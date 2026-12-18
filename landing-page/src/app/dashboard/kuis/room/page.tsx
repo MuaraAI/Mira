@@ -66,7 +66,7 @@ function QuizRoomContent() {
   // State kuis
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
-  const [csrfToken, setCsrfToken] = useState<string | null>(null);
+  const csrfTokenRef = useRef<string | null>(null);
 
   // Daftar soal & raw simulation questions
   const [questions, setQuestions] = useState<StandardQuestion[]>([]);
@@ -79,9 +79,10 @@ function QuizRoomContent() {
 
   // Countdown timer
   const [remainingSeconds, setRemainingSeconds] = useState(simMeta.durasi_menit * 60);
-  const [syncStatus, setSyncStatus] = useState<"saved" | "saving" | "error" | "offline">(
-    mode === "simulasi" ? "offline" : "saved"
-  );
+  // Jawaban live yang belum dikonfirmasi MyBest, per id soal. Tidak ada di sini = sudah tersimpan.
+  const [saveState, setSaveState] = useState<Record<string, "saving" | "failed">>({});
+  const saveSeqRef = useRef<Record<string, number>>({});
+  const saveChainRef = useRef<Record<string, Promise<void>>>({});
 
   // Finish state & mobile grid
   const [finishModalOpen, setFinishModalOpen] = useState(false);
@@ -89,7 +90,8 @@ function QuizRoomContent() {
   const [submitting, setSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [finishUrl, setFinishUrl] = useState<string | null>(null);
-  const [questionLoading, setQuestionLoading] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState<Record<string, boolean>>({});
   const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
   // Proctoring Shield Hook
   const {
@@ -144,11 +146,14 @@ function QuizRoomContent() {
           throw new Error("Gagal mengambil lembar pertanyaan dari server MyBest.");
         }
 
-        setCsrfToken(res.csrf_token || null);
+        csrfTokenRef.current = res.csrf_token || null;
         setFinishUrl(res.finish_url || null);
 
-        // Hitung sisa waktu jika tersedia string 'HH : MM : SS'
-        if (res.sisa_waktu) {
+        // MyBest menghitung mundur di browser dari waktu_akhir (WIB); sisa_waktu dari server biasanya "-- : -- : --".
+        const deadline = res.waktu_akhir ? Date.parse(`${res.waktu_akhir} GMT+0700`) : NaN;
+        if (!Number.isNaN(deadline)) {
+          setRemainingSeconds(Math.max(0, Math.floor((deadline - Date.now()) / 1000)));
+        } else if (res.sisa_waktu) {
           const parts = res.sisa_waktu.split(":").map((p) => parseInt(p.trim(), 10) || 0);
           if (parts.length === 3) {
             const secs = parts[0] * 3600 + parts[1] * 60 + parts[2];
@@ -173,14 +178,8 @@ function QuizRoomContent() {
               liveList.push({
                 id: String(item.id_soal || idx + 2),
                 no: item.no || idx + 2,
-                pertanyaan: `Pertanyaan nomor ${item.no || idx + 2}`,
-                opsi: [
-                  { key: "A", text: "Pilihan A" },
-                  { key: "B", text: "Pilihan B" },
-                  { key: "C", text: "Pilihan C" },
-                  { key: "D", text: "Pilihan D" },
-                  { key: "E", text: "Pilihan E" },
-                ],
+                pertanyaan: "",
+                opsi: [],
                 placeholder: true,
               });
             });
@@ -231,39 +230,54 @@ function QuizRoomContent() {
     };
   }, [examStarted, isCompleted]);
 
-  // Handler Pilih Jawaban (Auto-Save)
-  const handleSelectOption = async (optionKey: string) => {
-    const activeQuestion = questions[currentIndex];
-    if (!activeQuestion) return;
+  // Kirim satu jawaban ke MyBest. Per soal dikirim berurutan supaya pilihan terakhir yang menang.
+  const saveAnswer = (question: StandardQuestion, optionKey: string) => {
+    const seq = (saveSeqRef.current[question.id] ?? 0) + 1;
+    saveSeqRef.current[question.id] = seq;
+    const isLatest = () => saveSeqRef.current[question.id] === seq;
+    setSaveState((prev) => ({ ...prev, [question.id]: "saving" }));
 
-    const newAnswers = { ...answers, [activeQuestion.id]: optionKey };
-    setAnswers(newAnswers);
-
-    if (mode === "live") {
-      setSyncStatus("saving");
+    const send = async () => {
+      if (!isLatest()) return;
+      let failed = false;
       try {
-        const selectedOption = activeQuestion.opsi.find((o) => o.key === optionKey);
-        await apiFetch("/v1/elearning/quiz/answer", {
+        const selectedOption = question.opsi.find((o) => o.key === optionKey);
+        const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer", {
           method: "POST",
           json: {
-            id_soal: activeQuestion.id,
-            data_jawab: selectedOption?.data_jawab || `${activeQuestion.id}_${optionKey}`,
-            csrf_token: csrfToken || undefined,
+            id_soal: question.id,
+            data_jawab: selectedOption?.data_jawab || `${question.id}_${optionKey}`,
+            csrf_token: csrfTokenRef.current || undefined,
           },
         });
-        setSyncStatus("saved");
+        // Token bisa diganti backend saat sesi MyBest diperbarui di tengah ujian.
+        if (res?.csrf_token) csrfTokenRef.current = res.csrf_token;
       } catch (err) {
         console.error("Auto-save answer error:", err);
-        setSyncStatus("error");
+        failed = true;
       }
-    }
+      if (!isLatest()) return;
+      setSaveState((prev) => {
+        const { [question.id]: _settled, ...rest } = prev;
+        return failed ? { ...rest, [question.id]: "failed" } : rest;
+      });
+    };
+    saveChainRef.current[question.id] = (saveChainRef.current[question.id] ?? Promise.resolve()).then(send);
+  };
+
+  // Handler Pilih Jawaban (Auto-Save)
+  const handleSelectOption = (optionKey: string) => {
+    const activeQuestion = questions[currentIndex];
+    if (!activeQuestion) return;
+    setAnswers((prev) => ({ ...prev, [activeQuestion.id]: optionKey }));
+    if (mode === "live") saveAnswer(activeQuestion, optionKey);
   };
 
   const goToQuestion = async (idx: number) => {
     setCurrentIndex(idx);
     const target = questions[idx];
     if (!target || !target.placeholder) return;
-    setQuestionLoading(true);
+    setLoadFailed((prev) => ({ ...prev, [target.id]: false }));
     try {
       const res = await apiFetch<{ pertanyaan: string; opsi: Array<{ key: string; text: string; data_jawab?: string }> }>(
         `/v1/elearning/quiz/question?id_soal=${encodeURIComponent(target.id)}&no_urut=${target.no}`
@@ -275,8 +289,7 @@ function QuizRoomContent() {
       )));
     } catch (err) {
       console.error("Load question error:", err);
-    } finally {
-      setQuestionLoading(false);
+      setLoadFailed((prev) => ({ ...prev, [target.id]: true }));
     }
   };
 
@@ -291,6 +304,7 @@ function QuizRoomContent() {
 
   const handleFinishExam = async () => {
     setSubmitting(true);
+    setFinishError(null);
     try {
       if (mode === "simulasi") {
         const evaluated = evaluateSimulationScore(answers, simQuestions);
@@ -298,15 +312,20 @@ function QuizRoomContent() {
         setIsCompleted(true);
         setFinishModalOpen(false);
       } else {
-        if (finishUrl) {
-          await apiFetch("/v1/elearning/quiz/finish", {
-            method: "POST",
-            json: { finish_url: finishUrl },
-          });
+        if (!finishUrl) {
+          throw new Error("Tautan selesai ujian tidak ditemukan. Selesaikan ujian lewat portal MyBest.");
         }
+        await apiFetch("/v1/elearning/quiz/finish", {
+          method: "POST",
+          json: { finish_url: finishUrl },
+        });
         setIsCompleted(true);
         setFinishModalOpen(false);
       }
+    } catch (err) {
+      console.error("Finish exam error:", err);
+      const reason = err instanceof Error ? err.message : "Coba lagi.";
+      setFinishError(`Ujian belum selesai. ${reason}`);
     } finally {
       setSubmitting(false);
     }
@@ -317,10 +336,21 @@ function QuizRoomContent() {
     return questions.map((q) => ({
       id: q.id,
       no: q.no,
-      isAnswered: Boolean(answers[q.id]),
+      isAnswered: Boolean(answers[q.id]) && saveState[q.id] !== "failed",
       isRagu: Boolean(raguMap[q.id]),
     }));
-  }, [questions, answers, raguMap]);
+  }, [questions, answers, raguMap, saveState]);
+
+  const failedQuestions = questions.filter((q) => saveState[q.id] === "failed");
+  const unsavedCount = Object.keys(saveState).length;
+  const syncStatus =
+    mode === "simulasi"
+      ? "offline"
+      : failedQuestions.length > 0
+        ? "error"
+        : unsavedCount > 0
+          ? "saving"
+          : "saved";
 
   if (loading) {
     return (
@@ -380,7 +410,9 @@ function QuizRoomContent() {
             Ujian Telah Diselesaikan
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Seluruh berkas jawaban Anda telah terkirim dan tercatat di sistem MyBest LMS UBSI.
+            {unsavedCount > 0
+              ? `${unsavedCount} jawaban belum dikonfirmasi tersimpan. Periksa hasilnya di portal MyBest.`
+              : "Seluruh berkas jawaban Anda telah terkirim dan tercatat di sistem MyBest LMS UBSI."}
           </p>
           <button
             type="button"
@@ -395,7 +427,7 @@ function QuizRoomContent() {
   }
 
   const activeQuestion = questions[currentIndex];
-  const answeredCount = Object.keys(answers).length;
+  const answeredCount = gridStatusItems.filter((item) => item.isAnswered).length;
   const raguCount = Object.values(raguMap).filter(Boolean).length;
   const unansweredCount = questions.length - answeredCount;
 
@@ -407,6 +439,8 @@ function QuizRoomContent() {
         subjudul={mode === "simulasi" ? simMeta.kategori : "Kuis Perkuliahan Resmi"}
         remainingSeconds={remainingSeconds}
         syncStatus={syncStatus}
+        failedNos={failedQuestions.map((q) => q.no)}
+        onRetrySave={() => failedQuestions.forEach((q) => saveAnswer(q, answers[q.id]))}
         isFullscreen={isFullscreen}
         onToggleFullscreen={async () => {
           if (document.fullscreenElement) {
@@ -423,19 +457,20 @@ function QuizRoomContent() {
 
       {/* Toast Peringatan Pasif (ID #toast identik MyBest) */}
       {toastMessage && (
-        <div id="toast" className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900/90 text-white rounded-lg shadow-lg border border-slate-700 text-xs font-medium flex items-center gap-2 animate-bounce">
+        <div id="toast" role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-full px-4 py-2 bg-slate-900/90 text-white rounded-lg shadow-lg border border-slate-700 text-xs font-medium flex items-center gap-2">
           <span>{toastMessage}</span>
           <button
             type="button"
             onClick={clearToast}
-            className="text-slate-400 hover:text-white font-bold ml-1 text-sm"
+            aria-label="Tutup pemberitahuan"
+            className="pointer-events-auto min-h-11 min-w-11 -my-2 -mr-4 text-slate-300 hover:text-white font-bold text-sm"
           >
             ×
           </button>
         </div>
       )}
       {/* Main CBT Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 items-start">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 items-start content-start">
         {/* Tombol Cepat Daftar Soal Khusus Layar Ponsel */}
         <div className="lg:hidden w-full flex items-center justify-between p-3 rounded-lg bg-white border border-slate-200 shadow-sm">
           <div className="text-xs">
@@ -443,11 +478,20 @@ function QuizRoomContent() {
             <span className="font-bold text-[#0369A1] font-mono">
               {answeredCount} dari {questions.length} Soal Terjawab
             </span>
+            {mode === "live" && (unsavedCount > 0 || answeredCount > 0) && (
+              <span className="mt-0.5 block text-[11px] text-slate-700 md:hidden" aria-live="polite">
+                {syncStatus === "error"
+                  ? "Ada jawaban belum tersimpan"
+                  : syncStatus === "saving"
+                    ? "Menyimpan jawaban..."
+                    : "Jawaban tersimpan"}
+              </span>
+            )}
           </div>
           <button
             type="button"
             onClick={() => setMobileGridOpen(true)}
-            className="px-3.5 py-1.5 rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+            className="min-h-11 px-3.5 py-1.5 rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
           >
             <span>Daftar Soal</span>
           </button>
@@ -478,6 +522,8 @@ function QuizRoomContent() {
               onFinish={() => setFinishModalOpen(true)}
               isFirst={currentIndex === 0}
               isLast={currentIndex === questions.length - 1}
+              loadState={activeQuestion.placeholder ? (loadFailed[activeQuestion.id] ? "error" : "loading") : undefined}
+              onRetryLoad={() => goToQuestion(currentIndex)}
             />
           ) : (
             <div className="p-8 bg-white rounded-lg border border-slate-200 text-center text-xs text-slate-500">
@@ -582,8 +628,13 @@ function QuizRoomContent() {
         answeredCount={answeredCount}
         raguCount={raguCount}
         unansweredCount={unansweredCount}
+        unsavedCount={unsavedCount}
+        error={finishError}
         submitting={submitting}
-        onCancel={() => setFinishModalOpen(false)}
+        onCancel={() => {
+          setFinishModalOpen(false);
+          setFinishError(null);
+        }}
         onConfirm={handleFinishExam}
       />
     </div>

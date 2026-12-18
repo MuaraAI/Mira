@@ -83,6 +83,18 @@ def test_parse_exam_schedule_full_cards(schedule_html):
     assert ongoing["can_enter"] is True
 
 
+def test_parse_exam_schedule_live_header_identity():
+    """Markup live 2026: identitas teks polos di header.g-topbar (bukan ul.app-actions)."""
+    html = (FIXTURES / "uk_schedule_live.html").read_text(encoding="utf-8")
+    data = parse_exam_schedule(html)
+    assert data["identity"]["nim"] == "12345678"
+    assert data["identity"]["nama"].upper() == "DUMMY NAME"
+    assert len(data["exams"]) >= 1
+    assert "LOGIKA" in (data["exams"][0]["mata_kuliah"] or "")
+    assert data["exams"][0]["status"] == "Selesai"
+    assert data["empty_marker"] is True
+
+
 def test_parse_exam_schedule_empty_state_is_valid(empty_html):
     data = parse_exam_schedule(empty_html)
     assert data["exams"] == []
@@ -222,6 +234,33 @@ async def test_parse_exam_schedule_rejects_unknown_markup():
 
     with pytest.raises(ValueError, match="empty-state tidak ditemukan"):
         parse_exam_schedule(html)
+
+
+def test_parse_exam_schedule_empty_state_without_identity():
+    """Halaman kosong tanpa blok identitas tetap valid (bukan error 502)."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = (
+        "<html><body><header class='g-topbar'>Ujian Online</header>"
+        "<div>Jadwal Ujian Tidak Tersedia</div></body></html>"
+    )
+    data = parse_exam_schedule(html)
+    assert data["exams"] == []
+    assert data["identity"]["nim"] is None
+
+
+def test_parse_exam_schedule_halo_identity_fallback():
+    """Fallback sapaan Halo saat header tidak berpola NIM+NAMA+KELAS."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = (
+        "<html><body><header class='g-topbar'>Portal 1234567890</header>"
+        "<div>Halo, BUDI SANTOSO Jadwal Ujian Dashboard</div>"
+        "<div>Jadwal Ujian Tidak Tersedia</div></body></html>"
+    )
+    data = parse_exam_schedule(html)
+    assert data["identity"]["nim"] == "1234567890"
+    assert data["identity"]["nama"] == "BUDI SANTOSO"
 
 
 @pytest.mark.asyncio

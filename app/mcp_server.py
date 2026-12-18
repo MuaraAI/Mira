@@ -238,6 +238,38 @@ async def mira_get_grades(session_token: Optional[str] = None, api_key: Optional
 
 
 @server.tool(
+    name="mira_get_kuesioner",
+    description="Ambil daftar survei kuesioner SIAKAD (slug, periode, status), atau form pertanyaan satu survei bila survey diisi.",
+)
+async def mira_get_kuesioner(
+    survey: Optional[str] = None, session_token: Optional[str] = None, api_key: Optional[str] = None
+) -> str:
+    if survey:
+        res = await _api_get(
+            "/v1/studentv2/kuesioner/form", params={"survey": survey}, session_token=session_token, api_key=api_key
+        )
+    else:
+        res = await _api_get("/v1/studentv2/kuesioner", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_submit_kuesioner",
+    description="**[WRITE]** Kirim jawaban kuesioner SIAKAD (mis. survei 'layanan' untuk membuka gerbang nilai-murni).",
+)
+async def mira_submit_kuesioner(
+    survey: str, answers: dict[str, Any], session_token: Optional[str] = None, api_key: Optional[str] = None
+) -> str:
+    res = await _api_post(
+        "/v1/studentv2/kuesioner/submit",
+        json_data={"survey": survey, "answers": answers},
+        session_token=session_token,
+        api_key=api_key,
+    )
+    return _json_dumps(res)
+
+
+@server.tool(
     name="mira_get_profile",
     description="Ambil biodata mahasiswa lengkap dari SIAKAD: NIM, nama, prodi, kelas, lokal, semester aktif, dll.",
 )
@@ -561,6 +593,47 @@ async def mira_submit_teaching_feedback(
 
 
 @server.tool(
+    name="mira_get_presence_questionnaire",
+    description="Ambil kuesioner persepsi mahasiswa yang wajib diisi sebelum presensi (gate MyBest): pernyataan Likert per aspek dosen.",
+)
+async def mira_get_presence_questionnaire(
+    token: Optional[str] = None, absen_path: str = "absen-mhs", session_token: Optional[str] = None, api_key: Optional[str] = None,
+    ctx: Context | None = None,
+) -> str:
+    api_key, session_token = _resolve_credentials(ctx, api_key, session_token)
+    params: dict[str, str] = {}
+    if token:
+        params["token"] = token
+    if absen_path != "absen-mhs":
+        params["path"] = absen_path
+    res = await _api_get("/v1/elearning/presence/questionnaire", params=params or None, session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_submit_presence_questionnaire",
+    description="**[WRITE]** Kirim jawaban kuesioner persepsi mahasiswa (kode f31..f54, nilai 5-1) agar gate presensi MyBest terbuka.",
+)
+async def mira_submit_presence_questionnaire(
+    token: str,
+    answers: dict[str, int],
+    komentar: Optional[str] = None,
+    absen_path: str = "absen-mhs",
+    session_token: Optional[str] = None,
+    api_key: Optional[str] = None,
+    ctx: Context | None = None,
+) -> str:
+    api_key, session_token = _resolve_credentials(ctx, api_key, session_token)
+    body: dict[str, Any] = {"token": token, "answers": answers, "absen_path": absen_path}
+    if komentar:
+        body["komentar"] = komentar
+    res = await _api_post(
+        "/v1/elearning/presence/questionnaire", json_data=body, session_token=session_token, api_key=api_key
+    )
+    return _json_dumps(res)
+
+
+@server.tool(
     name="mira_get_grades_recap",
     description="Ambil rekapitulasi nilai tugas & kuis seluruh mata kuliah per pertemuan (rata-rata, max, min).",
 )
@@ -632,7 +705,7 @@ async def mira_get_quiz_questions(
 
 @server.tool(
     name="mira_submit_quiz_answer",
-    description="Kirim / simpan pilihan jawaban (opsi A/B/C/D) untuk satu nomor soal kuis di portal MyBest.",
+    description="Kirim / simpan pilihan jawaban untuk satu nomor soal kuis di portal MyBest. `data_jawab` wajib nilai `opsi[].data_jawab` dari mira_get_quiz_questions (misal A/104643/269441), bukan huruf opsi saja.",
 )
 async def mira_submit_quiz_answer(
     id_soal: str,

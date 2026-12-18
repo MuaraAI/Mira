@@ -468,6 +468,44 @@ _STATUS_BUTTON_SELECTOR = "div.col-xl-3 button, button.btn-warning, button.btn-s
 _NON_STATUS_BUTTONS = {"", "kirim", "×", "close", "tutup"}
 _ABSEN_FORM_SELECTOR = "form[action*='simpan-absen'], form[action*='mhs-absen'], form[action*='absen']"
 _KOMENTAR_FORM_SELECTOR = "form[action*='komentar-mhs']"
+_KUESIONER_FORM_SELECTOR = "form[action*='kuisoner-mpd'], form[action*='kuesioner-mpd']"
+_KUESIONER_GATE_MARKER = "harus mengisi kuesioner"
+_KUESIONER_FALLBACK_LABELS = {
+    5: "Sangat Setuju",
+    4: "Setuju",
+    3: "Cukup Setuju",
+    2: "Tidak Setuju",
+    1: "Sangat Tidak Setuju",
+}
+
+
+def _has_questionnaire_gate(page: Any) -> bool:
+    """Banner gate MyBest: kuesioner wajib diisi sebelum presensi dibuka."""
+    text = " ".join((page.get_all_text() or "").split()).lower()
+    return _KUESIONER_GATE_MARKER in text
+
+
+def _kuesioner_code(field_name: str) -> Optional[str]:
+    """Normalisasi nama field kuesioner ke kode kanonis: answers[f31]/cf31 -> f31."""
+    name = (field_name or "").strip()
+    m = re.search(r"\[([^\]]+)\]", name)
+    core = (m.group(1) if m else name).strip()
+    m2 = re.fullmatch(r"(?:c)?f(\d{1,2})", core)
+    return f"f{m2.group(1)}" if m2 else None
+
+
+def _clean_section_title(text: str) -> str:
+    cleaned = " ".join((text or "").split()).replace(" — ", ": ").replace("—", ":")
+    m = re.match(r"\(?\s*(F\d)\s*\)?\s*[:.\-]?\s*(.*)", cleaned)
+    if m:
+        rest = m.group(2).strip(" :")
+        return f"{m.group(1)}: {rest}" if rest else m.group(1)
+    return cleaned
+
+
+def _clean_statement(text: str) -> str:
+    cleaned = " ".join((text or "").split())
+    return re.sub(r"\s*\(\s*F\d+(?:-\d+)?\s*\)\s*$", "", cleaned).strip()
 
 def _session_status_button(page: Any) -> Optional[str]:
     """Teks tombol status sesi absen; abaikan tombol form/modal seperti "Kirim"."""
@@ -634,6 +672,8 @@ def parse_presence(html: str) -> dict[str, Any]:
         "jam_keluar": info.get("jam keluar"),
         "status_sesi": status_sesi,
         "can_submit": can_submit,
+        "questionnaire_required": _has_questionnaire_gate(page),
+        "questionnaire_available": bool(page.css(_KUESIONER_FORM_SELECTOR)),
         "total_kehadiran": len(records),
         "riwayat": records,
     }
@@ -823,6 +863,146 @@ def parse_feedback_form(html: str) -> dict[str, Any]:
             continue
         inputs[name] = inp.attrib.get("value", "")
     return {"available": True, "action": action, "inputs": inputs}
+
+
+def parse_questionnaire_form(html: str) -> dict[str, Any]:
+    """Ambil struktur lengkap form `/store/kuisoner-mpd` (internal, termasuk input profil).
+
+    Dipakai submit_questionnaire; nilai _token/profil tidak boleh diteruskan
+    ke klien. Nama field live `answers[f31]`, snapshot lama `cf31`; keduanya
+    dinormalisasi ke kode kanonis f31..f54 (+ f6 untuk textarea masukan).
+    """
+    page = Adaptor(html)
+    forms = page.css(_KUESIONER_FORM_SELECTOR)
+    if not forms:
+        return {
+            "available": False,
+            "action": "/store/kuisoner-mpd",
+            "inputs": {},
+            "groups": [],
+            "comment_field": None,
+            "comment_label": None,
+            "likert_labels": [],
+        }
+    form = forms[0]
+    action = form.attrib.get("action", "/store/kuisoner-mpd")
+    if action.startswith("https://"):
+        from urllib.parse import urlparse
+
+        action = urlparse(action).path or "/store/kuisoner-mpd"
+    elif not action.startswith("/"):
+        action = f"/{action}"
+
+    headers = [" ".join(th.get_all_text().split()) for th in form.css("th")]
+    likert_labels = headers[1:] if len(headers) > 1 else []
+
+    inputs: dict[str, str] = {}
+    for inp in form.css("input"):
+        name = inp.attrib.get("name")
+        kind = (inp.attrib.get("type") or "text").lower()
+        if name and kind != "radio":
+            inputs[name] = inp.attrib.get("value", "")
+
+    groups: list[dict[str, Any]] = []
+    current_section = ""
+    for tr in form.css("tr"):
+        row_text = " ".join(tr.get_all_text().split())
+        radios = tr.css("input[type='radio']")
+        if not radios:
+            if re.match(r"\(?\s*F\d\b", row_text) or "Kemampuan" in row_text or "Perilaku" in row_text:
+                current_section = _clean_section_title(row_text)
+            continue
+        by_name: dict[str, list] = {}
+        for inp in radios:
+            by_name.setdefault(inp.attrib.get("name", ""), []).append(inp)
+        for field_name, inps in by_name.items():
+            code = _kuesioner_code(field_name)
+            if not code:
+                continue
+            options = []
+            for idx, inp in enumerate(inps):
+                value = inp.attrib.get("value", "")
+                label = likert_labels[idx] if idx < len(likert_labels) else ""
+                if not label and value.isdigit():
+                    label = _KUESIONER_FALLBACK_LABELS.get(int(value), "")
+                options.append({"value": value, "label": label})
+            groups.append(
+                {
+                    "code": code,
+                    "field_name": field_name,
+                    "section": current_section,
+                    "statement": _clean_statement(row_text),
+                    "required": any("required" in inp.attrib for inp in inps),
+                    "options": options,
+                }
+            )
+
+    comment_field: Optional[str] = None
+    comment_label: Optional[str] = None
+    for ta in form.css("textarea"):
+        name = ta.attrib.get("name", "")
+        code = _kuesioner_code(name)
+        if comment_field is not None and code != "f6":
+            continue
+        label = ""
+        for tr in form.css("tr"):
+            if any(t.attrib.get("name") == name for t in tr.css("textarea")):
+                label = " ".join(tr.get_all_text().split())
+                break
+        cleaned = label.replace(" — ", ": ").replace("—", ":")
+        cleaned = re.sub(r"^\(?\s*F6\s*\)?\s*[:.\-]?\s*", "", cleaned).strip()
+        comment_field = name
+        comment_label = cleaned or "Berikan masukan untuk program studi mengenai mata kuliah dan dosen"
+        if code == "f6":
+            break
+
+    return {
+        "available": True,
+        "action": action,
+        "inputs": inputs,
+        "groups": groups,
+        "comment_field": comment_field,
+        "comment_label": comment_label,
+        "likert_labels": likert_labels,
+    }
+
+
+def parse_questionnaire(html: str) -> dict[str, Any]:
+    """Versi publik form kuesioner untuk UI: hanya pertanyaan, tanpa _token/profil."""
+    page = Adaptor(html)
+    form = parse_questionnaire_form(html)
+    if not form["available"]:
+        return {"available": False, "required": False, "sections": [], "comment": None}
+    sections: list[dict[str, Any]] = []
+    by_section: dict[str, dict[str, Any]] = {}
+    for g in form["groups"]:
+        title = g["section"] or "Pernyataan Mengenai Dosen"
+        bucket = by_section.get(title)
+        if bucket is None:
+            bucket = {"title": title, "questions": []}
+            by_section[title] = bucket
+            sections.append(bucket)
+        bucket["questions"].append(
+            {
+                "code": g["code"],
+                "statement": g["statement"],
+                "required": g["required"],
+                "options": g["options"],
+            }
+        )
+    comment = None
+    if form["comment_field"]:
+        comment = {
+            "code": "f6",
+            "label": form["comment_label"]
+            or "Berikan masukan untuk program studi mengenai mata kuliah dan dosen",
+        }
+    return {
+        "available": True,
+        "required": _has_questionnaire_gate(page),
+        "sections": sections,
+        "comment": comment,
+    }
 
 
 def parse_learning_media(html: str) -> dict[str, list[dict[str, Any]]]:
@@ -1463,17 +1643,73 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
     """Jadwal ujian satu jenis dari halaman /jadwal/{token} ujiankampusa.
 
     Kartu ujian (div.pricing-plan) hanya dirender saat ada jadwal; di luar itu
-    halaman tetap valid dengan identitas mahasiswa (marker empty-state).
+    halaman tetap valid lewat marker empty-state. Identitas bersifat oportunistik:
+    halaman kosong sering tidak membawa blok identitas lengkap.
     URL masuk ujian SENGAJA tidak diekspos: verifikasi geolocation/IP hanya
     jalan di browser resmi, dan kita tidak ingin jadi pintu otomatisasi ujian.
     """
     page = Adaptor(html)
+    full_text = " ".join((page.get_all_text() or "").split())
     ident = [a.get_all_text().strip() for a in page.css("ul.app-actions li a")]
     ident = [x for x in ident if x]
     if len(ident) < 2:
-        raise ValueError("exam schedule marker missing: identitas mahasiswa tidak ditemukan")
+        # Markup live 2026: identitas jadi teks polos di header.g-topbar,
+        # urutannya "... Informatika {NIM} {NAMA} {KELAS} {IP}".
+        ident = []
+        for header in page.css("header.g-topbar, header"):
+            header_text = " ".join((header.get_all_text() or "").split())
+            m_ident = re.search(r"\b(\d{8,12})\b\s+(.+?)\s+\d{1,3}\.\d[A-Z]\.\d{1,3}\b", header_text)
+            if m_ident:
+                ident = [m_ident.group(1), m_ident.group(2).strip()]
+                break
+    if len(ident) < 2:
+        # Fallback sapaan "Halo, {NAMA}" + NIM di awal halaman.
+        m_nim = re.search(r"\b(\d{8,12})\b", full_text[:3000])
+        m_halo = re.search(r"Halo,\s*(.+)", full_text)
+        if m_nim and m_halo:
+            words: list[str] = []
+            for tok in re.findall(r"[A-Za-z][A-Za-z.'\-]*", m_halo.group(1)):
+                if tok.lower() in {"jadwal", "dashboard", "quick", "profil", "keluar", "logout", "menu", "ujian"}:
+                    break
+                words.append(tok)
+                if len(words) >= 4:
+                    break
+            if words:
+                ident = [m_nim.group(1), " ".join(words)]
 
     exams: list[dict[str, Any]] = []
+    for plan in page.css("article.jadwal-card"):
+        # Markup live 2026: kartu artikel dengan field teks "Label · Nilai".
+        text = " ".join((plan.get_all_text() or "").split())
+
+        def _m(pattern: str) -> Optional[str]:
+            m = re.search(pattern, text)
+            return m.group(1).strip() if m else None
+
+        cetak = plan.css('a[href*="/cetak-ujian-pdf/"]')
+        cetak_url = cetak[0].attrib.get("href") if cetak else None
+        token_bukti = None
+        if cetak_url and "/cetak-ujian-pdf/" in cetak_url:
+            token_bukti = cetak_url.split("/cetak-ujian-pdf/", 1)[1].split("?", 1)[0].rstrip("/")
+        enter_link = plan.css('a[href^="/exercise-show/"]')
+        exams.append({
+            "mata_kuliah": _m(r"\d{3}\s*·\s*(.+?)\s+(?:Selesai|Berlangsung|Belum Dimulai|Aktif)\b"),
+            "waktu": _m(r"\b((?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\s*·\s*[\d.:]+\s*–\s*[\d.:]+)"),
+            "kode_dosen": _m(r"Kode Dosen\s*·\s*(\S+)"),
+            "kode_mtk": _m(r"^\s*(\d{3})\s*·") or _m(r"\b(\d{3})\s*·\s*(?:LATIHAN|UTS|UAS|HER)"),
+            "jenis_mtk": _m(r"Jenis MTK\s*·\s*([^·]+?)\s*·\s*SKS"),
+            "sks": _m(r"SKS\s*(\d+)"),
+            "no_ruang": _m(r"No Ruang\s*·\s*(\S+)"),
+            "tanggal_ujian": _m(r"Tanggal\s*·\s*(.+?)\s+Waktu Ujian"),
+            "durasi_menit": _m(r"Waktu Ujian\s*·\s*(\d+)"),
+            "soal_pg": _m(r"Soal PG\s*(\d+)"),
+            "soal_essay": _m(r"Soal Essay\s*(\d+)"),
+            "status": " ".join((enter_link[0].get_all_text() or "").split()) if enter_link else _m(r"\b(Selesai|Berlangsung|Belum Dimulai)\b"),
+            "can_enter": bool(enter_link),
+            "cetak_bukti_url": cetak_url,
+            "token_bukti": token_bukti,
+        })
+
     for plan in page.css("div.pricing-plan"):
         titles = plan.css(".pricing-title")
         saves = plan.css(".pricing-save")
@@ -1593,6 +1829,7 @@ def inspect_session_status(html: str) -> dict[str, Any]:
         "jam_keluar": info.get("jam keluar"),
         "form_action": form_action,
         "form_inputs": form_inputs,
+        "questionnaire_required": _has_questionnaire_gate(page),
     }
 
 def parse_quiz_questions(html: str) -> dict[str, Any]:
@@ -3240,6 +3477,127 @@ async def submit_teaching_feedback(
         }
 
 
+async def submit_questionnaire(
+    nim: str,
+    password: str,
+    token: str,
+    answers: dict[str, Any],
+    komentar: Optional[str] = None,
+    absen_path: str = "absen-mhs",
+) -> dict[str, Any]:
+    """Kirim kuesioner persepsi mahasiswa (`/store/kuisoner-mpd`) di halaman absen.
+
+    MyBest 2026 mewajibkan kuesioner ini sebelum presensi ("Anda harus mengisi
+    kuesioner terlebih dahulu sebelum presensi"). Field profil readonly dan
+    _token diambil ulang dari form server supaya payload persis seperti browser.
+    """
+    clean_token = extract_clean_token(token) or token.strip("/")
+    html = await pooled_elearning_client.fetch_page(f"/{absen_path}/{clean_token}", nim, password)
+    form = parse_questionnaire_form(html)
+    if not form["available"]:
+        logger.warning("submit_questionnaire form_not_found absen_path=%s", absen_path)
+        return {
+            "success": False,
+            "status": "FORM_NOT_FOUND",
+            "message": "Form kuesioner tidak tersedia untuk sesi ini.",
+        }
+
+    normalized: dict[str, Any] = {}
+    for key, value in (answers or {}).items():
+        code = _kuesioner_code(str(key))
+        if code:
+            normalized[code] = value
+
+    missing: list[str] = []
+    invalid: list[str] = []
+    for group in form["groups"]:
+        code = group["code"]
+        if code not in normalized:
+            if group["required"]:
+                missing.append(code)
+            continue
+        allowed = {o["value"] for o in group["options"]}
+        if str(normalized[code]).strip() not in allowed:
+            invalid.append(code)
+    if missing:
+        logger.info("submit_questionnaire validation_error missing=%s", ",".join(missing))
+        return {
+            "success": False,
+            "status": "VALIDATION_ERROR",
+            "message": f"Jawaban kuesioner belum lengkap. Pernyataan yang belum dijawab: {', '.join(missing)}.",
+            "missing": missing,
+        }
+    if invalid:
+        logger.info("submit_questionnaire validation_error invalid=%s", ",".join(invalid))
+        return {
+            "success": False,
+            "status": "VALIDATION_ERROR",
+            "message": f"Jawaban tidak valid untuk pernyataan: {', '.join(invalid)}.",
+            "invalid": invalid,
+        }
+
+    payload = dict(form["inputs"])
+    for group in form["groups"]:
+        code = group["code"]
+        if code in normalized:
+            payload[group["field_name"]] = str(normalized[code]).strip()
+    if form["comment_field"]:
+        payload[form["comment_field"]] = (komentar or "").strip()
+
+    try:
+        resp = await pooled_elearning_client.post_page(form["action"], nim, password, data=payload)
+        status_code = getattr(resp, "status_code", 200)
+        headers = getattr(resp, "headers", {}) or {}
+        loc = str(headers.get("location", "") if hasattr(headers, "get") else "")
+        if status_code not in (200, 302) or is_logged_out_response(resp) or "/login" in loc:
+            logger.warning("submit_questionnaire upstream_error status=%s", status_code)
+            return {
+                "success": False,
+                "status": "ERROR",
+                "message": "Gagal mengirim kuesioner: sesi MyBest kedaluwarsa atau upstream menolak.",
+            }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("Error saat submit kuesioner: %s", exc)
+        return {
+            "success": False,
+            "status": "ERROR",
+            "message": "Gagal mengirim kuesioner ke upstream. Silakan coba beberapa saat lagi.",
+        }
+
+    after_html = await pooled_elearning_client.fetch_page(f"/{absen_path}/{clean_token}", nim, password)
+    upstream_err = _extract_presence_error(after_html)
+    if upstream_err:
+        logger.warning("submit_questionnaire rejected err=%s", upstream_err[:200])
+        return {
+            "success": False,
+            "status": "REJECTED",
+            "message": f"Kuesioner ditolak MyBest: {upstream_err}",
+        }
+
+    after_presence = annotate_presence(parse_presence(after_html))
+    if after_presence.get("questionnaire_required"):
+        logger.warning("submit_questionnaire unverified matakuliah=%s", after_presence.get("mata_kuliah"))
+        return {
+            "success": False,
+            "status": "UNVERIFIED",
+            "message": "Kuesioner terkirim, tetapi MyBest masih menampilkan gate kuesioner. Muat ulang halaman presensi beberapa saat lagi.",
+            "questionnaire_required_after": True,
+            "presence": after_presence,
+        }
+
+    await invalidate_elearning_user_cache(nim, clean_token, absen_path)
+    logger.info("submit_questionnaire ok matakuliah=%s", after_presence.get("mata_kuliah"))
+    return {
+        "success": True,
+        "status": "Terkirim",
+        "message": "Kuesioner berhasil dikirim. Sekarang presensi bisa dilakukan.",
+        "questionnaire_required_after": False,
+        "presence": after_presence,
+    }
+
+
 async def fetch_quiz_questions(
     nim: str, password: str, token: Optional[str] = None, quiz_url: Optional[str] = None
 ) -> dict[str, Any]:
@@ -3342,6 +3700,15 @@ async def finish_quiz(nim: str, password: str, finish_url: str) -> dict[str, Any
                 module="elearning",
             ),
         )
+    if getattr(resp, "status_code", 200) >= 400 or is_logged_out_response(resp):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_FINISH_FAILED",
+                message="MyBest belum mengonfirmasi ujian selesai. Coba lagi.",
+                module="elearning",
+            ),
+        )
     return {"success": True, "message": "Ujian ditandai selesai di MyBest."}
 
 
@@ -3351,7 +3718,7 @@ class QuizFinishPayload(BaseModel):
 
 class QuizAnswerPayload(BaseModel):
     id_soal: str = Field(..., pattern=r"^[0-9]+$", description="ID Soal Kuis (angka)")
-    data_jawab: str = Field(..., pattern=r"^[A-Za-z0-9_.-]+$", description="Payload data-jawab atau kode opsi (misal: 501_A atau A)")
+    data_jawab: str = Field(..., pattern=r"^[A-Za-z0-9_./-]+$", description="Nilai data_jawab dari opsi MyBest (misal: A/104643/269441)")
     csrf_token: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9+/=_-]+$", description="CSRF Token dari halaman ujian")
 
 async def submit_quiz_answer(
@@ -3362,19 +3729,26 @@ async def submit_quiz_answer(
     csrf_token: Optional[str] = None,
 ) -> dict[str, Any]:
     """Kirim pilihan jawaban kuis (A/B/C/D) ke MyBest."""
-    token = csrf_token
-    if not token:
+    async def fresh_csrf() -> Optional[str]:
         try:
             h = await pooled_elearning_client.fetch_page("/exercise", nim, password)
-            token = parse_quiz_questions(h).get("csrf_token")
+            return parse_quiz_questions(h).get("csrf_token")
         except Exception:
-            token = None
+            return None
 
-    headers = {"X-CSRF-TOKEN": token} if token else {}
-    try:
-        resp = await pooled_elearning_client.post_page(
+    async def post_answer(token: Optional[str]) -> Any:
+        headers = {"X-CSRF-TOKEN": token} if token else {}
+        return await pooled_elearning_client.post_page(
             "/jawaban", nim, password, data={"get_jawab": data_jawab}, headers=headers
         )
+
+    try:
+        token = csrf_token or await fresh_csrf()
+        resp = await post_answer(token)
+        if getattr(resp, "status_code", 200) == 419:
+            # Sesi MyBest baru saja diperbarui, jadi CSRF dari halaman ujian lama sudah mati.
+            token = await fresh_csrf()
+            resp = await post_answer(token)
     except HTTPException:
         raise
     except Exception as exc:
@@ -3387,11 +3761,28 @@ async def submit_quiz_answer(
             ),
         )
 
-    raw_res = resp.text.strip() if hasattr(resp, "text") else ""
+    raw_res = (resp.text or "").strip()
+    try:
+        # Aturan jquery-ujian.js MyBest: hanya balasan JSON yang berarti tersimpan; HTML berstatus 200 = gagal.
+        json.loads(raw_res)
+        saved = resp.status_code < 400
+    except ValueError:
+        saved = False
+    if not saved:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_ANSWER_REJECTED",
+                message="MyBest menolak jawaban ini. Coba simpan lagi.",
+                module="elearning",
+            ),
+        )
+
     return {
         "success": True,
         "id_soal": id_soal,
         "data_jawab": data_jawab,
+        "csrf_token": token,
         "raw_response": raw_res,
         "message": f"Jawaban untuk soal ID {id_soal} berhasil dikirim ke sistem MyBest.",
     }
@@ -3434,6 +3825,66 @@ async def post_presence_feedback(
         return error_response(
             code=result.get("status", "FEEDBACK_FAILED"),
             message=result.get("message", "Gagal mengirim komentar."),
+            module="elearning",
+        )
+    return success_response(data=result)
+
+
+class QuestionnaireSubmitRequest(BaseModel):
+    token: str = Field(..., min_length=1, description="Token sesi absen MyBest (/absen-mhs/...)")
+    answers: dict[str, Any] = Field(
+        ...,
+        description="Jawaban per kode pernyataan, mis. {'f31': 5, 'f32': 4}. Nilai mengikuti opsi form (umumnya 5=Sangat Setuju sampai 1=Sangat Tidak Setuju)",
+    )
+    komentar: Optional[str] = Field(
+        None, max_length=1000, description="Masukan tambahan untuk program studi (F6, opsional)"
+    )
+    absen_path: str = Field(
+        "absen-mhs",
+        pattern=_ABSEN_PATH_PATTERN,
+        description="Halaman absen MyBest: 'absen-mhs' atau path absen kuliah pengganti.",
+    )
+
+
+@router.get("/presence/questionnaire")
+async def get_presence_questionnaire(
+    token: Optional[str] = Query(default=None, description="Token terenkripsi presensi mata kuliah dari /courses (diawali 'eyJ...')"),
+    path: str = Query(default="absen-mhs", pattern=_ABSEN_PATH_PATTERN, description="Halaman absen MyBest: 'absen-mhs' (reguler) atau path absen kuliah pengganti."),
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Ambil kuesioner persepsi mahasiswa (gate presensi MyBest) tanpa _token/profil."""
+    nim, password = creds
+    clean_token = extract_clean_token(token)
+    if not clean_token:
+        courses_res = await get_courses(creds)
+        for course in courses_res["data"]:
+            candidate = extract_clean_token(course.get("token_absen"))
+            if candidate:
+                clean_token = candidate
+                break
+        if not clean_token:
+            return success_response(
+                data={"available": False, "required": False, "sections": [], "comment": None},
+                cached=False,
+            )
+    html = await pooled_elearning_client.fetch_page(f"/{path.lower()}/{clean_token}", nim, password)
+    return success_response(data=parse_questionnaire(html))
+
+
+@router.post("/presence/questionnaire")
+async def post_presence_questionnaire(
+    body: QuestionnaireSubmitRequest,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Kirim jawaban kuesioner persepsi mahasiswa agar gate presensi terbuka."""
+    nim, password = creds
+    result = await submit_questionnaire(
+        nim, password, body.token, body.answers, body.komentar, body.absen_path.lower()
+    )
+    if not result.get("success"):
+        return error_response(
+            code=result.get("status", "KUESIONER_FAILED"),
+            message=result.get("message", "Gagal mengirim kuesioner."),
             module="elearning",
         )
     return success_response(data=result)
