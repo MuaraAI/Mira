@@ -1,0 +1,48 @@
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
+import { DONATE_URL, SAWERIA_URL } from "@/lib/public-links";
+
+const DONATE_OPTIONS = [
+  { id: "sociabuzz", name: "SociaBuzz", href: DONATE_URL, qr: "/donasi/sociabuzz-qr.svg" },
+  { id: "saweria", name: "Saweria", href: SAWERIA_URL, qr: "/donasi/saweria-qr.svg" },
+] as const;
+
+/** Link traktir. QR hanya di layar lebar: di HP cukup tombol yang langsung membuka halaman. */
+export function DonateLinks() {
+  return (
+    <div className="rounded-[10px] border-[1px] border-stroke bg-white p-4 sm:p-5">
+      <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-secondary">
+        Pilih tempat traktir
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {DONATE_OPTIONS.map(({ id, name, href, qr }) => (
+          <div key={id} className="flex flex-col rounded-[8px] border-[1px] border-stroke bg-surface-alt p-3">
+            <div className="hidden rounded-[6px] bg-white p-3 lg:block">
+              <Image
+                src={qr}
+                alt={`Kode QR halaman traktir Mira di ${name}`}
+                width={150}
+                height={150}
+                unoptimized
+                className="mx-auto h-[150px] w-[150px]"
+              />
+            </div>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border-[1px] border-[#072033] bg-white px-3 text-[13px] font-medium text-foreground transition-colors duration-200 hover:bg-[#072033] hover:text-white lg:mt-3"
+            >
+              Traktir di {name}
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-secondary transition-colors group-hover:text-[#7DD3FC]" aria-hidden="true" />
+            </a>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[12px] leading-[1.6] text-secondary">
+        <span className="hidden lg:inline">Scan pakai kamera HP atau klik tombolnya. </span>
+        Pembayaran diproses di SociaBuzz atau Saweria (QRIS, e-wallet, transfer bank).
+      </p>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ export const SKILLS_URL = "https://skills.sh/muaraai/mira";
 export const GITHUB_URL = "https://github.com/MuaraAI/Mira";
 export const ISSUE_URL = "https://github.com/MuaraAI/Mira/issues/new/choose";
 export const DONATE_URL = "https://sociabuzz.com/muaraai/tribe";
+export const SAWERIA_URL = "https://saweria.co/MuaraAI";
 export const INSTAGRAM_URL = "https://www.instagram.com/muara.ai/";
 export const X_URL = "https://x.com/MuaraAI";
 export const THREADS_URL = "https://www.threads.net/@muara.ai";

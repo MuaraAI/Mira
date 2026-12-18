@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { FocusDialog } from "@/components/FocusDialog";
-import { TraktirForm } from "@/components/TraktirForm";
+import { DonateLinks } from "@/components/DonateLinks";
 import { lockScroll } from "@/lib/scroll-lock";
 
 export function TraktirModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -69,7 +69,7 @@ export function TraktirModal({ open, onClose }: { open: boolean; onClose: () => 
             </p>
             <p className="mt-2.5 text-[13.5px] leading-[1.7] text-secondary sm:text-[14px]">
               Kalau Mira ngebantu kamu cek jadwal, ngejar deadline tugas, atau absen lebih cepat,
-              boleh banget ikut patungan seikhlasnya lewat SociaBuzz. Nggak ada minimal, yang
+              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria. Nggak ada minimal, yang
               penting Mira jalan terus.
             </p>
 
@@ -102,7 +102,7 @@ export function TraktirModal({ open, onClose }: { open: boolean; onClose: () => 
           </div>
 
           <div className="min-w-0">
-            <TraktirForm idPrefix="traktir-modal" />
+            <DonateLinks />
           </div>
         </div>
       </FocusDialog>
