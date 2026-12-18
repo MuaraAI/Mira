@@ -78,7 +78,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Gratis nggak?",
-    a: "Gratis. Kodenya juga open source (lisensi MIT) di github.com/MuaraAI/Mira.",
+    a: "Gratis. Kodenya juga open source (lisensi AGPL-3.0) di github.com/MuaraAI/Mira.",
   },
   {
     q: "Password kampusku aman?",

@@ -68,7 +68,7 @@ export const Outro: React.FC<{ t: number }> = ({ t }) => {
       </div>
 
       <div style={{ position: "absolute", left: 160, top: 790, display: "flex", gap: 12, opacity: 1 - prog(t, T.tagline - 0.3, 0.3, EASE_IN) }}>
-        {["Gratis", "Open source · MIT", "PWA: Android, iOS, desktop", "6 layanan kampus"].map((b, i) => (
+        {["Gratis", "Open source · AGPL-3.0", "PWA: Android, iOS, desktop", "6 layanan kampus"].map((b, i) => (
           <span
             key={b}
             className="font-mono"

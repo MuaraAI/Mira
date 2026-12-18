@@ -106,7 +106,7 @@ export default async function Image() {
               border: "1px solid #D9E5ED",
             }}
           >
-            Open Source (MIT)
+            Open Source (AGPL-3.0)
           </div>
         </div>
       </div>

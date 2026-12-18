@@ -192,4 +192,10 @@ Pihak UBSI yang keberatan dengan proyek ini dapat menghubungi **Muara AI** melal
 
 ## Lisensi
 
-[MIT](LICENSE) © Muara AI
+Copyright (C) 2026 Muara AI.
+
+Mira dirilis di bawah [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Kamu boleh memakai, mempelajari, mengubah, dan menyebarkan kode ini, dengan syarat versi turunan (termasuk yang dijalankan sebagai layanan web atau API) tetap memakai AGPL-3.0, membuka source code lengkapnya kepada pengguna, dan mempertahankan catatan hak cipta Muara AI. Kode yang dirilis sebelum pergantian lisensi tetap tersedia di bawah MIT License sesuai versinya.
+
+### Nama dan Logo
+
+Lisensi kode tidak mencakup nama **Mira**, **Muara AI**, logo, dan maskot. Fork dan layanan turunan dipersilakan, tetapi wajib memakai nama dan logo sendiri serta tidak boleh mengesankan sebagai layanan resmi Mira atau Muara AI.

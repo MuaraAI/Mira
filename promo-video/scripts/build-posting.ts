@@ -36,7 +36,7 @@ const FITUR = [
 const HASHTAG = "#UBSI #UniversitasBSI #BSI #KampusDigitalKreatif #KuliahBSIAja #MahasiswaUBSI #UBSIPontianak #BinaSaranaInformatika";
 const REPO = "https://github.com/MuaraAI/Mira";
 const PEMBUAT = "Dibuat oleh mahasiswa semester 1 Informatika UBSI Kampus Pontianak (tim Muara AI), dan sekarang sudah dipakai 40 mahasiswa.";
-const OPEN_SOURCE = `Open source (lisensi MIT) untuk UI dan sistemnya: ${REPO}
+const OPEN_SOURCE = `Open source (lisensi AGPL-3.0) untuk UI dan sistemnya: ${REPO}
 Mau fork atau kembangkan sendiri? Silakan.
 Yang dibuka hanya kode. Data mahasiswa tidak ikut dibuka: dikelola terpisah dan aman, password terenkripsi AES-256-GCM.`;
 const DISCLAIMER =
@@ -91,7 +91,7 @@ Sudah dipakai 40 mahasiswa, dan terus dikembangkan.
 → Coba: mira.muaraai.com (link di bio)
 → Kode sumber: github.com/MuaraAI/Mira
 
-Open source (MIT) untuk UI & sistemnya. Silakan fork, pelajari, atau kembangkan sendiri.
+Open source (AGPL-3.0) untuk UI & sistemnya. Silakan fork, pelajari, atau kembangkan sendiri.
 🔒 Yang dibuka hanya kodenya. Data mahasiswa tidak ikut dibuka: disimpan terpisah dan aman, password terenkripsi AES-256-GCM.
 
 ${ajakan}

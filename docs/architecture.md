@@ -215,6 +215,6 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 ├── SECURITY.md                # Kebijakan keamanan & enkripsi
 ├── PRIVACY.md                 # Kebijakan privasi & retensi data
 ├── DMCA.md                    # Kebijakan hak cipta & takedown notice
-├── LICENSE                    # MIT License (c) 2026 Muara AI
+├── LICENSE                    # GNU AGPL-3.0 (c) 2026 Muara AI
 └── requirements.txt           # Project dependencies
 ```

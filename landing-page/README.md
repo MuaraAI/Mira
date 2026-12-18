@@ -60,4 +60,4 @@ This application is configured for continuous deployment on Vercel:
 - [Contributing Guide](../CONTRIBUTING.md) (Khusus Anggota Muara AI & mahasiswa aktif UBSI; wajib branch baru + PR)
 - [Design Specification](DESIGN.md)
 - [API Documentation](https://api.muaraai.com/v1/mira/v1/docs)
-- [License (MIT)](../LICENSE)
+- [License (AGPL-3.0)](../LICENSE)

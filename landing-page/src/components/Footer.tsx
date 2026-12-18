@@ -197,7 +197,7 @@ export function Footer() {
         </div>
 
         <div className="mx-auto mt-8 flex max-w-7xl flex-col gap-3 border-t-[1px] border-stroke pt-6 font-mono text-xs text-secondary sm:mt-10 sm:flex-row sm:items-center sm:justify-between">
-          <p>MIT License | Muara AI 2026</p>
+          <p>AGPL-3.0 License | Muara AI 2026</p>
           <a
             href="https://github.com/MuaraAI/Mira/releases"
             target="_blank"

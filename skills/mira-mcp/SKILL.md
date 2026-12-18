@@ -1,7 +1,7 @@
 ---
 name: mira-mcp
 description: Use when connecting an AI agent to the Mira MCP server or calling mira_* academic tools for UBSI MyBest, SIAKAD, exams, library, repository, or reminders.
-license: MIT
+license: AGPL-3.0
 ---
 
 # Mira MCP Server (`mira_*`)

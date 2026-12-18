@@ -1,12 +1,12 @@
 ---
 name: mira
 description: Use when working with Mira (UBSI Academic Operating System by Muara AI) or routing between Mira MCP tools, REST API, FastAPI backend, or Next.js frontend tasks.
-license: MIT
+license: AGPL-3.0
 ---
 
 # Mira Agent Skill Router
 
-Mira adalah platform akademik tidak resmi (open source, MIT) dari komunitas **Muara AI** untuk menyatukan 6 layanan kampus Universitas Bina Sarana Informatika (UBSI): **SIAKAD**, **MyBest Elearning**, **Ujian Online**, **Perpustakaan OPAC**, **Berita Kampus**, dan **Repository Riset**. Proyek ini independen dan tidak berafiliasi secara resmi dengan UBSI.
+Mira adalah platform akademik tidak resmi (open source, AGPL-3.0) dari komunitas **Muara AI** untuk menyatukan 6 layanan kampus Universitas Bina Sarana Informatika (UBSI): **SIAKAD**, **MyBest Elearning**, **Ujian Online**, **Perpustakaan OPAC**, **Berita Kampus**, dan **Repository Riset**. Proyek ini independen dan tidak berafiliasi secara resmi dengan UBSI.
 
 ## Pilih Sub-Skill Sesuai Tugas
 
