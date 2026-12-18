@@ -35,4 +35,9 @@
 
 ## 4. Reporting Vulnerabilities
 
-If you discover a security vulnerability or credential exposure risk, please report it privately to **Muara AI** (`admin@muaraai.com`) rather than opening a public issue.
+If you discover a security vulnerability or credential exposure risk, please report it privately rather than opening a public issue:
+
+- **Preferred:** open a private report via GitHub Security Advisories: <https://github.com/MuaraAI/Mira/security/advisories/new>
+- **Alternative:** email **Muara AI** at `admin@muaraai.com`.
+
+Please include the affected endpoint or file, reproduction steps, and potential impact. Do not include real student credentials or personal data in the report.
