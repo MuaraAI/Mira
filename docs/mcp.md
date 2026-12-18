@@ -177,7 +177,7 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 
 | Nama Tool | Parameter | Deskripsi & Kegunaan |
 |---|---|---|
-| `mira_search_library` | `query?`, `category?`, `page?`, `item_id?`, `kind?`, `downloads?` | Cari koleksi OPAC (buku/TA/skripsi/jurnal/prosiding/ebook), ambil detail via `item_id` + `kind`, atau daftar file panduan via `downloads: true`. |
+| `mira_search_library` | `query?`, `category?`, `page?`, `item_id?`, `kind?`, `downloads?`, `filter_kind?`, `library?`, `year_from?`, `year_to?`, `publisher?` | Cari koleksi OPAC, filter katalog, detail item, atau daftar file panduan perpustakaan. |
 | `mira_get_news` | `search?`, `page?`, `per_page?` | Berita resmi kampus real-time via WordPress JSON REST API. |
 | `mira_get_repository` | `query?`, `item_id?`, `type?`, `page?`, `browse?`, `value?` | Riset, skripsi, dan publikasi ilmiah repository UBSI; `type` `item` atau `file`, detail via `item_id`, atau browse facet (`years`, `fields`, `categories`, `units`, `authors`) dengan `value`. |
 

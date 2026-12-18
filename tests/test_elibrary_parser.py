@@ -10,6 +10,7 @@ from app.modules.elibrary import (
     parse_member_dashboard,
     parse_member_profile,
     parse_member_questionnaire,
+    parse_member_record_detail,
     parse_opac_search,
     parse_reference_services,
 )
@@ -251,3 +252,46 @@ def test_parse_datatable_maps_fields():
     assert data["items"][0]["nib"] == "NIB-1"
     assert data["items"][0]["denda"] == "0"
     assert data["items"][0]["petugas_kembali"] == "Petugas B"
+
+
+def test_parse_opac_filter_total_and_publisher():
+    html = (FIXTURES / "el_filter_buku.html").read_text(encoding="utf-8")
+    data = parse_opac_search(html)
+    assert data["total_count"] == 5671
+    assert len(data["items"]) == 2
+    first = data["items"][0]
+    assert first["classification"] == "005.1"
+    assert first["publisher"] == "Penerbit Filter"
+    assert first["year"] == 2024
+    assert first["edition"] == "1"
+    assert first["isbn"] == "978-000-111"
+    assert first["description"] == "120 hal"
+
+
+def test_parse_member_record_detail():
+    html = (FIXTURES / "el_member_detail.html").read_text(encoding="utf-8")
+    data = parse_member_record_detail(html)
+    assert data["fields"]["nib"] == "NIB-1"
+    assert data["fields"]["judul_buku"] == "Buku Detail"
+    assert data["fields"]["penulis"] == "Penulis Detail"
+    assert data["fields"]["tgl_pinjam"] == "2026-01-01"
+    assert data["fields"]["denda"] == "Rp0"
+    assert "catatan" in data["fields"]
+
+
+def test_parse_datatable_extracts_action_ids():
+    bookings = parse_datatable(
+        (FIXTURES / "el_member_action_ids.json").read_text(encoding="utf-8"),
+        ["kode_booking", "nim", "kode_buku", "tgl_booking", "tgl_ambil", "perpustakaan", "aksi"],
+    )["items"][0]
+    assert bookings["id"] == "123"
+    assert bookings["detail_id"] == "123"
+    assert bookings["delete_id"].startswith("123-BK-1")
+    assert bookings["delete_pid"] == "123"
+
+    proposals = parse_datatable(
+        (FIXTURES / "el_member_proposal_action_ids.json").read_text(encoding="utf-8"),
+        ["no", "judul", "penulis", "penerbit", "tahun", "tgl_entry", "alasan", "aksi"],
+    )["items"][0]
+    assert proposals["id"] == "501"
+    assert proposals["detail_id"] == "501"

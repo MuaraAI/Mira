@@ -741,7 +741,7 @@ async def mira_get_news(
     name="mira_search_library",
     description=(
         "Cari koleksi OPAC perpustakaan UBSI (buku, TA, skripsi, jurnal, prosiding, ebook), "
-        "ambil detail item, atau lihat daftar file panduan perpustakaan."
+        "filter katalog, ambil detail item, atau lihat daftar file panduan perpustakaan."
     ),
 )
 async def mira_search_library(
@@ -751,12 +751,34 @@ async def mira_search_library(
     item_id: Optional[str] = None,
     kind: str = "buku",
     downloads: bool = False,
+    filter_kind: Optional[str] = None,
+    library: Optional[str] = None,
+    year_from: Optional[str] = None,
+    year_to: Optional[str] = None,
+    publisher: Optional[str] = None,
     api_key: Optional[str] = None,
 ) -> str:
     if downloads:
         res = await _api_get(
             "/v1/elibrary/downloads",
             params={"page": page},
+            api_key=api_key,
+            timeout=60.0,
+        )
+        return _json_dumps(res)
+    if filter_kind:
+        params: dict[str, Any] = {"page": page}
+        if library:
+            params["library"] = library
+        if year_from:
+            params["year_from"] = year_from
+        if year_to:
+            params["year_to"] = year_to
+        if publisher:
+            params["publisher"] = publisher
+        res = await _api_get(
+            f"/v1/elibrary/filter/{filter_kind}",
+            params=params,
             api_key=api_key,
             timeout=60.0,
         )
@@ -773,7 +795,7 @@ async def mira_search_library(
             "success": False,
             "error": {
                 "code": "MISSING_QUERY",
-                "message": "Sertakan query, item_id, atau downloads=true.",
+                "message": "Sertakan query, item_id, filter_kind, atau downloads=true.",
             },
         })
     params = {"q": query, "opsi": category, "page": page}

@@ -6,11 +6,13 @@ import logging
 import re
 import time
 import urllib.parse
+from datetime import date
 from html import unescape
 from typing import Any, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from pydantic import BaseModel, Field
 from scrapling.fetchers import Fetcher
 from scrapling.parser import Adaptor
 
@@ -48,6 +50,12 @@ OPAC_PAGE_SIZE = {
     "prosiding": 5,
     "ebook": 50,
 }
+OPAC_FILTER_PATH = {
+    "library": "filter_buku_kampus",
+    "year": "filter_tahun_buku",
+    "publisher": "filter_penerbit_buku",
+}
+OPAC_FILTER_PAGE_SIZE = 10
 ITEM_KIND_ALIASES = {
     "buku": "buku",
     "book": "buku",
@@ -69,6 +77,43 @@ ITEM_KIND_PATH = {
     "ebook": "readebook",
 }
 _OPAC_ITEM_RE = re.compile(r"/(readbook|tugasakhir|skripsi|jurnal|prosiding|readebook)/([^/?#]+)")
+
+
+class BookingCreateRequest(BaseModel):
+    book_id: str = Field(..., min_length=1, max_length=50, pattern=r"^[A-Za-z0-9_-]+$")
+    library_code: str = Field(..., min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
+    pickup_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    title: Optional[str] = Field(default=None, max_length=300)
+    author: Optional[str] = Field(default=None, max_length=300)
+
+
+class ProposalCreateRequest(BaseModel):
+    judul: str = Field(..., min_length=1, max_length=200)
+    penulis: str = Field(..., min_length=1, max_length=200)
+    penerbit: str = Field(..., min_length=1, max_length=200)
+    tahun: str = Field(..., pattern=r"^\d{4}$")
+    alasan: str = Field(..., min_length=1, max_length=500)
+
+
+_MONTHS_ID = (
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+)
+
+
+def _format_indonesian_date(value: str) -> str:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise HTTPException(
+            status_code=422,
+            detail=error_response(
+                code="INVALID_PICKUP_DATE",
+                message="pickup_date harus berformat YYYY-MM-DD.",
+                module="elibrary",
+            ),
+        )
+    return f"{parsed.day} {_MONTHS_ID[parsed.month - 1]} {parsed.year}"
 
 
 def normalize_kind(kind: str) -> Optional[str]:
@@ -165,6 +210,14 @@ def _parse_search_container(container: Any, item: dict[str, Any]) -> None:
             elif lower.startswith("deskripsi"):
                 value = _clean_text(text.split(":", 1)[-1])
                 item["description"] = value if value and value != "-" else None
+            elif lower.startswith("klasifikasi"):
+                item["classification"] = _clean_text(text.split(":", 1)[-1]) or None
+            elif lower.startswith("kode buku") or lower.startswith("kode ebook"):
+                item["code"] = _clean_text(text.split(":", 1)[-1]) or None
+            elif lower.startswith("eksemplar"):
+                item["copies"] = _to_int(text.split(":", 1)[-1])
+            elif lower.startswith("stok"):
+                item["stock"] = _to_int(text.split(":", 1)[-1])
             elif re.fullmatch(r"\d{4}", text) and item["year"] is None:
                 item["year"] = int(text)
             elif item["publisher"] is None:
@@ -221,8 +274,8 @@ def _parse_search_container(container: Any, item: dict[str, Any]) -> None:
 def parse_opac_search(html: str) -> dict[str, Any]:
     page = Adaptor(html)
     full_text = _node_text(page)
-    m_count = re.search(r"Ditemukan\s+(\d+)\s+hasil", full_text)
-    total_count = int(m_count.group(1)) if m_count else 0
+    m_count = re.search(r"Ditemukan\s+(\d+)\s+hasil|(\d+)\s+Total Judul Buku", full_text, re.I)
+    total_count = int(m_count.group(1) or m_count.group(2)) if m_count else 0
 
     seen_urls: set[str] = set()
     items: list[dict[str, Any]] = []
@@ -699,6 +752,39 @@ def parse_reference_services(html: str) -> dict[str, Any]:
     }
 
 
+def _action_ids(row: Any) -> tuple[list[str], list[str], list[str]]:
+    """Ambil ID tombol detail/delete dari sel HTML upstream."""
+    values: list[Any]
+    if isinstance(row, list):
+        values = row
+    elif isinstance(row, dict):
+        values = list(row.values())
+    else:
+        values = [row]
+    ids: list[str] = []
+    detail_ids: list[str] = []
+    delete_ids: list[str] = []
+    for value in values:
+        if not isinstance(value, str):
+            continue
+        for tag in re.findall(r"<[^>]+>", value):
+            m_id = re.search(r"""\bid=["']([^"']+)""", tag, re.I)
+            if not m_id:
+                continue
+            action_id = m_id.group(1)
+            if action_id not in ids:
+                ids.append(action_id)
+            classes = re.search(r"""class=["']([^"']+)""", tag, re.I)
+            class_text = classes.group(1) if classes else ""
+            if "detailbuku_data" in class_text or "detail_data" in class_text:
+                if action_id not in detail_ids:
+                    detail_ids.append(action_id)
+            if "delete_" in class_text:
+                if action_id not in delete_ids:
+                    delete_ids.append(action_id)
+    return ids, detail_ids, delete_ids
+
+
 def parse_datatable(payload: Any, fields: Optional[list[str]] = None) -> dict[str, Any]:
     if isinstance(payload, str):
         try:
@@ -708,22 +794,59 @@ def parse_datatable(payload: Any, fields: Optional[list[str]] = None) -> dict[st
     rows = payload.get("data") if isinstance(payload, dict) else []
     items: list[dict[str, Any]] = []
     for row in rows or []:
+        ids, detail_ids, delete_ids = _action_ids(row)
         if isinstance(row, dict):
-            items.append({k: _strip_cell(v) for k, v in row.items()})
+            item = {k: _strip_cell(v) for k, v in row.items()}
         elif isinstance(row, list):
             cells = [_strip_cell(c) for c in row]
             if fields and len(cells) >= len(fields):
                 item = {fields[i]: cells[i] for i in range(len(fields))}
                 if len(cells) > len(fields):
                     item["extra"] = cells[len(fields):]
-                items.append(item)
             else:
-                items.append({"cells": cells})
+                item = {"cells": cells}
         else:
-            items.append({"value": _strip_cell(row)})
+            item = {"value": _strip_cell(row)}
+        if detail_ids:
+            item["id"] = detail_ids[0]
+            item["detail_id"] = detail_ids[0]
+        elif ids:
+            item["id"] = ids[0]
+        if delete_ids:
+            item["delete_id"] = delete_ids[0]
+            item["delete_pid"] = delete_ids[0].split("-", 1)[0]
+        items.append(item)
     total = payload.get("recordsTotal") if isinstance(payload, dict) else len(items)
     filtered = payload.get("recordsFiltered") if isinstance(payload, dict) else len(items)
     return {"total": int(total or 0), "filtered": int(filtered or 0), "items": items}
+
+
+def _field_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", _clean_text(value).lower()).strip("_")
+
+
+def parse_member_record_detail(html: str) -> dict[str, Any]:
+    """Parse modal detail member menjadi map field yang stabil."""
+    page = Adaptor(html)
+    fields: dict[str, str] = {}
+    for row in page.css("table tr"):
+        cells = [_clean_text(c.text) for c in row.css("td, th")]
+        if len(cells) < 2:
+            continue
+        key = _field_key(cells[0].rstrip(":"))
+        value = _clean_text(cells[-1])
+        if key and value:
+            fields[key] = value
+    for node in page.css("p, li"):
+        text = _node_text(node)
+        if ":" not in text:
+            continue
+        key, value = text.split(":", 1)
+        key = _field_key(key)
+        value = _clean_text(value)
+        if key and value and key not in fields:
+            fields[key] = value
+    return {"fields": fields, "text": _node_text(page)[:3000]}
 
 
 # ---------------------------------------------------------------------------
@@ -796,6 +919,76 @@ class ElibraryClient(UpstreamSession):
         return self._fetch_public(
             url,
             "Layanan perpustakaan kampus sedang mengalami gangguan atau timeout. Silakan coba beberapa saat lagi.",
+        )
+
+    def fetch_filter(
+        self,
+        kind: str,
+        page: int = 1,
+        library: str = "",
+        year_from: str = "",
+        year_to: str = "",
+        publisher: str = "",
+    ) -> str:
+        path = OPAC_FILTER_PATH.get(kind)
+        if not path:
+            raise HTTPException(
+                status_code=422,
+                detail=error_response(
+                    code="INVALID_FILTER_KIND",
+                    message="Jenis filter tidak dikenal. Gunakan library, year, atau publisher.",
+                    module="elibrary",
+                ),
+            )
+        offset = (page - 1) * OPAC_FILTER_PAGE_SIZE
+        params: dict[str, str] = {"pg": str(offset)}
+        if kind == "library":
+            if not library:
+                raise HTTPException(
+                    status_code=422,
+                    detail=error_response(
+                        code="FILTER_VALUE_REQUIRED",
+                        message="Parameter library wajib diisi untuk filter perpustakaan.",
+                        module="elibrary",
+                    ),
+                )
+            params["lib"] = library
+        elif kind == "year":
+            if not re.fullmatch(r"\d{4}", year_from or "") or not re.fullmatch(r"\d{4}", year_to or ""):
+                raise HTTPException(
+                    status_code=422,
+                    detail=error_response(
+                        code="FILTER_VALUE_REQUIRED",
+                        message="year_from dan year_to wajib berupa tahun empat digit.",
+                        module="elibrary",
+                    ),
+                )
+            if year_from > year_to:
+                raise HTTPException(
+                    status_code=422,
+                    detail=error_response(
+                        code="INVALID_FILTER_RANGE",
+                        message="year_from tidak boleh lebih besar dari year_to.",
+                        module="elibrary",
+                    ),
+                )
+            params["from"] = year_from
+            params["to"] = year_to
+        else:
+            if not publisher:
+                raise HTTPException(
+                    status_code=422,
+                    detail=error_response(
+                        code="FILTER_VALUE_REQUIRED",
+                        message="Parameter publisher wajib diisi untuk filter penerbit.",
+                        module="elibrary",
+                    ),
+                )
+            params["pub"] = publisher
+        url = f"{self.BASE_URL}/opac/{path}/?{urllib.parse.urlencode(params)}"
+        return self._fetch_public(
+            url,
+            "Filter katalog perpustakaan sedang tidak bisa diambil. Silakan coba beberapa saat lagi.",
         )
 
     def fetch_item(self, kind: str, item_id: str) -> str:
@@ -899,6 +1092,52 @@ class ElibraryClient(UpstreamSession):
                 ),
             )
 
+    def post_text(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> str:
+        return self.authed_request(
+            "POST",
+            path,
+            nim,
+            password,
+            data=data or {},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        ).text
+
+    def post_action(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> Any:
+        resp = self.authed_request(
+            "POST",
+            path,
+            nim,
+            password,
+            data=data or {},
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        )
+        if resp.status_code >= 400:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPSTREAM_ERROR",
+                    message=f"Aksi perpustakaan ditolak upstream (HTTP {resp.status_code}).",
+                    module="elibrary",
+                ),
+            )
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = {
+                "status_code": resp.status_code,
+                "message": _clean_text(resp.text)[:500] or "Aksi perpustakaan diterima.",
+            }
+        if isinstance(payload, dict) and payload.get("success") is False:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPSTREAM_ERROR",
+                    message=str(payload.get("message") or "Aksi perpustakaan ditolak."),
+                    module="elibrary",
+                ),
+            )
+        return payload
+
 
 class PooledElibraryClient:
     """Per-NIM pool untuk sesi member elibrary (cookie ci_session)."""
@@ -926,6 +1165,16 @@ class PooledElibraryClient:
     async def post_json(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> Any:
         def _call():
             return self._pool.get(nim).post_json(path, nim, password, data=data)
+        return await self._run(nim, _call)
+
+    async def post_text(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> str:
+        def _call():
+            return self._pool.get(nim).post_text(path, nim, password, data=data)
+        return await self._run(nim, _call)
+
+    async def post_action(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> Any:
+        def _call():
+            return self._pool.get(nim).post_action(path, nim, password, data=data)
         return await self._run(nim, _call)
 
     async def evict_idle(self) -> int:
@@ -971,6 +1220,68 @@ async def search_books(
         parse=_parse,
         ttl=settings.TTL_LIBRARY,
         cache_params={"q": q, "opsi": opsi, "page": page},
+    )
+
+
+@router.get("/filter/{kind}")
+async def filter_books(
+    kind: str = Path(..., pattern=r"^(library|year|publisher)$"),
+    library: str = Query(default="", max_length=100, description="Filter nama perpustakaan"),
+    year_from: str = Query(default="", max_length=4, description="Tahun awal (YYYY)"),
+    year_to: str = Query(default="", max_length=4, description="Tahun akhir (YYYY)"),
+    publisher: str = Query(default="", max_length=100, description="Filter nama penerbit"),
+    page: int = Query(default=1, ge=1, le=5000, description="Nomor halaman"),
+):
+    if kind not in OPAC_FILTER_PATH:
+        raise HTTPException(
+            status_code=422,
+            detail=error_response(
+                code="INVALID_FILTER_KIND",
+                message="Jenis filter tidak dikenal. Gunakan library, year, atau publisher.",
+                module="elibrary",
+            ),
+        )
+    loop = asyncio.get_running_loop()
+
+    def _parse(html: str) -> dict[str, Any]:
+        data = parse_opac_search(html)
+        data.update({
+            "page": page,
+            "page_size": OPAC_FILTER_PAGE_SIZE,
+            "has_more": page * OPAC_FILTER_PAGE_SIZE < data["total_count"],
+            "filter": {
+                "kind": kind,
+                "library": library or None,
+                "year_from": year_from or None,
+                "year_to": year_to or None,
+                "publisher": publisher or None,
+            },
+        })
+        return data
+
+    return await cached_endpoint(
+        module="elibrary",
+        name="filter",
+        fetch=lambda: loop.run_in_executor(
+            None,
+            elibrary_client.fetch_filter,
+            kind,
+            page,
+            library,
+            year_from,
+            year_to,
+            publisher,
+        ),
+        parse=_parse,
+        ttl=settings.TTL_LIBRARY,
+        cache_params={
+            "kind": kind,
+            "page": page,
+            "library": library,
+            "year_from": year_from,
+            "year_to": year_to,
+            "publisher": publisher,
+        },
     )
 
 
@@ -1055,6 +1366,19 @@ async def _member_get(path: str, creds: tuple[str, str], parser) -> dict[str, An
     nim, password = creds
     raw = await pooled_elibrary_client.fetch_page(path, nim, password)
     return success_response(data=parser(raw))
+
+
+async def _member_record_detail(
+    path: str,
+    record_id: str,
+    record_type: str,
+    creds: tuple[str, str],
+) -> dict[str, Any]:
+    nim, password = creds
+    raw = await pooled_elibrary_client.post_text(path, nim, password, data={"id": record_id})
+    data = parse_member_record_detail(raw)
+    data.update({"id": record_id, "type": record_type})
+    return success_response(data=data)
 
 
 async def _member_table(
@@ -1160,6 +1484,152 @@ async def member_proposals(
         per_page,
         search,
     )
+
+
+@router.get("/me/loans/{record_id}")
+async def member_loan_detail(
+    record_id: str = Path(..., pattern=r"^[A-Za-z0-9._-]+$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    return await _member_record_detail(
+        "/member/riwayatpinjam/fetchdetail", record_id, "loan", creds
+    )
+
+
+@router.get("/me/bookings/{record_id}")
+async def member_booking_detail(
+    record_id: str = Path(..., pattern=r"^[A-Za-z0-9._-]+$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    return await _member_record_detail(
+        "/member/bookingmhs/fetchdetail", record_id, "booking", creds
+    )
+
+
+@router.get("/me/proposals/{record_id}")
+async def member_proposal_detail(
+    record_id: str = Path(..., pattern=r"^[A-Za-z0-9._-]+$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    return await _member_record_detail(
+        "/member/usulanbukumhs/fetchdetail", record_id, "proposal", creds
+    )
+
+
+@router.post("/me/bookings")
+async def member_create_booking(
+    payload: BookingCreateRequest,
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    title = payload.title
+    author = payload.author
+    if not title or not author:
+        info = await pooled_elibrary_client.post_json(
+            "/homepage/fetchCekpinjam",
+            nim,
+            password,
+            data={"id": payload.book_id},
+        )
+        if not isinstance(info, dict):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPSTREAM_ERROR",
+                    message="Data buku untuk booking tidak valid.",
+                    module="elibrary",
+                ),
+            )
+        title = title or info.get("judul") or info.get("title")
+        author = author or info.get("penulis") or info.get("author")
+    if not title or not author:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="UPSTREAM_ERROR",
+                message="Judul atau penulis buku tidak ditemukan untuk booking.",
+                module="elibrary",
+            ),
+        )
+    action = await pooled_elibrary_client.post_action(
+        "/homepage/cekpeminjaman",
+        nim,
+        password,
+        data={
+            "jud": str(title),
+            "penu": str(author),
+            "daterange": _format_indonesian_date(payload.pickup_date),
+            "perpus": payload.library_code,
+            "idbook": payload.book_id,
+            "ambil": payload.pickup_date,
+        },
+    )
+    return success_response(data={
+        "book_id": payload.book_id,
+        "library_code": payload.library_code,
+        "pickup_date": payload.pickup_date,
+        "upstream": action,
+    })
+
+
+@router.delete("/me/bookings/{booking_id}")
+async def member_delete_booking(
+    booking_id: str = Path(..., pattern=r"^[A-Za-z0-9._-]+$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    action = await pooled_elibrary_client.post_action(
+        f"/member/bookingmhs/hapus/{booking_id}",
+        nim,
+        password,
+        data={"delete": booking_id},
+    )
+    return success_response(data={
+        "booking_id": booking_id,
+        "upstream": action,
+    })
+
+
+@router.post("/me/proposals")
+async def member_create_proposal(
+    payload: ProposalCreateRequest,
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    action = await pooled_elibrary_client.post_action(
+        "/member/usulanbukumhs/add",
+        nim,
+        password,
+        data={
+            "judul": payload.judul,
+            "penulis": payload.penulis,
+            "penerbit": payload.penerbit,
+            "tahun": payload.tahun,
+            "alasan": payload.alasan,
+        },
+    )
+    return success_response(data={
+        "judul": payload.judul,
+        "upstream": action,
+    })
+
+
+@router.delete("/me/proposals/{proposal_id}")
+async def member_delete_proposal(
+    proposal_id: str = Path(..., pattern=r"^[A-Za-z0-9._-]+$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    action = await pooled_elibrary_client.post_action(
+        f"/member/usulanbukumhs/hapususulanbuku/{proposal_id}",
+        nim,
+        password,
+        data={"delete": proposal_id},
+    )
+    return success_response(data={
+        "proposal_id": proposal_id,
+        "upstream": action,
+    })
 
 
 @router.get("/me/reference-services")

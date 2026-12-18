@@ -1,0 +1,8 @@
+{
+  "draw": 1,
+  "recordsTotal": 1,
+  "recordsFiltered": 1,
+  "data": [
+    ["BK-1", "12345678", "111", "2026-01-01", "2026-01-03", "Kramat 98", "<a href=\"#\" class=\"detailbuku_data\" id=\"123\">Detail</a> <a href=\"#\" class=\"delete_databooking\" id=\"123-BK-1-Kramat 98\">Hapus</a>"]
+  ]
+}
