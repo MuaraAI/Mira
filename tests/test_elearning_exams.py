@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.elearning import parse_exam_schedule, parse_exam_types
+from app.modules.elearning import parse_exam_dashboard, parse_exam_schedule, parse_exam_types
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -100,6 +100,63 @@ def test_parse_exam_schedule_empty_state_is_valid(empty_html):
     assert data["exams"] == []
     assert data["empty_marker"] is True
     assert data["identity"]["nim"] == "15260001"
+
+
+def test_parse_exam_schedule_live_pbl_cards():
+    html = (FIXTURES / "uk_schedule_pbl.html").read_text(encoding="utf-8")
+    data = parse_exam_schedule(html)
+
+    assert data["identity"] == {
+        "nim": "12345678",
+        "nama": "DUMMY NAME",
+        "kelas": "12.1A.01",
+    }
+    assert data["server_time_ms"] == 1797614723798
+    assert data["is_empty"] is False
+    assert len(data["exams"]) == 2
+
+    pbl = data["exams"][0]
+    assert pbl["id"] == "mtk-104-12a10a"
+    assert pbl["data_state"] == "pbl"
+    assert pbl["mata_kuliah"] == "BAHASA INGGRIS I"
+    assert pbl["jenis_ujian"] == "UTS"
+    assert pbl["kode_mtk"] == "104"
+    assert pbl["jenis_mtk"] == "PBL"
+    assert pbl["status"] == "PBL"
+    assert pbl["catatan"] == "Absensi dilakukan melalui dosen pengawas"
+    assert pbl["hari"] == "Selasa"
+    assert pbl["jam_mulai"] == "09:10"
+    assert pbl["jam_selesai"] == "10:10"
+    assert pbl["tanggal_mulai"] == "10 November 2026"
+    assert pbl["tanggal_selesai"] == "10 November 2026"
+    assert pbl["can_enter"] is False
+
+    done = data["exams"][1]
+    assert done["mata_kuliah"] == "LOGIKA DAN ALGORITMA"
+    assert done["jenis_mtk"] == "PG ONLINE"
+    assert done["status"] == "Selesai"
+    assert done["catatan"] is None
+    assert done["token_bukti"] == "eyJkdW1teS10b2tlbg="
+
+
+def test_parse_exam_types_descriptions_from_v2_dashboard():
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+    types = parse_exam_types(html)["types"]
+    by_key = {t["key"]: t for t in types}
+
+    assert by_key["uts"]["description"] == "Ujian Tengah Semester"
+    assert by_key["uas-pengganti"]["description"] == "Susulan UAS"
+
+
+def test_parse_exam_dashboard_v2():
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+    data = parse_exam_dashboard(html)
+
+    assert data["identity"]["kelas"] == "12.1A.01"
+    assert data["today_empty"] is True
+    assert data["today_exams"] == []
+    assert data["server_time_ms"] == 1797615385914
+    assert len(data["types"]) == 8
 
 
 # ---------- router ----------
@@ -261,6 +318,83 @@ def test_parse_exam_schedule_halo_identity_fallback():
     data = parse_exam_schedule(html)
     assert data["identity"]["nim"] == "1234567890"
     assert data["identity"]["nama"] == "BUDI SANTOSO"
+
+
+@pytest.mark.asyncio
+async def test_exam_dashboard_endpoint():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+
+    async def fake_fetch(path, nim, password):
+        return html
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_page", fake_fetch
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/dashboard")
+            alias = await ac.get("/v1/ujian/dashboard")
+
+    assert r.status_code == 200
+    body = r.json()["data"]
+    assert body["identity"]["kelas"] == "12.1A.01"
+    assert body["today_empty"] is True
+    assert body["types"][1]["description"] == "Ujian Tengah Semester"
+    assert all("token" not in t for t in body["types"])
+    assert alias.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_exam_server_time_endpoint():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    async def fake_cross(url, nim, password):
+        assert url == "https://ujiankampusa.bsi.ac.id/get-server-time"
+        return '{"server_time":1797615650,"server_time_ms":1797615650008}'
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_cross_host", fake_cross
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/server-time")
+            alias = await ac.get("/v1/ujian/server-time")
+
+    assert r.status_code == 200
+    assert r.json()["data"] == {
+        "server_time": 1797615650,
+        "server_time_ms": 1797615650008,
+    }
+    assert alias.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_exam_server_time_invalid_payload():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    async def fake_cross(url, nim, password):
+        return "<html>login</html>"
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_cross_host", fake_cross
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/server-time")
+
+    assert r.status_code == 502
+    assert r.json()["error"]["code"] == "EXAM_SERVER_TIME_FAILED"
 
 
 @pytest.mark.asyncio

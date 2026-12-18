@@ -729,14 +729,24 @@ Retrieves active online quizzes and practice exam schedules.
 - **Cache TTL**: 30 seconds while any quiz is `aktif`/`menunggu`; 10 minutes otherwise. Cache diinvalidasi setelah `POST /quiz/finish`.
 
 ### `GET /v1/elearning/exams`
-Lists the exam types available on the BSI Online Exam portal (ujiankampusa): `latihan`, `uts`, `uas`, `uts-pengganti`, `uas-pengganti`, `her`, `her-pengganti`, `her-khusus`. Internal SSO tokens are resolved server-side and never exposed.
+Lists the exam types available on the BSI Online Exam portal (ujiankampusa): `latihan`, `uts`, `uas`, `uts-pengganti`, `uas-pengganti`, `her`, `her-pengganti`, `her-khusus`. Each item includes `key`, `label`, and `description` from the Quick Timetable. Internal SSO tokens are resolved server-side and never exposed.
 - **Cache TTL**: 2 minutes (120 seconds)
 
+### `GET /v1/elearning/exams/dashboard`
+Returns the exam portal dashboard summary: `identity` (`nim`, `nama`, `kelas`), `types` (with descriptions), `today_exams`, `today_empty`, and `server_time_ms`.
+- **Cache TTL**: 1 minute (60 seconds)
+- **Alias**: `GET /v1/ujian/dashboard`
+
+### `GET /v1/elearning/exams/server-time`
+Returns the portal server clock `{server_time, server_time_ms}` from `GET /get-server-time` via SSO handshake. Use it to synchronize countdowns and exam status display.
+- **Alias**: `GET /v1/ujian/server-time`
+- **Error**: `502 EXAM_SERVER_TIME_FAILED` when upstream returns a non-JSON or incomplete clock payload.
+
 ### `GET /v1/elearning/exams/{exam_type}`
-Exam schedule for one exam type from the BSI Online Exam portal. Each card includes course name, day and time window, lecturer code, course code, room, exam date, duration, question counts, and a live status (`Sedang Berlangsung`) with `can_enter`.
+Exam schedule for one exam type from the BSI Online Exam portal. Each card includes `id`, `data_state`, course name, `jenis_ujian`, day and time window (`hari`, `jam_mulai`, `jam_selesai`), lecturer code, course code, `jenis_mtk` (`PBL` or `PG ONLINE`), room, exam date (`tanggal_ujian`, `tanggal_mulai`, `tanggal_selesai`), duration, question counts, `status` (including `PBL` pill), `catatan` (proctor attendance note), `can_enter`, and proof token. Identity includes `kelas`; top-level includes `is_empty` and `server_time_ms`.
 - **Path Parameter**: `exam_type` = `latihan | uts | uas | uts-pengganti | uas-pengganti | her | her-pengganti | her-khusus`
 - **Cache TTL**: 1 minute (60 seconds)
-- **Note**: the exam entry URL is intentionally never exposed; entering an exam requires the official browser flow (geolocation + IP verification).
+- **Note**: the exam entry URL is intentionally never exposed; entering an exam requires the official browser flow (browser/IP verification). Legacy `/old` geolocation is not used by the current v2 portal.
 
 ### `GET /v1/elearning/exams/proof/download`
 Downloads the official exam attendance proof PDF (`bukti ujian`) from `ujiankampusa` via internal SSO handshake and streams it as `application/pdf` attachment.
