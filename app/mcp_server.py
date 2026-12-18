@@ -728,11 +728,36 @@ async def mira_submit_quiz_answer(
     description="Ambil artikel berita kampus resmi dari portal berita UBSI (author, banner, excerpt, tanggal).",
 )
 async def mira_get_news(
-    search: Optional[str] = None, page: int = 1, per_page: int = 10, api_key: Optional[str] = None
+    search: Optional[str] = None,
+    page: int = 1,
+    per_page: int = 10,
+    category_id: Optional[int] = None,
+    tag_id: Optional[int] = None,
+    resource: str = "posts",
+    api_key: Optional[str] = None,
 ) -> str:
+    if resource not in ("posts", "categories", "tags"):
+        return _json_dumps({
+            "success": False,
+            "error": {
+                "code": "INVALID_NEWS_RESOURCE",
+                "message": "resource harus posts, categories, atau tags.",
+            },
+        })
+    if resource != "posts":
+        res = await _api_get(
+            f"/v1/news/{resource}",
+            params={"page": page, "per_page": per_page},
+            api_key=api_key,
+        )
+        return _json_dumps(res)
     params: dict[str, Any] = {"page": page, "per_page": per_page}
     if search:
         params["search"] = search
+    if category_id:
+        params["category_id"] = category_id
+    if tag_id:
+        params["tag_id"] = tag_id
     res = await _api_get("/v1/news", params=params, api_key=api_key)
     return _json_dumps(res)
 

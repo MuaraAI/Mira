@@ -1,0 +1,34 @@
+{
+  "id": 101,
+  "date": "2026-09-29T10:00:00",
+  "date_gmt": "2026-09-29T03:00:00",
+  "modified": "2026-09-29T10:30:00",
+  "slug": "berita-dummy",
+  "status": "publish",
+  "type": "post",
+  "sticky": false,
+  "link": "https://news.bsi.ac.id/berita/berita-dummy/",
+  "title": {"rendered": "Berita Kampus &#038; Inovasi"},
+  "excerpt": {"rendered": "Ringkasan &#8220;berita&#8221; kampus."},
+  "content": {"rendered": "<p>Isi berita kampus dummy.</p>"},
+  "author": 67,
+  "featured_media": 501,
+  "categories": [3],
+  "tags": [11120],
+  "_author_fallback": "Ana Ramadhayanti",
+  "_author_url": "https://news.bsi.ac.id/author/ana-ramadhayanti/",
+  "_embedded": {
+    "author": [{"code": "rest_user_invalid_id", "message": "Invalid user ID.", "data": {"status": 404}}],
+    "wp:featuredmedia": [
+      {"id": 501, "source_url": "https://news.bsi.ac.id/wp-content/uploads/2026/09/dummy.jpg"}
+    ],
+    "wp:term": [
+      [
+        {"id": 3, "name": "Berita", "slug": "berita", "taxonomy": "category", "link": "https://news.bsi.ac.id/category/berita/"}
+      ],
+      [
+        {"id": 11120, "name": "Kultur", "slug": "kultur", "taxonomy": "post_tag", "link": "https://news.bsi.ac.id/tag/kultur/"}
+      ]
+    ]
+  }
+}

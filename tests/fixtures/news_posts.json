@@ -1,0 +1,63 @@
+[
+  {
+    "id": 101,
+    "date": "2026-09-29T10:00:00",
+    "date_gmt": "2026-09-29T03:00:00",
+    "modified": "2026-09-29T10:30:00",
+    "slug": "berita-dummy",
+    "status": "publish",
+    "type": "post",
+    "sticky": false,
+    "link": "https://news.bsi.ac.id/berita/berita-dummy/",
+    "title": {"rendered": "Berita Kampus &#038; Inovasi"},
+    "excerpt": {"rendered": "Ringkasan &#8220;berita&#8221; kampus."},
+    "author": 67,
+    "featured_media": 501,
+    "categories": [3, 15],
+    "tags": [11120],
+    "_embedded": {
+      "author": [
+        {"code": "rest_user_invalid_id", "message": "Invalid user ID.", "data": {"status": 404}}
+      ],
+      "wp:featuredmedia": [
+        {"id": 501, "source_url": "https://news.bsi.ac.id/wp-content/uploads/2026/09/dummy.jpg"}
+      ],
+      "wp:term": [
+        [
+          {"id": 3, "name": "Berita", "slug": "berita", "taxonomy": "category", "link": "https://news.bsi.ac.id/category/berita/"},
+          {"id": 15, "name": "Pendidikan", "slug": "pendidikan", "taxonomy": "category", "link": "https://news.bsi.ac.id/category/pendidikan/"}
+        ],
+        [
+          {"id": 11120, "name": "Kultur", "slug": "kultur", "taxonomy": "post_tag", "link": "https://news.bsi.ac.id/tag/kultur/"}
+        ]
+      ]
+    }
+  },
+  {
+    "id": 102,
+    "date": "2026-09-28T09:00:00",
+    "date_gmt": "2026-09-28T02:00:00",
+    "modified": "2026-09-28T09:00:00",
+    "slug": "berita-kedua",
+    "status": "publish",
+    "type": "post",
+    "sticky": true,
+    "link": "https://news.bsi.ac.id/berita/berita-kedua/",
+    "title": {"rendered": "Berita Kedua"},
+    "excerpt": {"rendered": "Ringkasan kedua."},
+    "author": 67,
+    "featured_media": 0,
+    "categories": [3],
+    "tags": [],
+    "_embedded": {
+      "author": [{"code": "rest_user_invalid_id", "message": "Invalid user ID.", "data": {"status": 404}}],
+      "wp:featuredmedia": [],
+      "wp:term": [
+        [
+          {"id": 3, "name": "Berita", "slug": "berita", "taxonomy": "category", "link": "https://news.bsi.ac.id/category/berita/"}
+        ],
+        []
+      ]
+    }
+  }
+]

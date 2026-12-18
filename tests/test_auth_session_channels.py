@@ -1,6 +1,5 @@
 """Test session login BSI + channel notifikasi. 100% offline (mock Redis + mock kampus)."""
-import json
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import patch, AsyncMock
 
 import pytest
 from httpx import AsyncClient, ASGITransport
@@ -84,7 +83,7 @@ def tmp_sqlite(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def mock_news_scraper(monkeypatch):
     """Strict Offline TDD: jangan pernah live hit portal berita dari test auth."""
-    monkeypatch.setattr("app.modules.news.news_client.fetch_posts", lambda *a, **k: [])
+    monkeypatch.setattr("app.modules.news.news_client.fetch_posts_page", lambda *a, **k: {"items": [], "page": 1, "per_page": 10, "total": 0, "total_pages": 0})
     monkeypatch.setattr(
         "app.modules.news.news_client.fetch_post_detail", lambda *a, **k: {}
     )
