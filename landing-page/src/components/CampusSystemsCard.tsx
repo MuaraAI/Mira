@@ -24,6 +24,7 @@ const SIAKAD_FEATURES = [
   "Jadwal kuliah versi SIAKAD",
   "Ruang ujian UTS, UAS, dan HER",
   "Kalender akademik dan kontak prodi",
+  "Bonus: akun E-Library (pinjaman, booking, denda, usulan buku)",
 ];
 
 const MYBEST_FEATURES = [
@@ -177,7 +178,7 @@ export function CampusSystemsCard({ me, onChanged }: { me: MeLinks | null; onCha
       {!siakad?.linked && (
         <div className="space-y-3 bg-[#FFF7ED] p-3 shadow-[inset_0_0_0_2px_#FCD34D]">
           <p className="text-xs leading-relaxed text-[#92400E]">
-            SIAKAD belum tertaut. Hubungkan supaya KRS, KHS, dan jadwal kuliah muncul di Mira.
+            SIAKAD belum tertaut. Hubungkan supaya KRS, KHS, dan jadwal kuliah muncul di Mira, plus bonus akun E-Library perpustakaan karena E-Library kampus juga memakai password SIAKAD.
           </p>
           {linking ? (
             <form onSubmit={linkSiakad} className="space-y-2">
