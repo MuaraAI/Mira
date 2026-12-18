@@ -1592,45 +1592,6 @@ class StudentV2Client(UpstreamSession):
             )
         return resp
 
-    def lookup_mahasiswa(self, target_nim: str, nim: str, password: str) -> dict[str, Any]:
-        page = self.authed_request("GET", "/mahasiswa/surat-riset/template", nim, password)
-        if page.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="FETCH_FAILED", message="Gagal membuka form surat riset", module="studentv2"),
-            )
-        tree = lxml_html.fromstring(page.text)
-        tokens = tree.xpath("//meta[@name='csrf-token']/@content")
-        headers = {
-            "Accept": "application/json",
-            "X-Requested-With": "XMLHttpRequest",
-            "Content-Type": "application/json",
-        }
-        if tokens:
-            headers["X-CSRF-TOKEN"] = tokens[0]
-        resp = self.get_client().post(
-            self.resolve_url("/mahasiswa/get-mahasiswa-by-nim"),
-            json={"nim": target_nim},
-            headers={**self.HEADERS, **headers},
-        )
-        if resp.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(
-                    code="LOOKUP_FAILED",
-                    message=f"Gagal mencari mahasiswa (status {resp.status_code})",
-                    module="studentv2",
-                ),
-            )
-        try:
-            data = resp.json()
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="LOOKUP_FAILED", message="Respons lookup bukan JSON", module="studentv2"),
-            ) from exc
-        return data if isinstance(data, dict) else {"data": data}
-
 class PooledStudentV2Client:
     """Fasade client dengan pool sesi per-NIM.
 
@@ -1685,14 +1646,6 @@ class PooledStudentV2Client:
         client = self._pool.get(nim)
         return await retry_async(
             lambda: client.submit_form(page_path, action_marker, values, nim, password, action_path),
-            attempts=1,
-            base_delay=1.0,
-        )
-
-    async def lookup_mahasiswa(self, target_nim: str, nim: str, password: str) -> dict[str, Any]:
-        client = self._pool.get(nim)
-        return await retry_async(
-            lambda: client.lookup_mahasiswa(target_nim, nim, password),
             attempts=1,
             base_delay=1.0,
         )
@@ -1775,10 +1728,6 @@ class KritikSaranPayload(BaseModel):
     jenisnya: str = Field(..., min_length=1, max_length=50, description="Jenis kendala, mis. nilai atau pembayaran")
     bentuk: str = Field(..., pattern=r"^(saran|kendala)$", description="Bentuk masukan")
     saran: str = Field(..., min_length=1, max_length=2000, description="Isi kendala, kritik, atau saran")
-
-
-class MahasiswaLookupPayload(BaseModel):
-    nim: str = Field(..., pattern=r"^\d{5,15}$", description="NIM mahasiswa yang dicari")
 
 
 def _nilai_endpoint(path: str, name: str):
@@ -1880,16 +1829,6 @@ async def get_lecturer_schedule(
         headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
     )
     return success_response(data=data)
-
-
-@router.post("/mahasiswa-by-nim")
-async def lookup_mahasiswa_by_nim(
-    body: MahasiswaLookupPayload,
-    creds: tuple[str, str] = Depends(require_studentv2_creds),
-):
-    nim, password = creds
-    result = await studentv2_client.lookup_mahasiswa(body.nim, nim, password)
-    return success_response(data=result)
 
 
 @router.get("/surat-keterangan-bsi")

@@ -60,7 +60,7 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `GET /v1/studentv2/nilai-uts` · `/nilai-uas` · `/nilai-her` | Nilai murni UTS/UAS/HER dan gate rilis |
 | `GET /v1/studentv2/kritik-saran` · `POST /v1/studentv2/kritik-saran` | Riwayat kritik/saran · **[WRITE]** kirim kritik/saran |
 | `GET /v1/studentv2/download-perubahan-ujian` · `/sk-akreditasi` | Dokumen perubahan ujian · SK/sertifikat akreditasi |
-| `GET /v1/studentv2/info-pkl` · `/lecturer-schedule/{kode}` · `POST /v1/studentv2/mahasiswa-by-nim` | Info PKL · jadwal dosen · lookup mahasiswa |
+| `GET /v1/studentv2/info-pkl` · `/lecturer-schedule/{kode}` | Info PKL · jadwal dosen |
 | `GET /v1/studentv2/surat-keterangan-bsi` · `/surat-keterangan` | Riwayat surat keterangan UBSI dan BAAK |
 | `GET /v1/studentv2/news` · `GET /v1/studentv2/announcements` | Berita & pengumuman internal SIAKAD |
 

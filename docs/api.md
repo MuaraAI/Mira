@@ -416,11 +416,6 @@ Retrieves the PKL information card payload (`/mahasiswa/beranda/info-pkl`). Retu
 ### `GET /v1/studentv2/lecturer-schedule/{kode}`
 Retrieves a lecturer teaching schedule from the SIAKAD AJAX endpoint `/get-jadwal-dosen/{kode}`. This is separate from the Mira teaching-map endpoint `/v1/lecturers/{kode}/schedule`.
 
-### `POST /v1/studentv2/mahasiswa-by-nim`
-Looks up a student for group surat riset through `/mahasiswa/get-mahasiswa-by-nim`.
-- **Payload**: `{ "nim": "12345678" }`.
-- **Note**: CSRF token is fetched from the live surat-riset form; no profile fields are returned by this endpoint beyond the upstream lookup response.
-
 ### `GET /v1/studentv2/news`
 Archives of official student circulars and news announcements.
 - **Parameters**: `limit` (default: 50, max: 200)
