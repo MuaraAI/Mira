@@ -619,6 +619,23 @@ API_DOCS_DATA: dict[str, Any] = {
                 "auth": "Session / API Key",
                 "description": "Katalog lengkap 23 jurnal ilmiah resmi UBSI via jalur bypass OAI.",
             },
+            {
+                "path": "/v1/ejournal/journals/{slug}/articles",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "params": {
+                    "page": "Halaman",
+                    "per_page": "Artikel per halaman (max 100)",
+                    "search": "Filter judul, penulis, abstrak, atau kata kunci",
+                },
+                "description": "Daftar artikel jurnal dari OAI-PMH OJS dengan pagination dan metadata lengkap.",
+            },
+            {
+                "path": "/v1/ejournal/articles/{article_id}",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Detail artikel e-journal: penulis, abstrak, DOI, URL artikel, dan PDF.",
+            },
         ],
         "channels": [
             {

@@ -134,7 +134,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │   │   ├── elibrary.py        # Perpus: OPAC search/detail semua koleksi, download publik, member read-only + sesi StudentV2
 │   │   ├── news.py            # Portal: Native WP REST API & Multi-channel Webhook Broadcaster
 │   │   ├── repository.py      # EPrints: Recent publications & search
-│   │   ├── ejournal.py        # OJS: 23 Journal catalog with real titles
+│   │   ├── ejournal.py        # OJS: 23 Journal catalog + artikel via OAI-PMH dengan pagination, search, metadata
 │   │   ├── academic_events.py # Kalender kegiatan akademik publik (`staffv2.bsi.ac.id`)
 │   │   ├── lecturers.py       # Jadwal mengajar dosen per kode inisial
 │   │   ├── channels.py        # Channels: Webhook notification CRUD & testing

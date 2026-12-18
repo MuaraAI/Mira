@@ -1002,6 +1002,39 @@ Lists repository publications filtered by facet value.
 Lists the catalog of 23 official UBSI peer-reviewed scientific journals.
 - **Cache TTL**: 1 hour (3600 seconds)
 
+### `GET /v1/ejournal/journals/{slug}/articles`
+Lists articles for one journal through the OJS OAI-PMH endpoint (`/index.php/index/oai`) with `oai_dc` metadata.
+- **Query Parameters**:
+  - `page` (default 1, max 10000): halaman hasil.
+  - `per_page` (default 10, max 100): artikel per halaman.
+  - `search` (optional, max 100): filter judul, penulis, abstrak, subjek, kata kunci, issue, dan DOI.
+- **Response**:
+  ```json
+  {
+    "journal": "ji",
+    "journal_name": "Jurnal Informatika",
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "per_page": 10,
+      "total": 316,
+      "total_pages": 32,
+      "has_more": true
+    }
+  }
+  ```
+- Item memuat `id`, `identifier`, `datestamp`, `journal_slug`, `set_spec`, `title`, `authors`, `subjects`, `keywords`, `abstract`, `publisher`, `date`, `types`, `formats`, `language`, `url`, `doi`, `pdf_url`, `sources`, `journal_name`, `issue`, `pages`, `issns`, `rights`.
+- Record `deleted` dari OAI dan metadata kosong dilewati; mojibake encoding diperbaiki; hasil diurutkan dari tanggal terbaru.
+- Jurnal `paradigma`, `insantek`, dan `justian` otomatis memakai OAI `jurnal.bsi.ac.id`.
+- **Error**: `404 JOURNAL_NOT_FOUND` bila set jurnal tidak ada atau tidak memiliki artikel.
+- **Cache TTL**: 1 jam (3600 detik).
+
+### `GET /v1/ejournal/articles/{article_id}`
+Retrieves one article metadata record via OAI `GetRecord` (`oai_dc`).
+- **Response**: object artikel dengan field yang sama seperti item daftar artikel.
+- **Error**: `404 ARTICLE_NOT_FOUND` bila artikel tidak ditemukan.
+- **Cache TTL**: 1 jam (3600 detik).
+
 ---
 
 ## 6. Webhook Notification Channels

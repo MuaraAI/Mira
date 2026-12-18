@@ -60,7 +60,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │       ├── elibrary.py        # Perpustakaan (elibrary.bsi.ac.id): OPAC search, stok buku
 │       ├── news.py            # Portal Berita (news.bsi.ac.id) & Multi-Channel Webhook Broadcaster
 │       ├── repository.py      # EPrints Publikasi (repository.bsi.ac.id): Riset & skripsi terbaru
-│       ├── ejournal.py        # E-Journal (ejournal.bsi.ac.id): 23 jurnal aktif via OAI bypass
+│       ├── ejournal.py        # E-Journal (ejournal.bsi.ac.id): 23 jurnal, artikel via OAI-PMH, search & metadata
 │       ├── academic_events.py # Kalender kegiatan akademik publik (`staffv2.bsi.ac.id`)
 │       ├── lecturers.py       # Jadwal mengajar dosen per kode inisial
 │       ├── channels.py        # CRUD & test webhook notifikasi personal

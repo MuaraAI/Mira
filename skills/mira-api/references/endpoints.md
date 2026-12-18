@@ -24,7 +24,7 @@ Base URL: `https://api.muaraai.com/v1/mira` (semua endpoint memakai prefix `/v1/
 | `POST /v1/elibrary/me/bookings` · `DELETE /v1/elibrary/me/bookings/{id}` | Buat atau batalkan booking buku |
 | `POST /v1/elibrary/me/proposals` · `DELETE /v1/elibrary/me/proposals/{id}` | Kirim atau hapus usulan buku |
 | `GET /v1/repository/recent` · `GET /v1/repository/search?q={query}` | Riset & skripsi terbaru di `repository.bsi.ac.id` |
-| `GET /v1/ejournal/journals` | Direktori 23 jurnal ilmiah aktif (via OAI bypass) |
+| `GET /v1/ejournal/journals` · `GET /v1/ejournal/journals/{slug}/articles` · `GET /v1/ejournal/articles/{id}` | Direktori 23 jurnal, artikel via OAI-PMH dengan pagination/filter, dan detail artikel |
 | `GET /v1/lecturers/{kode}/schedule` | Jadwal mengajar dosen berdasarkan kode inisial |
 
 ## Autentikasi, Kredensial & Personal API Keys
