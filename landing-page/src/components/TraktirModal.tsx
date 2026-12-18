@@ -69,8 +69,8 @@ export function TraktirModal({ open, onClose }: { open: boolean; onClose: () => 
             </p>
             <p className="mt-2.5 text-[13.5px] leading-[1.7] text-secondary sm:text-[14px]">
               Kalau Mira ngebantu kamu cek jadwal, ngejar deadline tugas, atau absen lebih cepat,
-              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria. Nggak ada minimal, yang
-              penting Mira jalan terus.
+              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria buat support developer
+              Mira biar terus jalan.
             </p>
 
             <dl className="mt-5 grid grid-cols-3 divide-x-[1px] divide-stroke rounded-[8px] border-[1px] border-stroke bg-surface-alt">
