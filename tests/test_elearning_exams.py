@@ -357,8 +357,11 @@ async def test_exam_server_time_endpoint():
 
     from app.main import app
 
+    calls = []
+
     async def fake_cross(url, nim, password):
         assert url == "https://ujiankampusa.bsi.ac.id/get-server-time"
+        calls.append(url)
         return '{"server_time":1797615650,"server_time_ms":1797615650008}'
 
     with _mock_redis(), patch(
@@ -369,11 +372,11 @@ async def test_exam_server_time_endpoint():
             alias = await ac.get("/v1/ujian/server-time")
 
     assert r.status_code == 200
-    assert r.json()["data"] == {
-        "server_time": 1797615650,
-        "server_time_ms": 1797615650008,
-    }
+    data = r.json()["data"]
+    assert abs(data["server_time_ms"] - 1797615650008) < 5000
+    assert data["server_time"] == data["server_time_ms"] // 1000
     assert alias.status_code == 200
+    assert len(calls) == 1  # panggilan kedua memakai selisih jam dari cache
 
 
 @pytest.mark.asyncio
@@ -521,3 +524,15 @@ async def test_exam_schedule_query_and_ujian_router(monkeypatch, dashboard_html,
             assert "types" in r3.json()["data"]
     finally:
         app.dependency_overrides.pop(require_elearning_creds, None)
+
+
+def test_exam_card_without_h3_falls_back_to_text_title():
+    """Regresi: fallback judul tanpa grup tangkap memicu IndexError."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = """<html><body><article class="jadwal-card"><div class="jc-head"><p>104 · UTS</p></div>
+<div>104 · UTS BAHASA INGGRIS I Selesai Selasa · 09:10 – 10:10 No Ruang · EN2-P1
+Tanggal · 10 November 2026 – 10 November 2026 Waktu Ujian · 60</div></article></body></html>"""
+    exam = parse_exam_schedule(html)["exams"][0]
+    assert exam["mata_kuliah"].endswith("BAHASA INGGRIS I")
+    assert exam["no_ruang"] == "EN2-P1"

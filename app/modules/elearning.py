@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import statistics
+import time
 from typing import Any, Optional
 from urllib.parse import urlencode
 
@@ -1778,7 +1779,7 @@ def _parse_exam_article_cards(scope: Any) -> list[dict[str, Any]]:
         )
         jenis_ujian = header_match.group(2) if header_match else None
         if not title:
-            title = _m(r"\d{3}\s*·\s*.+?\s+(?:BAHASA|LOGIKA|[A-Z]{3,})")
+            title = _m(r"\d{3}\s*·\s*(.+?)\s+(?:Selesai|Berlangsung|Belum Dimulai|Aktif)\b")
 
         cetak = plan.css('a[href*="/cetak-ujian-pdf/"]')
         cetak_url = cetak[0].attrib.get("href") if cetak else None
@@ -3556,7 +3557,33 @@ async def get_exam_dashboard(creds: tuple[str, str] = Depends(require_elearning_
 async def get_exam_server_time(creds: tuple[str, str] = Depends(require_elearning_creds)):
     """Jam server resmi ujiankampusa untuk sinkronisasi waktu ujian."""
     nim, password = creds
-    return success_response(data=await fetch_exam_server_time(nim, password))
+
+    async def _offset() -> dict[str, int]:
+        data = await fetch_exam_server_time(nim, password)
+        if data["server_time_ms"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="EXAM_SERVER_TIME_FAILED",
+                    message="Jam server ujian tidak tersedia.",
+                    module="elearning",
+                ),
+            )
+        return {"offset_ms": int(data["server_time_ms"]) - int(time.time() * 1000)}
+
+    # Cache selisih jam (bukan jam itu sendiri): hemat 2 request kampus per
+    # panggilan, tapi jam yang dikembalikan tetap segar.
+    res = await cached_endpoint(
+        module="elearning",
+        name="exam_server_time",
+        fetch=_offset,
+        parse=lambda d: d,
+        ttl=30,
+        cache_params={"nim": nim},
+        allow_stale=False,
+    )
+    server_time_ms = int(time.time() * 1000) + int(res["data"]["offset_ms"])
+    return success_response(data={"server_time": server_time_ms // 1000, "server_time_ms": server_time_ms})
 
 
 @router.get("/exams/schedule")

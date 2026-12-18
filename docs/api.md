@@ -740,6 +740,7 @@ Returns the exam portal dashboard summary: `identity` (`nim`, `nama`, `kelas`), 
 ### `GET /v1/elearning/exams/server-time`
 Returns the portal server clock `{server_time, server_time_ms}` from `GET /get-server-time` via SSO handshake. Use it to synchronize countdowns and exam status display.
 - **Alias**: `GET /v1/ujian/server-time`
+- **Cache**: the clock offset to the portal is cached per NIM for 30 seconds; `server_time_ms` is recomputed on every request, so it stays current without hitting the campus each call.
 - **Error**: `502 EXAM_SERVER_TIME_FAILED` when upstream returns a non-JSON or incomplete clock payload.
 
 ### `GET /v1/elearning/exams/{exam_type}`
