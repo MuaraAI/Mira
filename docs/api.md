@@ -925,6 +925,19 @@ Retrieves one repository item with abstract, keywords, category, views, and down
 - **Response**: object item dengan `files[]` berisi `file_id`, `filename`, `url`, `size`, `downloads`, dan `last_downloaded_at`.
 - **Cache TTL**: 1 hour (3600 seconds)
 
+### `GET /v1/repository/browse/{kind}`
+Lists repository browse facets for `kind`: `years`, `fields`, `categories`, `units`, atau `authors` (alias Indonesia: `tahun`, `bidangilmu`, `kategori`, `unitkerja`, `author`).
+- **Query Parameters**: `page` (default 1)
+- **Response**: `data.kind`, `data.page`, `data.total_pages`, `data.has_more`, `data.items`
+- **Contoh item**: `id`, `name`, `url`, `description`, `meta`, `count`; khusus `years` memuat `start` dan `end`.
+
+### `GET /v1/repository/browse/{kind}?id={value}&page={page}`
+Lists repository publications filtered by facet value.
+- **Value**: `years` memakai format `YYYY-YYYY`; `fields`, `categories`, `units` memakai ID angka; `authors` memakai nama penulis hasil decode dari `data.items[].id`.
+- **Response**: `data.kind`, `data.value`, `data.page`, `data.total_pages`, `data.has_more`, `data.items`
+- **Catatan upstream**: filter `units` dan beberapa author saat ini dapat membalas 500/404 dari repository kampus; error diteruskan sebagai `UPSTREAM_ERROR` atau `NOT_FOUND`.
+- **Cache TTL**: 1 hour (3600 seconds)
+
 ### `GET /v1/ejournal/journals`
 Lists the catalog of 23 official UBSI peer-reviewed scientific journals.
 - **Cache TTL**: 1 hour (3600 seconds)
