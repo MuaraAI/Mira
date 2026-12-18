@@ -604,7 +604,7 @@ async def _produce_user_category(
             content_owned = False
             claimed_quiz_ids: list[str] = []
             claimed_task_ids: list[str] = []
-            claimed_grade_keys: list[str] = []
+            claimed_keys: list[str] = []
 
             async def _release_claimed_items():
                 from app.notifier import _release as _release_claim
@@ -613,8 +613,8 @@ async def _produce_user_category(
                     await _release_claim(f"ubsi:notify:quizseen:{nim}:{qid}")
                 for tid in claimed_task_ids:
                     await _release_claim(f"ubsi:notify:taskseen:{nim}:{tid}")
-                for grade_key in claimed_grade_keys:
-                    await _release_claim(grade_key)
+                for claimed_key in claimed_keys:
+                    await _release_claim(claimed_key)
             # Kampus bisa memblokir login (CAPTCHA baru / 429). Jangan menembak terus:
             # cukup lewati NIM ini sampai cooldown selesai, tanpa spam traceback.
             blocked = _upstream_block_reason(nim)
@@ -652,14 +652,26 @@ async def _produce_user_category(
                 except Exception as exc:
                     logger.debug("Fetch pengumuman SIAKAD gagal (nim=%s): %s", nim, exc)
                     continue
-                if announcements:
-                    latest = announcements[0]
+                from app.notifier import _claim as _claim_ann
+
+                # Kirim sekali per pengumuman. Siklus pertama per NIM hanya mencatat
+                # pengumuman yang sudah ada (baseline) supaya tidak mengirim yang basi.
+                baseline = await _claim_ann(f"ubsi:notify:baseline:{nim}:{category}", 365 * 24 * 3600)
+                fresh: list[tuple[dict[str, Any], str]] = []
+                for ann in announcements:
+                    ann_key = f"ubsi:notify:annseen:{nim}:{ann.get('id') or ann.get('title')}"
+                    if await _claim_ann(ann_key, 90 * 24 * 3600):
+                        fresh.append((ann, ann_key))
+                if fresh and not baseline:
+                    latest, ann_key = fresh[0]
+                    claimed_keys.append(ann_key)
                     payload = {
                         "category": category,
                         "title": f"Pengumuman SIAKAD: {latest['title']}",
                         "description": "Ada pengumuman akademik baru di SIAKAD UBSI.",
                         "link": latest.get("pdf_url") or f"{settings.WEB_BASE_URL}/dashboard/berita",
                     }
+                    slot_suffix = f":{ann_key.rsplit(':', 1)[-1]}"
             elif category in ("quiz-tugas", "tugas-baru"):
                 from app.modules.elearning import parse_assignments, parse_courses, parse_quiz, pooled_elearning_client
                 from app.notifier import _claim, _release
@@ -793,7 +805,7 @@ async def _produce_user_category(
                     grade_key = f"ubsi:notify:gradeseen:{nim}:{kode}:{target['grade']}"
                     if not await _claim_grade(grade_key, 30 * 24 * 3600):
                         continue
-                    claimed_grade_keys.append(grade_key)
+                    claimed_keys.append(grade_key)
                     payload = {
                         "category": category,
                         "title": f"Nilai Dirilis: {target['nama']}",
@@ -805,7 +817,10 @@ async def _produce_user_category(
             elif category == "jadwal-ujian":
                 from app.modules.elearning import parse_exam_types, parse_exam_schedule, pooled_elearning_client
 
+                from app.notifier import _claim as _claim_exam
+
                 exam_payload = None
+                found_exams = False  # ujiankampusa punya jadwal (meski sudah lewat): jangan fallback ke SIAKAD
 
                 # 1. Cek portal ujian daring resmi ujiankampusa via MyBest
                 if elearning_password:
@@ -822,6 +837,7 @@ async def _produce_user_category(
                             exams = parsed_sched.get("exams", [])
                             if not exams:
                                 continue
+                            found_exams = True
 
                             from zoneinfo import ZoneInfo
                             now_wib = datetime.now(ZoneInfo("Asia/Jakarta"))
@@ -830,8 +846,11 @@ async def _produce_user_category(
 
                             today_exams = []
                             tomorrow_exams = []
+                            upcoming = []
                             for ex in exams:
                                 ex_date = _parse_indonesian_date(ex.get("tanggal_ujian"))
+                                if ex_date and ex_date >= today_d:
+                                    upcoming.append((ex_date, ex))
                                 if ex_date == today_d:
                                     today_exams.append(ex)
                                 elif ex_date == tomorrow_d:
@@ -860,8 +879,14 @@ async def _produce_user_category(
                                 }
                                 slot_suffix = f":tomorrow:{first_ex.get('kode_mtk', '0')}"
                                 break
-                            else:
-                                first_date = exams[0].get("tanggal_ujian", "").split(" - ")[0]
+                            elif upcoming:
+                                # Pengumuman rilis jadwal: sekali per jadwal, hanya bila masih ada ujian ke depan.
+                                upcoming.sort(key=lambda pair: pair[0])
+                                first_date = upcoming[0][1].get("tanggal_ujian", "").split(" - ")[0]
+                                release_key = f"ubsi:notify:examrelease:{nim}:{t['key']}:{upcoming[0][0].isoformat()}:{len(exams)}"
+                                if not await _claim_exam(release_key, 120 * 24 * 3600):
+                                    continue
+                                claimed_keys.append(release_key)
                                 exam_payload = {
                                     "category": category,
                                     "title": f"Jadwal {t_label} Telah Diumumkan ({len(exams)} Mata Kuliah)",
@@ -875,7 +900,7 @@ async def _produce_user_category(
 
                 if exam_payload:
                     payload = exam_payload
-                elif student_password:
+                elif student_password and not found_exams:
                     # 2. Fallback cek SIAKAD jika ujiankampusa tidak ada jadwal
                     from app.modules.studentv2 import parse_uts, parse_uas
                     try:
@@ -902,14 +927,24 @@ async def _produce_user_category(
                         except Exception:
                             uas_released = False
 
-                    if uts_released or uts.get("soal_offline_url"):
+                    # SIAKAD tidak memberi tanggal: umumkan sekali per semester; siklus pertama hanya baseline.
+                    siakad_baseline = await _claim_exam(f"ubsi:notify:baseline:{nim}:{category}", 365 * 24 * 3600)
+                    release_kind = "uts" if (uts_released or uts.get("soal_offline_url")) else (
+                        "uas" if (uas_released or uas.get("soal_offline_url")) else ""
+                    )
+                    siakad_key = f"ubsi:notify:examrelease:{nim}:siakad:{release_kind}"
+                    if not release_kind or not await _claim_exam(siakad_key, 120 * 24 * 3600) or siakad_baseline:
+                        release_kind = ""
+                    else:
+                        claimed_keys.append(siakad_key)
+                    if release_kind == "uts":
                         payload = {
                             "category": category,
                             "title": "Jadwal & Ruang UTS Telah Diumumkan",
                             "description": "Informasi jadwal ruang ujian tengah semester (UTS) telah dirilis di SIAKAD. Periksa jadwal dan persiapan ujian Anda.",
                             "link": f"{settings.WEB_BASE_URL}/dashboard/ujian",
                         }
-                    elif uas_released or uas.get("soal_offline_url"):
+                    elif release_kind == "uas":
                         payload = {
                             "category": category,
                             "title": "Jadwal & Ruang UAS Telah Diumumkan",

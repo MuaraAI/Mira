@@ -176,6 +176,74 @@ async def test_user_notification_dispatches_nilai_keluar():
         assert "Grade A" in payload["description"]
 
 
+class _FakeClaims:
+    """Pengganti app.notifier._claim: SET NX di memori."""
+
+    def __init__(self, seen=()):
+        self.keys = set(seen)
+
+    async def __call__(self, key, ttl):
+        if key in self.keys:
+            return False
+        self.keys.add(key)
+        return True
+
+
+@pytest.mark.asyncio
+async def test_jadwal_ujian_skips_when_all_exams_past():
+    """Regresi notif basi: jadwal UTS yang sudah lewat dikirim ulang tiap hari."""
+    from app.modules.news import _produce_user_category
+
+    channel = {"id": 12, "nim": "12345678", "type": "custom", "categories": ["jadwal-ujian"], "config": {"url": "https://example.com/w"}}
+    siakad_fetch = AsyncMock(return_value="<table>x</table>")
+    with (
+        patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[channel])),
+        patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_page", new=AsyncMock(return_value="<html/>")),
+        patch("app.modules.elearning.pooled_elearning_client.fetch_cross_host", new=AsyncMock(return_value="<html/>")),
+        patch("app.modules.elearning.parse_exam_types", return_value={"types": [{"key": "uts", "token": "t"}]}),
+        patch(
+            "app.modules.elearning.parse_exam_schedule",
+            return_value={"exams": [{"mata_kuliah": "Basis Data", "tanggal_ujian": "10 November 2020 - 10 November 2020"}]},
+        ),
+        patch("app.modules.studentv2.studentv2_client.fetch_page", new=siakad_fetch),
+        patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
+        patch("app.modules.news.cache.get_client", return_value=AsyncMock()),
+        patch("app.notifier._claim", new=_FakeClaims()),
+    ):
+        assert await _produce_user_category("jadwal-ujian") == 0
+    dispatch.assert_not_awaited()
+    siakad_fetch.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_pengumuman_siakad_sent_once_per_announcement():
+    """Regresi notif basi: pengumuman teratas yang sama dikirim tiap hari."""
+    from app.modules.news import _produce_user_category
+
+    channel = {"id": 13, "nim": "12345678", "type": "custom", "categories": ["pengumuman-siakad"], "config": {"url": "https://example.com/w"}}
+    claims = _FakeClaims()
+    announcements = [{"id": "a1", "title": "Lama", "pdf_url": None}]
+
+    async def run():
+        with (
+            patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[channel])),
+            patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+            patch("app.modules.news.studentv2_client.fetch_page", new=AsyncMock(return_value="<html/>")),
+            patch("app.modules.news.parse_announcements", return_value=list(announcements)),
+            patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)),
+            patch("app.modules.news.cache.get_client", return_value=AsyncMock()),
+            patch("app.notifier._claim", new=claims),
+        ):
+            return await _produce_user_category("pengumuman-siakad")
+
+    assert await run() == 0  # siklus pertama: baseline, pengumuman lama tidak dikirim
+    assert await run() == 0  # tidak ada pengumuman baru
+    announcements.insert(0, {"id": "a2", "title": "Baru", "pdf_url": None})
+    assert await run() == 1  # pengumuman baru dikirim sekali
+    assert await run() == 0
+
+
 @pytest.mark.asyncio
 async def test_user_notification_dispatches_jadwal_ujian():
     from app.modules.news import _produce_user_category
@@ -195,6 +263,7 @@ async def test_user_notification_dispatches_jadwal_ujian():
         patch("app.modules.studentv2.parse_uas", return_value={"jadwal_online_url": None, "soal_offline_url": None}),
         patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)) as dispatch,
         patch("app.modules.news.cache.get_client") as get_client,
+        patch("app.notifier._claim", new=_FakeClaims(seen={"ubsi:notify:baseline:12345678:jadwal-ujian"})),
     ):
         redis = AsyncMock()
         redis.get.return_value = None

@@ -94,6 +94,15 @@ function parseShortDateTile(raw: string): { day: string; month: string } {
   return { day: "--", month: "TGL" };
 }
 
+const ID_MONTHS = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"];
+
+/** "10 November 2026 - 10 November 2026" -> Date tanggal pertama; null bila format tak dikenal. */
+function parseIdDate(raw?: string | null): Date | null {
+  const m = raw?.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  const month = m ? ID_MONTHS.indexOf(m[2].toLowerCase()) : -1;
+  return m && month >= 0 ? new Date(Number(m[3]), month, Number(m[1])) : null;
+}
+
 export default function DashboardOverviewPage() {
   const me = useApi<AuthMeResponse>("/v1/auth/me");
   const assignments = useApi<AssignmentsData>("/v1/elearning/assignments", {
@@ -112,6 +121,10 @@ export default function DashboardOverviewPage() {
     exams: { mata_kuliah: string; no_ruang?: string | null; tanggal_ujian?: string | null; waktu?: string | null }[];
   }>("/v1/elearning/exams/uts", { persistMs: PERSIST_12H });
   const [now, setNow] = useState(() => new Date());
+  const upcomingUts = (utsExams.data?.exams ?? []).filter((ex) => {
+    const d = parseIdDate(ex.tanggal_ujian);
+    return !d || d >= new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  });
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(new Date()), 30_000);
@@ -459,20 +472,20 @@ export default function DashboardOverviewPage() {
       )}
 
       {/* 5. Jadwal Ujian UTS / UAS Aktif */}
-      {utsExams.data?.exams && utsExams.data.exams.length > 0 && (
+      {upcomingUts.length > 0 && (
         <section aria-labelledby="heading-ujian-terdekat">
           <div className="flex flex-col gap-3 rounded-[10px] border-[1px] border-stroke bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#0369A1]">
-                Ujian Online (UTS) · {utsExams.data.exams.length} Mata Kuliah
+                Ujian Online (UTS) · {upcomingUts.length} Mata Kuliah
               </p>
               <h3 id="heading-ujian-terdekat" className="mt-1 text-[15px] font-medium text-foreground">
                 Ujian Tengah Semester Terjadwal
               </h3>
               <p className="mt-0.5 text-xs text-secondary">
-                Terdekat mulai {utsExams.data.exams[0]?.tanggal_ujian?.split(" - ")[0] || "segera"}:{" "}
-                <span className="text-foreground">{utsExams.data.exams[0]?.mata_kuliah}</span>
-                {utsExams.data.exams[0]?.no_ruang ? ` (${utsExams.data.exams[0]?.no_ruang})` : ""}
+                Terdekat mulai {upcomingUts[0]?.tanggal_ujian?.split(" - ")[0] || "segera"}:{" "}
+                <span className="text-foreground">{upcomingUts[0]?.mata_kuliah}</span>
+                {upcomingUts[0]?.no_ruang ? ` (${upcomingUts[0]?.no_ruang})` : ""}
               </p>
             </div>
 
