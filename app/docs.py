@@ -697,6 +697,7 @@ API_DOCS_DATA: dict[str, Any] = {
                 "path": "/v1/ejournal/articles/{article_id}",
                 "method": "GET",
                 "auth": "Session / API Key",
+                "params": {"journal": "Slug jurnal (journal_slug) agar ID tidak tertukar antar host OJS"},
                 "description": "Detail artikel e-journal: penulis, abstrak, DOI, URL artikel, dan PDF.",
             },
         ],

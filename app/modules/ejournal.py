@@ -419,11 +419,17 @@ class EJournalClient:
             "total": len(items),
         }
 
-    def fetch_article_detail(self, article_id: str) -> dict[str, Any]:
+    def fetch_article_detail(self, article_id: str, journal: Optional[str] = None) -> dict[str, Any]:
         identifier = f"oai:ojs.pkp.sfu.ca:article/{article_id}"
         params = {"verb": "GetRecord", "metadataPrefix": "oai_dc", "identifier": identifier}
+        # ID artikel tidak unik antar host OJS: jurnal yang diketahui hanya mencoba host miliknya.
+        hosts = (
+            (self.OAI_URL_BY_SLUG.get(journal, self.OAI_URL),)
+            if journal
+            else (self.OAI_URL, self.JURNAL_OAI_URL)
+        )
         last_error: Optional[OAIError] = None
-        for oai_url in (self.OAI_URL, self.JURNAL_OAI_URL):
+        for oai_url in hosts:
             try:
                 return parse_oai_article_detail(self._fetch_oai_xml(params, oai_url=oai_url))
             except OAIError as exc:
@@ -474,13 +480,21 @@ async def get_journal_articles(
 
 
 @router.get("/articles/{article_id}")
-async def get_journal_article(article_id: str = Path(..., pattern=r"^\d+$")):
+async def get_journal_article(
+    article_id: str = Path(..., pattern=r"^\d+$"),
+    journal: Optional[str] = Query(
+        default=None,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="Slug jurnal (journal_slug) agar ID artikel dicari di host OJS yang benar",
+    ),
+):
     loop = asyncio.get_running_loop()
+    slug = journal.lower() if journal else None
     return await cached_endpoint(
         module="ejournal",
         name="article",
-        fetch=lambda: loop.run_in_executor(None, ejournal_client.fetch_article_detail, article_id),
+        fetch=lambda: loop.run_in_executor(None, ejournal_client.fetch_article_detail, article_id, slug),
         parse=lambda payload: payload,
         ttl=settings.TTL_LIBRARY,
-        cache_params={"article_id": article_id},
+        cache_params={"article_id": article_id, "journal": slug or ""},
     )

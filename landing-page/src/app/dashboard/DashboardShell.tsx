@@ -55,6 +55,8 @@ function getPageTitle(pathname: string): string {
       return "Perpustakaan OPAC";
     case "/dashboard/repository":
       return "Repository Riset";
+    case "/dashboard/ejournal":
+      return "E-Journal";
     case "/dashboard/keys":
       return "Personal API Keys";
     case "/dashboard/notifikasi":
