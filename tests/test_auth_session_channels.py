@@ -1,6 +1,5 @@
 """Test session login BSI + channel notifikasi. 100% offline (mock Redis + mock kampus)."""
-import json
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import patch, AsyncMock
 
 import pytest
 from httpx import AsyncClient, ASGITransport

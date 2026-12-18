@@ -5,7 +5,7 @@ password MyBest hanya menambah hitungan login gagal di kampus sampai akun
 SIAKAD ikut terkunci, jadi login tidak pernah mencoba SIAKAD tanpa password
 eksplisit dari user.
 """
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
