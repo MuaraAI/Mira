@@ -1,13 +1,6 @@
 import Image from "next/image";
 import { RevealOnScroll } from "./HomeParallax";
-import { COMMUNITY_LINKS } from "./SocialIcons";
-
-const TOPICS = [
-  "Diskusi seputar AI",
-  "Share project dan ilmu",
-  "Saran fitur untuk Mira",
-  "Lapor bug Mira",
-];
+import { COMMUNITY_LINKS, COMMUNITY_TOPICS } from "./SocialIcons";
 
 export function CommunitySection() {
   return (
@@ -34,7 +27,7 @@ export function CommunitySection() {
           </p>
 
           <ul className="mt-5 flex flex-wrap gap-2">
-            {TOPICS.map((topic) => (
+            {COMMUNITY_TOPICS.map((topic) => (
               <li
                 key={topic}
                 className="rounded-[6px] border-[1px] border-stroke bg-white px-3 py-1.5 text-xs text-foreground"

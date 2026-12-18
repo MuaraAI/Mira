@@ -30,7 +30,6 @@ import { Monogram } from "@/components/Monogram";
 import { Avatar } from "@/components/social/Avatar";
 import type { SocialProfile } from "@/lib/social";
 import { useLogout } from "@/lib/logout";
-import { COMMUNITY_LINKS } from "./SocialIcons";
 
 export interface NavGroup {
   title: string;
@@ -274,32 +273,6 @@ export function DashboardSidebar({
             <span className="truncate">Kembali ke Beranda</span>
           </Link>
         )}
-
-        <div className={compact ? "flex flex-col items-center gap-1" : ""}>
-          {!compact && (
-            <p className="mb-1 px-1 font-mono text-[10px] uppercase tracking-[0.16em] text-secondary/75">
-              Komunitas MuaraAI
-            </p>
-          )}
-          <div className={compact ? "flex flex-col gap-1" : "grid grid-cols-2 gap-1.5"}>
-            {COMMUNITY_LINKS.map(({ id, name, short, href, icon: Icon }) => (
-              <a
-                key={id}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Gabung ${name} MuaraAI`}
-                aria-label={compact ? `Gabung ${name} MuaraAI` : undefined}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-[6px] border-[1px] border-stroke bg-white text-[12px] text-foreground transition-colors hover:border-[#072033] hover:bg-[#F0F7FB] ${
-                  compact ? "w-10" : "px-2"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" />
-                {!compact && <span className="truncate">{short}</span>}
-              </a>
-            ))}
-          </div>
-        </div>
 
         <div className={`flex items-center gap-2 ${compact ? "flex-col" : ""}`}>
           <Link

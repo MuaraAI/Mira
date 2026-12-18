@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Bug, Heart } from "lucide-react";
+import { ArrowUpRight, Bug, Heart, Users } from "lucide-react";
 import { ISSUE_URL } from "@/lib/public-links";
 import { TraktirModal } from "@/components/TraktirModal";
+import { KomunitasModal } from "@/components/KomunitasModal";
 
 export function DashboardHeaderActions({ compact = false }: { compact?: boolean }) {
   const [traktirOpen, setTraktirOpen] = useState(false);
+  const [komunitasOpen, setKomunitasOpen] = useState(false);
 
   return (
     <>
@@ -23,6 +25,21 @@ export function DashboardHeaderActions({ compact = false }: { compact?: boolean 
           }`}
         >
           <Heart className="h-4 w-4 fill-current" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setKomunitasOpen(true)}
+          aria-label="Gabung Komunitas MuaraAI"
+          title="Gabung Komunitas MuaraAI"
+          aria-haspopup="dialog"
+          aria-expanded={komunitasOpen}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border-[1px] border-stroke bg-white font-medium text-foreground transition-colors hover:border-[#072033] hover:bg-[#F0F7FB] ${
+            compact ? "h-8 w-8 justify-center" : "h-9 px-3 text-xs"
+          }`}
+        >
+          <Users className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" aria-hidden="true" />
+          {!compact && <span>Komunitas</span>}
         </button>
 
         <a
@@ -42,6 +59,7 @@ export function DashboardHeaderActions({ compact = false }: { compact?: boolean 
       </div>
 
       <TraktirModal open={traktirOpen} onClose={() => setTraktirOpen(false)} />
+      <KomunitasModal open={komunitasOpen} onClose={() => setKomunitasOpen(false)} />
     </>
   );
 }

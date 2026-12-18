@@ -55,6 +55,13 @@ export const COMMUNITY_LINKS = [
   { id: "discord", name: "Server Discord", short: "Discord", href: DISCORD_URL, icon: DiscordGlyph },
 ] as const;
 
+export const COMMUNITY_TOPICS = [
+  "Diskusi seputar AI",
+  "Share project dan ilmu",
+  "Saran fitur untuk Mira",
+  "Lapor bug Mira",
+];
+
 export const SOCIAL_PROFILES = [
   {
     id: "instagram",
