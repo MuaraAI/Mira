@@ -739,11 +739,43 @@ async def mira_get_news(
 
 @server.tool(
     name="mira_search_library",
-    description="Cari buku pada katalog OPAC perpustakaan UBSI dan periksa ketersediaan stok fisik rak.",
+    description=(
+        "Cari koleksi OPAC perpustakaan UBSI (buku, TA, skripsi, jurnal, prosiding, ebook), "
+        "ambil detail item, atau lihat daftar file panduan perpustakaan."
+    ),
 )
 async def mira_search_library(
-    query: str, category: str = "buku", page: int = 1, api_key: Optional[str] = None
+    query: Optional[str] = None,
+    category: str = "buku",
+    page: int = 1,
+    item_id: Optional[str] = None,
+    kind: str = "buku",
+    downloads: bool = False,
+    api_key: Optional[str] = None,
 ) -> str:
+    if downloads:
+        res = await _api_get(
+            "/v1/elibrary/downloads",
+            params={"page": page},
+            api_key=api_key,
+            timeout=60.0,
+        )
+        return _json_dumps(res)
+    if item_id:
+        res = await _api_get(
+            f"/v1/elibrary/item/{kind}/{item_id}",
+            api_key=api_key,
+            timeout=60.0,
+        )
+        return _json_dumps(res)
+    if not query:
+        return _json_dumps({
+            "success": False,
+            "error": {
+                "code": "MISSING_QUERY",
+                "message": "Sertakan query, item_id, atau downloads=true.",
+            },
+        })
     params = {"q": query, "opsi": category, "page": page}
     res = await _api_get("/v1/elibrary/search", params=params, api_key=api_key, timeout=60.0)
     return _json_dumps(res)

@@ -21,7 +21,7 @@ from app.modules.studentv2 import router as studentv2_router, studentv2_client
 from app.modules.capabilities import router as capabilities_router
 from app.deps import require_siakad_enabled
 from app.modules.elearning import router as elearning_router, pooled_elearning_client, ujian_router
-from app.modules.elibrary import router as elibrary_router
+from app.modules.elibrary import router as elibrary_router, pooled_elibrary_client
 from app.modules.news import router as news_router
 from app.modules.repository import router as repository_router
 from app.modules.ejournal import router as ejournal_router
@@ -144,6 +144,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             try:
                 await studentv2_client.evict_idle()
                 await pooled_elearning_client.evict_idle()
+                await pooled_elibrary_client.evict_idle()
                 file_cache.evict_expired()
             except Exception:
                 pass
@@ -185,6 +186,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await close_background_tasks()
         await studentv2_client.close()
         await pooled_elearning_client.close()
+        await pooled_elibrary_client.close()
         if cache._client is not None:
             await cache._client.aclose()
         if limiter._client is not None:
@@ -560,6 +562,8 @@ async def metrics():
     sv2_sessions = len(sv2_pool) if sv2_pool is not None else 0
     el_pool = getattr(pooled_elearning_client, "_pool", None)
     el_sessions = len(el_pool) if el_pool is not None else 0
+    lib_pool = getattr(pooled_elibrary_client, "_pool", None)
+    lib_sessions = len(lib_pool) if lib_pool is not None else 0
 
     redis_status = "down"
     try:
@@ -572,8 +576,9 @@ async def metrics():
     return {
         "status": "ok",
         "redis": redis_status,
-        "active_sessions": sv2_sessions + el_sessions,
+        "active_sessions": sv2_sessions + el_sessions + lib_sessions,
         "studentv2_sessions": sv2_sessions,
         "elearning_sessions": el_sessions,
+        "elibrary_sessions": lib_sessions,
         "uptime_note": "sessions are per-NIM with 15 min idle TTL",
     }

@@ -131,7 +131,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │   │   ├── capabilities.py    # Public feature flags (`GET /v1/capabilities`)
 │   │   ├── studentv2.py       # SIAKAD: Profil akademik, Jadwal, Nilai, KHS/KHS-semester, KRS+cetak, UTS/UAS, Dashboard
 │   │   ├── elearning.py       # MyBest: Courses, Schedule, Absensi, Tugas, Materi, Kuis CBT, TOEFL, Ujian, Rekap Nilai
-│   │   ├── elibrary.py        # Perpus: OPAC search, Book detail, 60s retry
+│   │   ├── elibrary.py        # Perpus: OPAC search/detail semua koleksi, download publik, member read-only + sesi StudentV2
 │   │   ├── news.py            # Portal: Native WP REST API & Multi-channel Webhook Broadcaster
 │   │   ├── repository.py      # EPrints: Recent publications & search
 │   │   ├── ejournal.py        # OJS: 23 Journal catalog with real titles

@@ -14,7 +14,11 @@ Base URL: `https://api.muaraai.com/v1/mira` (semua endpoint memakai prefix `/v1/
 | `GET /v1/academic/events` | Kalender kegiatan akademik publik |
 | `GET /v1/news` · `GET /v1/news/{post_id}` | Berita resmi `news.bsi.ac.id` · detail artikel |
 | `POST /v1/news/webhook/test` | Uji kirim webhook berita |
-| `GET /v1/elibrary/search` · `GET /v1/elibrary/book/{book_id}` | Pencarian katalog OPAC perpustakaan & stok/lokasi rak |
+| `GET /v1/elibrary/search` · `GET /v1/elibrary/book/{book_id}` · `GET /v1/elibrary/item/{kind}/{item_id}` | Pencarian semua koleksi OPAC, detail buku, TA, skripsi, jurnal, prosiding, ebook |
+| `GET /v1/elibrary/downloads` | Daftar file panduan/dokumen publik perpustakaan |
+| `GET /v1/elibrary/me` · `GET /v1/elibrary/me/profile` | Ringkasan dan profil member allowlist (butuh sesi StudentV2) |
+| `GET /v1/elibrary/me/loans` · `GET /v1/elibrary/me/bookings` · `GET /v1/elibrary/me/fines` · `GET /v1/elibrary/me/proposals` | Riwayat pinjam, booking, denda, usulan buku member |
+| `GET /v1/elibrary/me/reference-services` · `GET /v1/elibrary/me/questionnaire/status` · `GET /v1/elibrary/me/ebook/{id}` | Layanan referensi, status kuesioner, dan akses ebook member |
 | `GET /v1/repository/recent` · `GET /v1/repository/search?q={query}` | Riset & skripsi terbaru di `repository.bsi.ac.id` |
 | `GET /v1/ejournal/journals` | Direktori 23 jurnal ilmiah aktif (via OAI bypass) |
 | `GET /v1/lecturers/{kode}/schedule` | Jadwal mengajar dosen berdasarkan kode inisial |
