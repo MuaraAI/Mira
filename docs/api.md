@@ -375,6 +375,52 @@ Retrieves raw semester grades including UTS, UAS, assignments, attendance, total
   }
   ```
 
+### `GET /v1/studentv2/nilai-uts`
+Retrieves the raw OCR-based UTS grade table from SIAKAD (`/mahasiswa/nilai-uts`).
+- **Response**: `{ "items": [{ "no", "kode", "mata_kuliah", "keterangan", "nilai", "id" }], "gate": null }`.
+- **Cache TTL**: 30 minutes (1800 seconds)
+
+### `GET /v1/studentv2/nilai-uas`
+Retrieves the UAS raw grade page. When SIAKAD gates the page, `items` is empty and `gate` contains the release notice.
+
+### `GET /v1/studentv2/nilai-her`
+Retrieves the HER raw grade page. When SIAKAD gates the page, `items` is empty and `gate` contains the release notice.
+
+### `GET /v1/studentv2/kritik-saran`
+Retrieves the student's kritik/saran history from `/mahasiswa/kritik-saran`.
+- **Response**: list of `{ id, no, tanggal, isi, jawaban }`.
+
+### `POST /v1/studentv2/kritik-saran` **[WRITE]**
+Submits a kritik/saran through the official SIAKAD form. Hidden profile fields and `_token` are fetched from the live form.
+- **Payload**: `{ "jenisnya": "nilai", "bentuk": "saran", "saran": "..." }`.
+
+### `GET /v1/studentv2/download-perubahan-ujian`
+Without filters, returns the filter options (`jenis_ujian`, `periode`, `kampus`) and any document links from `/mahasiswa/download-perubahan-ujian`. With filters, fetches `/download-perubahan-ujian/hasil`.
+- **Query Parameters**: `jenis_ujian`, `periode`, `kampus` (optional; send all three to request results).
+- **Response**: `{ "filters": {...}, "items": [{ "title", "url" }] }`.
+
+### `GET /v1/studentv2/sk-akreditasi`
+Retrieves SK/sertifikat akreditasi filters and document links.
+- **Query Parameter**: `universitas` (optional program-study filter)
+- **Response**: `{ "options": [...], "items": [{ "title", "url" }] }`.
+
+### `GET /v1/studentv2/surat-keterangan-bsi`
+Retrieves the UBSI letter-request history table (`/mahasiswa/surat-keterangan-bsi`), including nomor surat, keterangan, proses, and download link when present.
+
+### `GET /v1/studentv2/surat-keterangan`
+Retrieves the general letter-request history table (`/mahasiswa/surat-keterangan`) with BAAK response and process status.
+
+### `GET /v1/studentv2/info-pkl`
+Retrieves the PKL information card payload (`/mahasiswa/beranda/info-pkl`). Returns `data: null` when SIAKAD responds 204/no PKL info.
+
+### `GET /v1/studentv2/lecturer-schedule/{kode}`
+Retrieves a lecturer teaching schedule from the SIAKAD AJAX endpoint `/get-jadwal-dosen/{kode}`. This is separate from the Mira teaching-map endpoint `/v1/lecturers/{kode}/schedule`.
+
+### `POST /v1/studentv2/mahasiswa-by-nim`
+Looks up a student for group surat riset through `/mahasiswa/get-mahasiswa-by-nim`.
+- **Payload**: `{ "nim": "12345678" }`.
+- **Note**: CSRF token is fetched from the live surat-riset form; no profile fields are returned by this endpoint beyond the upstream lookup response.
+
 ### `GET /v1/studentv2/news`
 Archives of official student circulars and news announcements.
 - **Parameters**: `limit` (default: 50, max: 200)

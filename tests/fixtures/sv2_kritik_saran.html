@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="id"><head><title>Kritik dan Saran</title></head><body>
+<form action="/mahasiswa/simpan-saran" method="POST">
+  <input type="hidden" name="_token" value="csrf-test-token">
+  <input type="hidden" name="nim" value="12345678">
+  <input type="hidden" name="nama" value="MAHASISWA DUMMY">
+  <input type="hidden" name="kd_lokal" value="TEST-LOCAL">
+  <select name="jenisnya"><option value="">-- Pilih --</option><option value="nilai">Nilai</option></select>
+  <select name="bentuk"><option value="">-- Pilih --</option><option value="saran">Saran</option></select>
+  <textarea name="saran"></textarea>
+</form>
+<table class="table">
+  <thead><tr><th>#</th><th>Tanggal</th><th>Isi</th><th>Jawaban</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>2026-12-18</td><td>Mohon cek nilai tugas.</td><td>Sudah dicek.</td></tr>
+    <tr><td colspan="4">Belum Ada Kendala/Kritik/Saran</td></tr>
+  </tbody>
+</table>
+</body></html>
