@@ -128,9 +128,6 @@ async def test_studentv2_gap_read_routes(monkeypatch):
     ), patch(
         "app.modules.studentv2.studentv2_client.fetch_json",
         new=AsyncMock(return_value={"data": {"nim": "12345678"}}),
-    ), patch(
-        "app.modules.studentv2.studentv2_client.lookup_mahasiswa",
-        new=AsyncMock(return_value={"success": True, "data": {"nama": "MAHASISWA DUMMY"}}),
     ):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             nilai = await ac.get("/v1/studentv2/nilai-uts")
@@ -151,7 +148,7 @@ async def test_studentv2_gap_read_routes(monkeypatch):
     assert surat.json()["data"][0]["nomor_surat"] == "001/SK/2026"
     assert pkl.status_code == 200
     assert lecturer.status_code == 200
-    assert lookup.json()["data"]["data"]["nama"] == "MAHASISWA DUMMY"
+    assert lookup.status_code in (404, 405)  # lookup mahasiswa lain sengaja dihapus (privasi)
 
 
 @pytest.mark.asyncio

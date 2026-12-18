@@ -260,13 +260,6 @@ API_DOCS_DATA: dict[str, Any] = {
                 "description": "Jadwal mengajar dosen dari AJAX SIAKAD.",
             },
             {
-                "path": "/v1/studentv2/mahasiswa-by-nim",
-                "method": "POST",
-                "auth": "Session / API Key",
-                "description": "Lookup mahasiswa untuk form surat riset kelompok.",
-                "payload": {"nim": "string"},
-            },
-            {
                 "path": "/v1/studentv2/news",
                 "method": "GET",
                 "auth": "Session / API Key",

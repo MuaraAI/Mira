@@ -443,6 +443,7 @@ async def rate_limiting_middleware(request: Request, call_next):
             or "/elearning/profile" in path
             or "/elearning/chat" in path
             or "/elearning/toefl/answer" in path
+            or "/studentv2/kritik-saran" in path
             or path.endswith("/test")
             or path.endswith("/trigger-reminder")
         )
