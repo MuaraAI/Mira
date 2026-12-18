@@ -454,3 +454,32 @@ async def test_absen_without_rekap_link_does_not_send_reminder(monkeypatch):
     assert sent == 0
     deliver.assert_not_awaited()
     assert '"next"' in redis.kv[key]
+
+
+async def test_class_alert_claim_released_when_delivery_cancelled(monkeypatch):
+    """Regresi audit: timeout wait_for (CancelledError) dulu meninggalkan klaim 36 jam."""
+    import asyncio
+
+    claimed: set[str] = set()
+
+    async def fake_claim(key: str, ttl: int) -> bool:
+        if key in claimed:
+            return False
+        claimed.add(key)
+        return True
+
+    async def fake_release(key: str) -> None:
+        claimed.discard(key)
+
+    deliver = AsyncMock(side_effect=asyncio.CancelledError)
+    monkeypatch.setattr(notifier, "_claim", fake_claim)
+    monkeypatch.setattr(notifier, "_release", fake_release)
+    monkeypatch.setattr(notifier, "deliver", deliver)
+
+    with pytest.raises(asyncio.CancelledError):
+        await notifier._send_class_alerts("12345678", SCHEDULE, at(7, 20))
+    assert not claimed
+
+    deliver.side_effect = None
+    deliver.return_value = 1
+    assert await notifier._send_class_alerts("12345678", SCHEDULE, at(7, 21)) == 1

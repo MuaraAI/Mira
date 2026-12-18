@@ -254,8 +254,11 @@ async def _send_class_alerts(nim: str, schedule: list[dict[str, Any]], current: 
                 nim, CATEGORY_CLASS, title, body, f"{settings.WEB_BASE_URL}/dashboard/jadwal",
                 tag=f"kelas-{course.get('kode')}", ttl=600,
             )
-        except Exception:
-            await _release(key)  # claim jangan nyangkut 36 jam karena error tak terduga
+        except BaseException:
+            # BaseException: timeout wait_for membatalkan coroutine (CancelledError), dan
+            # klaim 36 jam tidak boleh nyangkut. ponytail: tujuan yang sempat menerima
+            # bisa dapat ulang di retry; pelacakan per tujuan kalau itu jadi keluhan.
+            await _release(key)
             raise
         if delivered:
             sent += 1
@@ -313,7 +316,7 @@ async def _send_absen_reminders(
                 # agar percobaan berikutnya mengikuti ABSEN_RECHECK_SECONDS,
                 # bukan tertahan sampai TTL klaim habis.
                 await _release(f"{key}:claim")
-        except Exception:
+        except BaseException:  # termasuk CancelledError dari timeout
             await _release(f"{key}:claim")  # jangan biarkan kelas ini terkunci karena error
             raise
     return sent
