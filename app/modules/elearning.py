@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import statistics
+import time
 from typing import Any, Optional
 from urllib.parse import urlencode
 
@@ -1646,10 +1647,21 @@ def parse_exam_types(html: str) -> dict[str, Any]:
             continue
         key = _exam_type_key(label)
         # Token dirender berbeda per lokasi link (sidebar vs quick-tile), jadi
-        # dedupe by KEY dan ambil token kemunculan pertama.
-        if not key or key in seen:
+        # dedupe by KEY dan ambil token kemunculan pertama; deskripsi diambil
+        # dari atribut title Quick Timetable bila tersedia.
+        if not key:
             continue
-        seen[key] = {"key": key, "label": label, "token": token}
+        description = (a.attrib.get("title") or "").strip() or None
+        if key in seen:
+            if description and not seen[key].get("description"):
+                seen[key]["description"] = description
+            continue
+        seen[key] = {
+            "key": key,
+            "label": label,
+            "description": description,
+            "token": token,
+        }
     if not seen:
         # Halaman login / struktur berubah: bukan empty state yang valid.
         raise ValueError("exam dashboard marker missing: tidak ada link /jadwal/")
@@ -1675,28 +1687,25 @@ def _exam_type_key(label: str) -> Optional[str]:
     return _EXAM_TYPE_KEYS.get(norm)
 
 
-def parse_exam_schedule(html: str) -> dict[str, Any]:
-    """Jadwal ujian satu jenis dari halaman /jadwal/{token} ujiankampusa.
-
-    Kartu ujian (div.pricing-plan) hanya dirender saat ada jadwal; di luar itu
-    halaman tetap valid lewat marker empty-state. Identitas bersifat oportunistik:
-    halaman kosong sering tidak membawa blok identitas lengkap.
-    URL masuk ujian SENGAJA tidak diekspos: verifikasi geolocation/IP hanya
-    jalan di browser resmi, dan kita tidak ingin jadi pintu otomatisasi ujian.
-    """
-    page = Adaptor(html)
-    full_text = " ".join((page.get_all_text() or "").split())
+def _exam_identity(page: Adaptor, full_text: str) -> dict[str, Optional[str]]:
     ident = [a.get_all_text().strip() for a in page.css("ul.app-actions li a")]
     ident = [x for x in ident if x]
+    kelas = None
+    if len(ident) >= 3 and re.fullmatch(r"\d{1,3}\.\d[A-Z]\.\d{1,3}", ident[2]):
+        kelas = ident[2]
     if len(ident) < 2:
         # Markup live 2026: identitas jadi teks polos di header.g-topbar,
         # urutannya "... Informatika {NIM} {NAMA} {KELAS} {IP}".
         ident = []
         for header in page.css("header.g-topbar, header"):
             header_text = " ".join((header.get_all_text() or "").split())
-            m_ident = re.search(r"\b(\d{8,12})\b\s+(.+?)\s+\d{1,3}\.\d[A-Z]\.\d{1,3}\b", header_text)
+            m_ident = re.search(
+                r"\b(\d{8,12})\b\s+(.+?)\s+(\d{1,3}\.\d[A-Z]\.\d{1,3})\b",
+                header_text,
+            )
             if m_ident:
                 ident = [m_ident.group(1), m_ident.group(2).strip()]
+                kelas = m_ident.group(3)
                 break
     if len(ident) < 2:
         # Fallback sapaan "Halo, {NAMA}" + NIM di awal halaman.
@@ -1712,15 +1721,65 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
                     break
             if words:
                 ident = [m_nim.group(1), " ".join(words)]
+    return {
+        "nim": ident[0] if len(ident) > 0 else None,
+        "nama": ident[1] if len(ident) > 1 else None,
+        "kelas": kelas,
+    }
 
+
+def _meta_server_time_ms(page: Adaptor) -> Optional[int]:
+    meta = page.css('meta[name="server-time"]')
+    if not meta:
+        return None
+    raw = (meta[0].attrib.get("content") or "").strip()
+    return int(raw) if raw.isdigit() else None
+
+
+def _exam_time_parts(raw: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    if not raw:
+        return None, None, None
+    match = re.search(
+        r"\b(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\s*[·\-–—]\s*(\d{1,2}[:.]\d{2})\s*[–\-—]\s*(\d{1,2}[:.]\d{2})",
+        raw,
+    )
+    return match.groups() if match else (None, None, None)
+
+
+def _exam_date_parts(raw: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    if not raw:
+        return None, None
+    parts = [part.strip() for part in re.split(r"\s+[–—\-]\s+", raw) if part.strip()]
+    if len(parts) >= 2:
+        return parts[0], parts[1]
+    return (parts[0], parts[0]) if parts else (None, None)
+
+
+def _exam_catatan(text: str) -> Optional[str]:
+    match = re.search(r"Absensi dilakukan melalui dosen pengawas\.?", text)
+    return match.group(0) if match else None
+
+
+def _parse_exam_article_cards(scope: Any) -> list[dict[str, Any]]:
     exams: list[dict[str, Any]] = []
-    for plan in page.css("article.jadwal-card"):
-        # Markup live 2026: kartu artikel dengan field teks "Label · Nilai".
+    for plan in scope.css("article.jadwal-card"):
         text = " ".join((plan.get_all_text() or "").split())
 
         def _m(pattern: str) -> Optional[str]:
             m = re.search(pattern, text)
             return m.group(1).strip() if m else None
+
+        titles = plan.css("h3")
+        title = " ".join((titles[0].get_all_text() or "").split()).strip() if titles else None
+        head_p = plan.css(".jc-head p")
+        header_text = " ".join((head_p[0].get_all_text() or "").split()) if head_p else ""
+        header_match = re.match(r"\s*(\d{3})\s*·\s*(.+?)\s*$", header_text)
+        kode_mtk = header_match.group(1) if header_match else (
+            _m(r"^\s*(\d{3})\s*·") or _m(r"\b(\d{3})\s*·\s*(?:LATIHAN|UTS|UAS|HER)")
+        )
+        jenis_ujian = header_match.group(2) if header_match else None
+        if not title:
+            title = _m(r"\d{3}\s*·\s*(.+?)\s+(?:Selesai|Berlangsung|Belum Dimulai|Aktif)\b")
 
         cetak = plan.css('a[href*="/cetak-ujian-pdf/"]')
         cetak_url = cetak[0].attrib.get("href") if cetak else None
@@ -1728,23 +1787,60 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
         if cetak_url and "/cetak-ujian-pdf/" in cetak_url:
             token_bukti = cetak_url.split("/cetak-ujian-pdf/", 1)[1].split("?", 1)[0].rstrip("/")
         enter_link = plan.css('a[href^="/exercise-show/"]')
+        pill = plan.css("span.jc-pill")
+        pill_text = " ".join((pill[0].get_all_text() or "").split()).strip() if pill else None
+        status = pill_text or (
+            " ".join((enter_link[0].get_all_text() or "").split()) if enter_link else
+            _m(r"\b(Selesai|Sedang Berlangsung|Berlangsung|Belum Dimulai|Aktif)\b")
+        )
+        waktu = _m(r"\b((?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\s*[·\-–—]\s*[\d.:]+\s*[–\-—]\s*[\d.:]+)")
+        tanggal_ujian = _m(r"Tanggal\s*·\s*(.+?)\s+Waktu Ujian")
+        hari, jam_mulai, jam_selesai = _exam_time_parts(waktu)
+        tanggal_mulai, tanggal_selesai = _exam_date_parts(tanggal_ujian)
         exams.append({
-            "mata_kuliah": _m(r"\d{3}\s*·\s*(.+?)\s+(?:Selesai|Berlangsung|Belum Dimulai|Aktif)\b"),
-            "waktu": _m(r"\b((?:Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\s*·\s*[\d.:]+\s*–\s*[\d.:]+)"),
+            "id": plan.attrib.get("id"),
+            "data_state": plan.attrib.get("data-state"),
+            "mata_kuliah": title,
+            "jenis_ujian": jenis_ujian,
+            "waktu": waktu,
+            "hari": hari,
+            "jam_mulai": jam_mulai,
+            "jam_selesai": jam_selesai,
             "kode_dosen": _m(r"Kode Dosen\s*·\s*(\S+)"),
-            "kode_mtk": _m(r"^\s*(\d{3})\s*·") or _m(r"\b(\d{3})\s*·\s*(?:LATIHAN|UTS|UAS|HER)"),
+            "kode_mtk": kode_mtk,
             "jenis_mtk": _m(r"Jenis MTK\s*·\s*([^·]+?)\s*·\s*SKS"),
             "sks": _m(r"SKS\s*(\d+)"),
             "no_ruang": _m(r"No Ruang\s*·\s*(\S+)"),
-            "tanggal_ujian": _m(r"Tanggal\s*·\s*(.+?)\s+Waktu Ujian"),
+            "tanggal_ujian": tanggal_ujian,
+            "tanggal_mulai": tanggal_mulai,
+            "tanggal_selesai": tanggal_selesai,
             "durasi_menit": _m(r"Waktu Ujian\s*·\s*(\d+)"),
             "soal_pg": _m(r"Soal PG\s*(\d+)"),
             "soal_essay": _m(r"Soal Essay\s*(\d+)"),
-            "status": " ".join((enter_link[0].get_all_text() or "").split()) if enter_link else _m(r"\b(Selesai|Berlangsung|Belum Dimulai)\b"),
+            "status": status,
+            "catatan": _exam_catatan(text),
             "can_enter": bool(enter_link),
             "cetak_bukti_url": cetak_url,
             "token_bukti": token_bukti,
         })
+    return exams
+
+
+def parse_exam_schedule(html: str) -> dict[str, Any]:
+    """Jadwal ujian satu jenis dari halaman /jadwal/{token} ujiankampusa.
+
+    Markup live 2026 memakai article.jadwal-card dengan h3 judul, header
+    "{kode} · {jenis ujian}", dan data-state pbl/cetak. Fixture lama
+    div.pricing-plan tetap didukung sebagai fallback. Empty-state valid lewat
+    marker "Jadwal Ujian Tidak Tersedia".
+    URL masuk ujian SENGAJA tidak diekspos: verifikasi IP/browser hanya jalan
+    di browser resmi, dan kita tidak ingin jadi pintu otomatisasi ujian.
+    """
+    page = Adaptor(html)
+    full_text = " ".join((page.get_all_text() or "").split())
+    identity = _exam_identity(page, full_text)
+
+    exams: list[dict[str, Any]] = _parse_exam_article_cards(page)
 
     for plan in page.css("div.pricing-plan"):
         titles = plan.css(".pricing-title")
@@ -1774,19 +1870,32 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
             m = re.match(r"\s*(\d+)", value)
             return m.group(1) if m else value
 
+        waktu = " ".join((save.get_all_text() or "").split()) if save else None
+        tanggal_ujian = fields.get("tanggal ujian")
+        hari, jam_mulai, jam_selesai = _exam_time_parts(waktu)
+        tanggal_mulai, tanggal_selesai = _exam_date_parts(tanggal_ujian)
         exams.append({
+            "id": None,
+            "data_state": None,
             "mata_kuliah": title.get_all_text().strip() if title else None,
-            "waktu": " ".join((save.get_all_text() or "").split()) if save else None,
+            "jenis_ujian": None,
+            "waktu": waktu,
+            "hari": hari,
+            "jam_mulai": jam_mulai,
+            "jam_selesai": jam_selesai,
             "kode_dosen": fields.get("kode dosen"),
             "kode_mtk": fields.get("kode mtk"),
             "jenis_mtk": fields.get("jenis mtk"),
             "sks": fields.get("sks"),
             "no_ruang": fields.get("no ruang"),
-            "tanggal_ujian": fields.get("tanggal ujian"),
+            "tanggal_ujian": tanggal_ujian,
+            "tanggal_mulai": tanggal_mulai,
+            "tanggal_selesai": tanggal_selesai,
             "durasi_menit": _digits(fields.get("waktu ujian")),
             "soal_pg": _digits(fields.get("jumlah soal pg")),
             "soal_essay": _digits(fields.get("jumlah soal essay")),
             "status": status_text,
+            "catatan": None,
             "can_enter": bool(enter_link),
             "cetak_bukti_url": cetak_url,
             "token_bukti": token_bukti,
@@ -1800,12 +1909,27 @@ def parse_exam_schedule(html: str) -> dict[str, Any]:
         raise ValueError("exam schedule marker missing: kartu dan empty-state tidak ditemukan")
 
     return {
-        "identity": {
-            "nim": ident[0] if len(ident) > 0 else None,
-            "nama": ident[1] if len(ident) > 1 else None,
-        },
+        "identity": identity,
         "exams": exams,
+        "is_empty": not exams,
         "empty_marker": True,  # lolos pengecekan marker di atas
+        "server_time_ms": _meta_server_time_ms(page),
+    }
+
+
+def parse_exam_dashboard(html: str) -> dict[str, Any]:
+    """Ringkasan dashboard ujian: identitas, tipe ujian, agenda hari ini."""
+    page = Adaptor(html)
+    full_text = " ".join((page.get_all_text() or "").split())
+    types = parse_exam_types(html)["types"]
+    today_exams = _parse_exam_article_cards(page)
+    today_empty = "Tidak ada jadwal untuk hari ini" in full_text
+    return {
+        "identity": _exam_identity(page, full_text),
+        "types": types,
+        "today_exams": today_exams,
+        "today_empty": today_empty,
+        "server_time_ms": _meta_server_time_ms(page),
     }
 
 
@@ -3339,6 +3463,38 @@ async def get_quiz(creds: tuple[str, str] = Depends(require_elearning_creds)):
 
 # Ujian Semester (ujiankampusa.bsi.ac.id via SSO /halaman-ujian)
 
+async def fetch_exam_server_time(nim: str, password: str) -> dict[str, Any]:
+    """Jam server resmi portal ujian untuk koreksi hitung mundur/status."""
+    raw = await pooled_elearning_client.fetch_cross_host(
+        "https://ujiankampusa.bsi.ac.id/get-server-time", nim, password
+    )
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="EXAM_SERVER_TIME_FAILED",
+                message="Respons jam server ujian tidak valid.",
+                module="elearning",
+            ),
+        ) from exc
+    if not isinstance(payload, dict) or payload.get("server_time") is None:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="EXAM_SERVER_TIME_FAILED",
+                message="Jam server ujian tidak tersedia.",
+                module="elearning",
+            ),
+        )
+    server_time = payload.get("server_time")
+    server_time_ms = payload.get("server_time_ms")
+    if server_time_ms is None and isinstance(server_time, (int, float)):
+        server_time_ms = int(server_time * 1000)
+    return {"server_time": server_time, "server_time_ms": server_time_ms}
+
+
 async def fetch_exam_schedule(nim: str, password: str, exam_type: str) -> str:
     """SSO ke ujiankampusa lalu ambil halaman /jadwal/{token} untuk satu jenis ujian."""
     dash = await pooled_elearning_client.fetch_page("/halaman-ujian", nim, password)
@@ -3370,11 +3526,64 @@ async def get_exams(creds: tuple[str, str] = Depends(require_elearning_creds)):
         ttl=120,  # token encrypted berumur pendek: jangan disajikan basi
         cache_params={"nim": nim},
     )
-    # Token SSO internal: klien cukup tahu key + label untuk memilih jenis.
+    # Token SSO internal: klien cukup tahu key, label, dan deskripsi untuk memilih jenis.
     res["data"]["types"] = [
-        {"key": t["key"], "label": t["label"]} for t in res["data"]["types"]
+        {"key": t["key"], "label": t["label"], "description": t.get("description")}
+        for t in res["data"]["types"]
     ]
     return res
+
+
+@router.get("/exams/dashboard")
+async def get_exam_dashboard(creds: tuple[str, str] = Depends(require_elearning_creds)):
+    """Ringkasan dashboard ujian: identitas, kelas, jenis ujian, dan agenda hari ini."""
+    nim, password = creds
+    res = await cached_endpoint(
+        module="elearning",
+        name="exam_dashboard",
+        fetch=lambda: pooled_elearning_client.fetch_page("/halaman-ujian", nim, password),
+        parse=parse_exam_dashboard,
+        ttl=60,
+        cache_params={"nim": nim},
+    )
+    res["data"]["types"] = [
+        {"key": t["key"], "label": t["label"], "description": t.get("description")}
+        for t in res["data"]["types"]
+    ]
+    return res
+
+
+@router.get("/exams/server-time")
+async def get_exam_server_time(creds: tuple[str, str] = Depends(require_elearning_creds)):
+    """Jam server resmi ujiankampusa untuk sinkronisasi waktu ujian."""
+    nim, password = creds
+
+    async def _offset() -> dict[str, int]:
+        data = await fetch_exam_server_time(nim, password)
+        if data["server_time_ms"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="EXAM_SERVER_TIME_FAILED",
+                    message="Jam server ujian tidak tersedia.",
+                    module="elearning",
+                ),
+            )
+        return {"offset_ms": int(data["server_time_ms"]) - int(time.time() * 1000)}
+
+    # Cache selisih jam (bukan jam itu sendiri): hemat 2 request kampus per
+    # panggilan, tapi jam yang dikembalikan tetap segar.
+    res = await cached_endpoint(
+        module="elearning",
+        name="exam_server_time",
+        fetch=_offset,
+        parse=lambda d: d,
+        ttl=30,
+        cache_params={"nim": nim},
+        allow_stale=False,
+    )
+    server_time_ms = int(time.time() * 1000) + int(res["data"]["offset_ms"])
+    return success_response(data={"server_time": server_time_ms // 1000, "server_time_ms": server_time_ms})
 
 
 @router.get("/exams/schedule")
@@ -3465,6 +3674,18 @@ ujian_router = APIRouter(prefix="/v1/ujian", tags=["Ujian Online (ujiankampusa)"
 async def get_ujian_types_alias(creds: tuple[str, str] = Depends(require_elearning_creds)):
     """Daftar jenis ujian online semester yang tersedia di portal ujiankampusa."""
     return await get_exams(creds=creds)
+
+
+@ujian_router.get("/dashboard")
+async def get_ujian_dashboard_alias(creds: tuple[str, str] = Depends(require_elearning_creds)):
+    """Ringkasan dashboard Ujian Online Kampus A."""
+    return await get_exam_dashboard(creds=creds)
+
+
+@ujian_router.get("/server-time")
+async def get_ujian_server_time_alias(creds: tuple[str, str] = Depends(require_elearning_creds)):
+    """Jam server resmi Ujian Online Kampus A."""
+    return await get_exam_server_time(creds=creds)
 
 
 @ujian_router.get("/jadwal")

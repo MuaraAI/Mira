@@ -374,14 +374,26 @@ API_DOCS_DATA: dict[str, Any] = {
                 "path": "/v1/elearning/exams",
                 "method": "GET",
                 "auth": "Session / API Key",
-                "description": "Daftar jenis ujian semester Ujian Online BSI (latihan, UTS, UAS, pengganti, HER).",
+                "description": "Daftar jenis ujian semester Ujian Online BSI (latihan, UTS, UAS, pengganti, HER) beserta deskripsi singkat.",
+            },
+            {
+                "path": "/v1/elearning/exams/dashboard",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Ringkasan dashboard Ujian Online: identitas (NIM, nama, kelas), jenis ujian, dan agenda hari ini.",
+            },
+            {
+                "path": "/v1/elearning/exams/server-time",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Jam server resmi ujiankampusa (server_time dan server_time_ms) untuk sinkronisasi hitung mundur.",
             },
             {
                 "path": "/v1/elearning/exams/{exam_type}",
                 "method": "GET",
                 "auth": "Session / API Key",
                 "params": {"exam_type": "latihan | uts | uas | uts-pengganti | uas-pengganti | her | her-pengganti | her-khusus"},
-                "description": "Jadwal ujian satu jenis dari Ujian Online BSI: mata kuliah, ruang, tanggal, durasi, jumlah soal, dan status berlangsung. URL masuk ujian sengaja tidak diekspos.",
+                "description": "Jadwal ujian satu jenis dari Ujian Online BSI: mata kuliah, ruang, tanggal, durasi, jumlah soal, status/mode (termasuk PBL), catatan pengawas, kelas, dan jam server. URL masuk ujian sengaja tidak diekspos.",
             },
             {
                 "path": "/v1/elearning/exams/proof/download",

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.elearning import parse_exam_schedule, parse_exam_types
+from app.modules.elearning import parse_exam_dashboard, parse_exam_schedule, parse_exam_types
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -100,6 +100,63 @@ def test_parse_exam_schedule_empty_state_is_valid(empty_html):
     assert data["exams"] == []
     assert data["empty_marker"] is True
     assert data["identity"]["nim"] == "15260001"
+
+
+def test_parse_exam_schedule_live_pbl_cards():
+    html = (FIXTURES / "uk_schedule_pbl.html").read_text(encoding="utf-8")
+    data = parse_exam_schedule(html)
+
+    assert data["identity"] == {
+        "nim": "12345678",
+        "nama": "DUMMY NAME",
+        "kelas": "12.1A.01",
+    }
+    assert data["server_time_ms"] == 1797614723798
+    assert data["is_empty"] is False
+    assert len(data["exams"]) == 2
+
+    pbl = data["exams"][0]
+    assert pbl["id"] == "mtk-104-12a10a"
+    assert pbl["data_state"] == "pbl"
+    assert pbl["mata_kuliah"] == "BAHASA INGGRIS I"
+    assert pbl["jenis_ujian"] == "UTS"
+    assert pbl["kode_mtk"] == "104"
+    assert pbl["jenis_mtk"] == "PBL"
+    assert pbl["status"] == "PBL"
+    assert pbl["catatan"] == "Absensi dilakukan melalui dosen pengawas"
+    assert pbl["hari"] == "Selasa"
+    assert pbl["jam_mulai"] == "09:10"
+    assert pbl["jam_selesai"] == "10:10"
+    assert pbl["tanggal_mulai"] == "10 November 2026"
+    assert pbl["tanggal_selesai"] == "10 November 2026"
+    assert pbl["can_enter"] is False
+
+    done = data["exams"][1]
+    assert done["mata_kuliah"] == "LOGIKA DAN ALGORITMA"
+    assert done["jenis_mtk"] == "PG ONLINE"
+    assert done["status"] == "Selesai"
+    assert done["catatan"] is None
+    assert done["token_bukti"] == "eyJkdW1teS10b2tlbg="
+
+
+def test_parse_exam_types_descriptions_from_v2_dashboard():
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+    types = parse_exam_types(html)["types"]
+    by_key = {t["key"]: t for t in types}
+
+    assert by_key["uts"]["description"] == "Ujian Tengah Semester"
+    assert by_key["uas-pengganti"]["description"] == "Susulan UAS"
+
+
+def test_parse_exam_dashboard_v2():
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+    data = parse_exam_dashboard(html)
+
+    assert data["identity"]["kelas"] == "12.1A.01"
+    assert data["today_empty"] is True
+    assert data["today_exams"] == []
+    assert data["server_time_ms"] == 1797615385914
+    assert len(data["types"]) == 8
 
 
 # ---------- router ----------
@@ -264,6 +321,86 @@ def test_parse_exam_schedule_halo_identity_fallback():
 
 
 @pytest.mark.asyncio
+async def test_exam_dashboard_endpoint():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    html = (FIXTURES / "uk_dashboard_v2.html").read_text(encoding="utf-8")
+
+    async def fake_fetch(path, nim, password):
+        return html
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_page", fake_fetch
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/dashboard")
+            alias = await ac.get("/v1/ujian/dashboard")
+
+    assert r.status_code == 200
+    body = r.json()["data"]
+    assert body["identity"]["kelas"] == "12.1A.01"
+    assert body["today_empty"] is True
+    assert body["types"][1]["description"] == "Ujian Tengah Semester"
+    assert all("token" not in t for t in body["types"])
+    assert alias.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_exam_server_time_endpoint():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    calls = []
+
+    async def fake_cross(url, nim, password):
+        assert url == "https://ujiankampusa.bsi.ac.id/get-server-time"
+        calls.append(url)
+        return '{"server_time":1797615650,"server_time_ms":1797615650008}'
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_cross_host", fake_cross
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/server-time")
+            alias = await ac.get("/v1/ujian/server-time")
+
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert abs(data["server_time_ms"] - 1797615650008) < 5000
+    assert data["server_time"] == data["server_time_ms"] // 1000
+    assert alias.status_code == 200
+    assert len(calls) == 1  # panggilan kedua memakai selisih jam dari cache
+
+
+@pytest.mark.asyncio
+async def test_exam_server_time_invalid_payload():
+    from unittest.mock import patch
+
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    async def fake_cross(url, nim, password):
+        return "<html>login</html>"
+
+    with _mock_redis(), patch(
+        "app.modules.elearning.pooled_elearning_client.fetch_cross_host", fake_cross
+    ):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r = await ac.get("/v1/elearning/exams/server-time")
+
+    assert r.status_code == 502
+    assert r.json()["error"]["code"] == "EXAM_SERVER_TIME_FAILED"
+
+
+@pytest.mark.asyncio
 async def test_exam_schedule_type_her_khusus_valid(monkeypatch):
     """Jenis valid yang ada di fixture harus 200 (regresi untuk allowlist jenis)."""
     from unittest.mock import patch
@@ -387,3 +524,15 @@ async def test_exam_schedule_query_and_ujian_router(monkeypatch, dashboard_html,
             assert "types" in r3.json()["data"]
     finally:
         app.dependency_overrides.pop(require_elearning_creds, None)
+
+
+def test_exam_card_without_h3_falls_back_to_text_title():
+    """Regresi: fallback judul tanpa grup tangkap memicu IndexError."""
+    from app.modules.elearning import parse_exam_schedule
+
+    html = """<html><body><article class="jadwal-card"><div class="jc-head"><p>104 · UTS</p></div>
+<div>104 · UTS BAHASA INGGRIS I Selesai Selasa · 09:10 – 10:10 No Ruang · EN2-P1
+Tanggal · 10 November 2026 – 10 November 2026 Waktu Ujian · 60</div></article></body></html>"""
+    exam = parse_exam_schedule(html)["exams"][0]
+    assert exam["mata_kuliah"].endswith("BAHASA INGGRIS I")
+    assert exam["no_ruang"] == "EN2-P1"

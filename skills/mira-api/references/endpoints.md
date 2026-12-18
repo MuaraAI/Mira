@@ -81,8 +81,8 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `GET /v1/elearning/materials` · `/learning-media` · `/materials/download` | Bahan ajar, video/slide pembelajaran, unduh ZIP paket materi |
 | `GET /v1/elearning/quiz` · `/quiz/questions` · `/quiz/question` | Daftar kuis & pratinjau soal kuis |
 | `POST /v1/elearning/quiz/answer` · `/quiz/finish` | **[WRITE]** Kirim jawaban soal · selesaikan kuis |
-| `GET /v1/elearning/exams` · `/exams/{exam_type}` · `/exams/schedule` · `/exams/proof/download` | Jadwal & bukti PDF ujian MyBest |
-| `GET /v1/ujian/jadwal` · `GET /v1/ujian/types` · `GET /v1/ujian/cetak-pdf` | Jadwal & cetak PDF bukti Ujian Online Kampus A |
+| `GET /v1/elearning/exams` · `/exams/dashboard` · `/exams/server-time` · `/exams/{exam_type}` · `/exams/schedule` · `/exams/proof/download` | Tipe + deskripsi, dashboard/agenda, jam server, jadwal PBL/online, & bukti PDF ujian |
+| `GET /v1/ujian/dashboard` · `GET /v1/ujian/server-time` · `GET /v1/ujian/jadwal` · `GET /v1/ujian/types` · `GET /v1/ujian/cetak-pdf` | Ringkasan dashboard, jam server, jadwal & cetak PDF bukti Ujian Online Kampus A |
 | `GET /v1/elearning/grades` · `/courses/{course_id}/grades` | Rekap nilai tugas & kuis |
 | `GET /v1/elearning/discussions` · `/discussions/comments` · `/discussions/download` | Topik diskusi, utas komentar, unduh lampiran |
 | `POST /v1/elearning/discussions` · `/discussions/comments` · `/discussions/delete` | **[WRITE]** Buat topik baru · balas komentar · hapus topik |

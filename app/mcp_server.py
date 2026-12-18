@@ -656,7 +656,7 @@ async def mira_get_quiz(session_token: Optional[str] = None, api_key: Optional[s
 
 @server.tool(
     name="mira_get_exams",
-    description="Daftar jenis ujian semester yang tersedia di Ujian Online BSI: latihan, UTS, UAS, pengganti, dan HER.",
+    description="Daftar jenis ujian semester yang tersedia di Ujian Online BSI: latihan, UTS, UAS, pengganti, dan HER, lengkap dengan deskripsi singkat.",
 )
 async def mira_get_exams(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
     res = await _api_get("/v1/elearning/exams", session_token=session_token, api_key=api_key)
@@ -665,7 +665,7 @@ async def mira_get_exams(session_token: Optional[str] = None, api_key: Optional[
 
 @server.tool(
     name="mira_get_exam_schedule",
-    description="Jadwal ujian satu jenis dari Ujian Online BSI (pilih: latihan, uts, uas, uts-pengganti, uas-pengganti, her, her-pengganti, her-khusus). Memuat mata kuliah, ruang, tanggal, durasi, jumlah soal, dan status berlangsung.",
+    description="Jadwal ujian satu jenis dari Ujian Online BSI (pilih: latihan, uts, uas, uts-pengganti, uas-pengganti, her, her-pengganti, her-khusus). Memuat mata kuliah, ruang, tanggal, durasi, jumlah soal, status/mode termasuk PBL, catatan pengawas, kelas, dan jam server.",
 )
 async def mira_get_exam_schedule(
     exam_type: str,

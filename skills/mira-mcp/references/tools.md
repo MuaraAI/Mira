@@ -104,8 +104,8 @@ Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 | `mira_submit_kuesioner` | `survey`, `answers`, `session_token?`, `api_key?` | **[WRITE]** Kirim jawaban kuesioner SIAKAD (gerbang nilai-murni) |
 | `mira_get_quiz` | `session_token?`, `api_key?` | Jadwal kuis latihan dan ujian online MyBest |
 | `mira_get_quiz_questions` | `token?`, `quiz_url?`, `session_token?`, `api_key?` | Pratinjau soal pilihan ganda kuis & sisa waktu hitung mundur |
-| `mira_get_exams` | `session_token?`, `api_key?` | Jenis ujian Ujian Online BSI (latihan, UTS, UAS, pengganti, HER) |
-| `mira_get_exam_schedule` | `exam_type`, `session_token?`, `api_key?` | Jadwal ujian (matkul, ruang, tanggal, durasi, jumlah soal, status) |
+| `mira_get_exams` | `session_token?`, `api_key?` | Jenis ujian Ujian Online BSI (latihan, UTS, UAS, pengganti, HER) + deskripsi |
+| `mira_get_exam_schedule` | `exam_type`, `session_token?`, `api_key?` | Jadwal ujian (matkul, ruang, tanggal, durasi, jumlah soal, status/mode PBL, catatan, kelas) |
 | `mira_submit_quiz_answer` | `id_soal`, `data_jawab`, `csrf_token?`, `session_token?`, `api_key?` | **[WRITE]** Kirim jawaban satu butir soal kuis; `data_jawab` = nilai `opsi[].data_jawab` dari `mira_get_quiz_questions` |
 | `mira_get_grades_recap` | `token?`, `session_token?`, `api_key?` | Rekap nilai tugas & kuis per pertemuan beserta catatan dosen |
 | `mira_get_course_grades` | `course_id`, `session_token?`, `api_key?` | Rincian nilai tugas satu mata kuliah |
