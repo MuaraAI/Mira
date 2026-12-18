@@ -6,7 +6,8 @@ import urllib.parse
 from typing import Any, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from lxml import html as lxml_html
 from pydantic import BaseModel, Field
 from scrapling.parser import Adaptor
 
@@ -24,6 +25,7 @@ from app.upstream_session import (
     UpstreamSession,
     apply_session_cookies,
     classify_login_failure,
+    is_logged_out_response,
 )
 from app.proxy import get_proxy
 from app.router_helper import cached_endpoint
@@ -171,6 +173,169 @@ def parse_grades_meta(html: str) -> dict[str, Any]:
     gate = parse_grades_gate(html)
     items = [] if gate else parse_grades(html)
     return {"items": items, "gate": gate}
+
+
+def parse_nilai_uts(html: str) -> list[dict[str, Any]]:
+    """Parse tabel nilai murni UTS berbasis OCR dari /mahasiswa/nilai-uts."""
+    page = Adaptor(html)
+    results: list[dict[str, Any]] = []
+    for table in page.css("table"):
+        headers = [" ".join(th.get_all_text().split()).lower() for th in table.css("thead th, tr th")]
+        if "kode" not in headers or "keterangan" not in headers:
+            continue
+
+        def col(name: str) -> Optional[int]:
+            return headers.index(name) if name in headers else None
+
+        i_no, i_kode = col("no"), col("kode")
+        i_nama, i_ket = col("mata kuliah"), col("keterangan")
+        for row in table.css("tbody tr"):
+            cells = row.css("td")
+            if len(cells) < 4 or (len(cells) == 1 and cells[0].attrib.get("colspan")):
+                continue
+            values = [" ".join(cell.get_all_text().split()) for cell in cells]
+            if i_kode is None or i_kode >= len(values) or not re.fullmatch(r"[A-Za-z0-9_-]+", values[i_kode]):
+                continue
+            keterangan = values[i_ket] if i_ket is not None and i_ket < len(values) else ""
+            nilai_match = re.search(r"\bN\s*:\s*([\d.]+)", keterangan, re.IGNORECASE)
+            try:
+                nilai: Optional[float] = float(nilai_match.group(1)) if nilai_match else None
+            except ValueError:
+                nilai = None
+            item_id = hashlib.sha256(
+                f"{values[i_kode]}:{values[i_nama] if i_nama is not None and i_nama < len(values) else ''}".encode()
+            ).hexdigest()[:12]
+            results.append({
+                "id": item_id,
+                "no": values[i_no] if i_no is not None and i_no < len(values) else None,
+                "kode": values[i_kode],
+                "mata_kuliah": values[i_nama] if i_nama is not None and i_nama < len(values) else "",
+                "keterangan": keterangan,
+                "nilai": nilai,
+            })
+    return results
+
+
+def parse_nilai_page(html: str) -> dict[str, Any]:
+    """Nilai UTS/UAS/HER plus gate rilis bila halaman belum menampilkan tabel."""
+    gate = parse_grades_gate(html)
+    return {"items": [] if gate else parse_nilai_uts(html), "gate": gate}
+
+
+def parse_kritik_saran(html: str) -> list[dict[str, Any]]:
+    """Riwayat kritik/saran mahasiswa dari /mahasiswa/kritik-saran."""
+    page = Adaptor(html)
+    results: list[dict[str, Any]] = []
+    for table in page.css("table"):
+        headers = [" ".join(th.get_all_text().split()).lower() for th in table.css("thead th, tr th")]
+        if not {"tanggal", "isi", "jawaban"}.issubset(headers):
+            continue
+        indexes = {name: headers.index(name) for name in headers}
+        for row in table.css("tbody tr"):
+            cells = row.css("td")
+            if len(cells) < 3 or (len(cells) == 1 and cells[0].attrib.get("colspan")):
+                continue
+            values = [" ".join(cell.get_all_text().split()) for cell in cells]
+            item = {
+                "no": values[indexes["#"] ] if "#" in indexes and indexes["#"] < len(values) else None,
+                "tanggal": values[indexes["tanggal"]] if indexes["tanggal"] < len(values) else "",
+                "isi": values[indexes["isi"]] if indexes["isi"] < len(values) else "",
+                "jawaban": values[indexes["jawaban"]] if indexes["jawaban"] < len(values) else "",
+            }
+            if not any(item[key] for key in ("tanggal", "isi", "jawaban")):
+                continue
+            item["id"] = hashlib.sha256(f"{item['tanggal']}:{item['isi']}".encode()).hexdigest()[:12]
+            results.append(item)
+    return results
+
+
+def _select_options(page: Adaptor, name: str) -> list[dict[str, str]]:
+    nodes = page.css(f"select[name='{name}']")
+    if not nodes:
+        return []
+    options = []
+    for option in nodes[0].css("option"):
+        value = option.attrib.get("value", "")
+        label = " ".join(option.get_all_text().split())
+        if value or label:
+            options.append({"value": value, "label": label})
+    return options
+
+
+def _document_links(page: Adaptor) -> list[dict[str, str]]:
+    seen = set()
+    results = []
+    for anchor in page.css("a[href]"):
+        href = (anchor.attrib.get("href") or "").strip()
+        if not href or href.startswith(("#", "javascript:")):
+            continue
+        lower = href.lower()
+        if not any(marker in lower for marker in (".pdf", "/mhs_download/", "download")):
+            continue
+        if href in seen:
+            continue
+        seen.add(href)
+        title = " ".join(anchor.get_all_text().split()) or href.rsplit("/", 1)[-1]
+        results.append({"title": title, "url": href})
+    return results
+
+
+def parse_perubahan_ujian_page(html: str) -> dict[str, Any]:
+    """Filter dan hasil dokumen perubahan ujian."""
+    page = Adaptor(html)
+    return {
+        "filters": {
+            "jenis_ujian": _select_options(page, "jenis_ujian"),
+            "periode": _select_options(page, "periode"),
+            "kampus": _select_options(page, "kampus"),
+        },
+        "items": _document_links(page),
+    }
+
+
+def parse_sk_akreditasi_page(html: str) -> dict[str, Any]:
+    """Opsi program studi dan dokumen SK/sertifikat akreditasi."""
+    page = Adaptor(html)
+    return {
+        "options": _select_options(page, "universitas"),
+        "items": _document_links(page),
+    }
+
+
+def parse_surat_history(html: str) -> list[dict[str, Any]]:
+    """Riwayat pengajuan surat keterangan/surat riset."""
+    page = Adaptor(html)
+    results: list[dict[str, Any]] = []
+    for table in page.css("table"):
+        headers = [" ".join(th.get_all_text().split()).lower() for th in table.css("thead th, tr th")]
+        if "tanggal" not in headers or "keterangan" not in headers:
+            continue
+        indexes = {name: headers.index(name) for name in headers}
+        for row in table.css("tbody tr"):
+            cells = row.css("td")
+            if len(cells) < 3 or (len(cells) == 1 and cells[0].attrib.get("colspan")):
+                continue
+            values = [" ".join(cell.get_all_text().split()) for cell in cells]
+            def pick(name: str) -> Optional[str]:
+                index = indexes.get(name)
+                return values[index] if index is not None and index < len(values) else None
+            item = {
+                "no": pick("no.") or pick("no"),
+                "tanggal": pick("tanggal"),
+                "nomor_surat": pick("nomor surat"),
+                "keterangan": pick("keterangan"),
+                "proses": pick("proses"),
+                "respon_baak": pick("respon baak"),
+            }
+            if not any(item.values()):
+                continue
+            item["id"] = hashlib.sha256(
+                f"{item.get('tanggal')}:{item.get('nomor_surat')}:{item.get('keterangan')}".encode()
+            ).hexdigest()[:12]
+            links = [a.attrib.get("href") for a in row.css("a[href]") if a.attrib.get("href")]
+            item["link"] = links[0] if links else None
+            results.append(item)
+    return results
 
 
 def _kws(text: Any) -> str:
@@ -1341,6 +1506,131 @@ class StudentV2Client(UpstreamSession):
         # Sesi upstream sliding 45 menit; login ulang hanya saat kampus balas halaman login.
         return self.authed_request("GET", path, nim, password).text
 
+    def fetch_json(
+        self,
+        path: str,
+        nim: str,
+        password: str,
+        method: str = "GET",
+        json_body: Optional[dict[str, Any]] = None,
+        headers: Optional[dict[str, str]] = None,
+    ) -> Any:
+        req_headers = dict(self.HEADERS)
+        req_headers.update(headers or {})
+        resp = self.authed_request(
+            method,
+            path,
+            nim,
+            password,
+            headers=req_headers,
+            json=json_body,
+        )
+        if resp.status_code == 204:
+            return None
+        if resp.status_code != 200 or is_logged_out_response(resp):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPSTREAM_ERROR",
+                    message=f"Endpoint SIAKAD mengembalikan status {resp.status_code}",
+                    module="studentv2",
+                ),
+            )
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="UPSTREAM_ERROR", message="Respons SIAKAD bukan JSON", module="studentv2"),
+            ) from exc
+
+    def submit_form(
+        self,
+        page_path: str,
+        action_marker: str,
+        values: dict[str, Any],
+        nim: str,
+        password: str,
+        action_path: Optional[str] = None,
+    ) -> httpx.Response:
+        page = self.authed_request("GET", page_path, nim, password)
+        if page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka form SIAKAD", module="studentv2"),
+            )
+        tree = lxml_html.fromstring(page.text)
+        forms = tree.xpath(f".//form[contains(@action, '{action_marker}')]")
+        if not forms:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_response(code="FORM_NOT_FOUND", message="Form SIAKAD tidak ditemukan", module="studentv2"),
+            )
+        form = forms[0]
+        payload: dict[str, Any] = {}
+        for inp in form.xpath(".//input[@name]"):
+            if (inp.attrib.get("type") or "").lower() in ("submit", "button", "file"):
+                continue
+            payload[inp.attrib["name"]] = inp.attrib.get("value", "")
+        payload.update(values)
+        if action_path is None:
+            action = form.attrib.get("action", "")
+            action_path = urllib.parse.urlparse(action).path or action_marker
+        resp = self.get_client().post(
+            self.resolve_url(action_path),
+            data=payload,
+            headers=self.HEADERS,
+        )
+        if resp.status_code not in (200, 302) or is_logged_out_response(resp):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="SUBMIT_FAILED",
+                    message=f"SIAKAD menolak pengajuan (status {resp.status_code})",
+                    module="studentv2",
+                ),
+            )
+        return resp
+
+    def lookup_mahasiswa(self, target_nim: str, nim: str, password: str) -> dict[str, Any]:
+        page = self.authed_request("GET", "/mahasiswa/surat-riset/template", nim, password)
+        if page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka form surat riset", module="studentv2"),
+            )
+        tree = lxml_html.fromstring(page.text)
+        tokens = tree.xpath("//meta[@name='csrf-token']/@content")
+        headers = {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/json",
+        }
+        if tokens:
+            headers["X-CSRF-TOKEN"] = tokens[0]
+        resp = self.get_client().post(
+            self.resolve_url("/mahasiswa/get-mahasiswa-by-nim"),
+            json={"nim": target_nim},
+            headers={**self.HEADERS, **headers},
+        )
+        if resp.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="LOOKUP_FAILED",
+                    message=f"Gagal mencari mahasiswa (status {resp.status_code})",
+                    module="studentv2",
+                ),
+            )
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="LOOKUP_FAILED", message="Respons lookup bukan JSON", module="studentv2"),
+            ) from exc
+        return data if isinstance(data, dict) else {"data": data}
+
 class PooledStudentV2Client:
     """Fasade client dengan pool sesi per-NIM.
 
@@ -1366,6 +1656,46 @@ class PooledStudentV2Client:
             if isinstance(detail, dict) and detail.get("code") == "AUTH_EXPIRED":
                 self._pool.invalidate(nim)
             raise
+
+    async def fetch_json(
+        self,
+        path: str,
+        nim: str,
+        password: str,
+        method: str = "GET",
+        json_body: Optional[dict[str, Any]] = None,
+        headers: Optional[dict[str, str]] = None,
+    ) -> Any:
+        client = self._pool.get(nim)
+        return await retry_async(
+            lambda: client.fetch_json(path, nim, password, method, json_body, headers),
+            attempts=1,
+            base_delay=1.0,
+        )
+
+    async def submit_form(
+        self,
+        page_path: str,
+        action_marker: str,
+        values: dict[str, Any],
+        nim: str,
+        password: str,
+        action_path: Optional[str] = None,
+    ) -> httpx.Response:
+        client = self._pool.get(nim)
+        return await retry_async(
+            lambda: client.submit_form(page_path, action_marker, values, nim, password, action_path),
+            attempts=1,
+            base_delay=1.0,
+        )
+
+    async def lookup_mahasiswa(self, target_nim: str, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(
+            lambda: client.lookup_mahasiswa(target_nim, nim, password),
+            attempts=1,
+            base_delay=1.0,
+        )
 
     async def post_page(
         self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None
@@ -1439,6 +1769,141 @@ async def get_grades(creds: tuple[str, str] = Depends(require_studentv2_creds)):
         ttl=settings.TTL_GRADES,
         cache_params={"nim": nim},
     )
+
+
+class KritikSaranPayload(BaseModel):
+    jenisnya: str = Field(..., min_length=1, max_length=50, description="Jenis kendala, mis. nilai atau pembayaran")
+    bentuk: str = Field(..., pattern=r"^(saran|kendala)$", description="Bentuk masukan")
+    saran: str = Field(..., min_length=1, max_length=2000, description="Isi kendala, kritik, atau saran")
+
+
+class MahasiswaLookupPayload(BaseModel):
+    nim: str = Field(..., pattern=r"^\d{5,15}$", description="NIM mahasiswa yang dicari")
+
+
+def _nilai_endpoint(path: str, name: str):
+    @router.get(f"/{name.replace('_', '-')}")
+    async def _handler(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+        nim, password = creds
+        return await cached_endpoint(
+            module="studentv2",
+            name=name,
+            fetch=lambda: studentv2_client.fetch_page(path, nim, password),
+            parse=parse_nilai_page,
+            ttl=settings.TTL_GRADES,
+            cache_params={"nim": nim},
+        )
+
+    return _handler
+
+
+_nilai_uts_endpoint = _nilai_endpoint("/mahasiswa/nilai-uts", "nilai-uts")
+_nilai_uas_endpoint = _nilai_endpoint("/mahasiswa/nilai-uas", "nilai-uas")
+_nilai_her_endpoint = _nilai_endpoint("/mahasiswa/nilai-her", "nilai-her")
+
+
+@router.get("/kritik-saran")
+async def get_kritik_saran(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+    nim, password = creds
+    html = await studentv2_client.fetch_page("/mahasiswa/kritik-saran", nim, password)
+    return success_response(data=parse_kritik_saran(html))
+
+
+@router.post("/kritik-saran")
+async def post_kritik_saran(
+    body: KritikSaranPayload,
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    await studentv2_client.submit_form(
+        page_path="/mahasiswa/kritik-saran",
+        action_marker="/mahasiswa/simpan-saran",
+        values={"jenisnya": body.jenisnya, "bentuk": body.bentuk, "saran": body.saran},
+        nim=nim,
+        password=password,
+    )
+    return success_response(data={"status": "success", "message": "Kritik/saran berhasil dikirim ke SIAKAD"})
+
+
+@router.get("/download-perubahan-ujian")
+async def get_download_perubahan_ujian(
+    jenis_ujian: Optional[str] = Query(default=None, max_length=30),
+    periode: Optional[str] = Query(default=None, max_length=60),
+    kampus: Optional[str] = Query(default=None, max_length=80),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    filters = {k: v for k, v in (("jenis_ujian", jenis_ujian), ("periode", periode), ("kampus", kampus)) if v}
+    if filters:
+        path = "/download-perubahan-ujian/hasil?" + urllib.parse.urlencode(filters)
+    else:
+        path = "/mahasiswa/download-perubahan-ujian"
+    html = await studentv2_client.fetch_page(path, nim, password)
+    return success_response(data=parse_perubahan_ujian_page(html))
+
+
+@router.get("/sk-akreditasi")
+async def get_sk_akreditasi(
+    universitas: Optional[str] = Query(default=None, max_length=120),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    path = "/mahasiswa/sk-akreditasi"
+    if universitas:
+        path += "?" + urllib.parse.urlencode({"universitas": universitas})
+    html = await studentv2_client.fetch_page(path, nim, password)
+    return success_response(data=parse_sk_akreditasi_page(html))
+
+
+@router.get("/info-pkl")
+async def get_info_pkl(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+    nim, password = creds
+    data = await studentv2_client.fetch_json(
+        "/mahasiswa/beranda/info-pkl",
+        nim,
+        password,
+        headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+    )
+    return success_response(data=data)
+
+
+@router.get("/lecturer-schedule/{kode}")
+async def get_lecturer_schedule(
+    kode: str = Path(..., pattern=r"^[A-Za-z0-9_-]{1,20}$"),
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    data = await studentv2_client.fetch_json(
+        f"/get-jadwal-dosen/{kode}",
+        nim,
+        password,
+        headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+    )
+    return success_response(data=data)
+
+
+@router.post("/mahasiswa-by-nim")
+async def lookup_mahasiswa_by_nim(
+    body: MahasiswaLookupPayload,
+    creds: tuple[str, str] = Depends(require_studentv2_creds),
+):
+    nim, password = creds
+    result = await studentv2_client.lookup_mahasiswa(body.nim, nim, password)
+    return success_response(data=result)
+
+
+@router.get("/surat-keterangan-bsi")
+async def get_surat_keterangan_bsi(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+    nim, password = creds
+    html = await studentv2_client.fetch_page("/mahasiswa/surat-keterangan-bsi", nim, password)
+    return success_response(data=parse_surat_history(html))
+
+
+@router.get("/surat-keterangan")
+async def get_surat_keterangan(creds: tuple[str, str] = Depends(require_studentv2_creds)):
+    nim, password = creds
+    html = await studentv2_client.fetch_page("/mahasiswa/surat-keterangan", nim, password)
+    return success_response(data=parse_surat_history(html))
 
 @router.get("/kuesioner")
 async def get_kuesioner_surveys(creds: tuple[str, str] = Depends(require_studentv2_creds)):
