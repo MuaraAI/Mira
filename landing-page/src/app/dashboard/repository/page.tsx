@@ -45,6 +45,15 @@ interface Facet {
   id: string;
   name: string;
   count: number | null;
+  start?: number;
+  end?: number;
+}
+
+// Data tahun dari kampus berisi entri rusak (mis. "Tahun 520220202"): tampilkan rentang wajar saja, terbaru dulu.
+const MAX_YEAR = new Date().getFullYear() + 1;
+const validYear = (n?: number) => n != null && n >= 1950 && n <= MAX_YEAR;
+function visibleFacets(kind: string, items: Facet[]) {
+  return kind === "years" ? items.filter((f) => validYear(f.start) && validYear(f.end)).reverse() : items;
 }
 
 interface ItemDetail extends RepoItem {
@@ -279,7 +288,7 @@ export default function RepositoryPage() {
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                {(facetApi.data?.items ?? []).map((f) => {
+                {visibleFacets(facetKind, facetApi.data?.items ?? []).map((f) => {
                   const active = filter?.kind === facetKind && filter.id === f.id;
                   return (
                     <button
