@@ -48,6 +48,9 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
+          # Job ini tidak meng-install dependency. Cache aktif membuat post-step gagal
+          # ("cache path does not exist") saat requirements.txt berubah (PR Dependabot).
+          enable-cache: false
 
       - name: Find changed Python files
         id: changed

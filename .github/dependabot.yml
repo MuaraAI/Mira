@@ -36,6 +36,15 @@ updates:
     labels:
       - "dependencies"
       - "frontend"
+    # Major di bawah ini butuh migrasi manual (Next 16, Tailwind 4) atau harus
+    # mengikuti versi Node runtime CI/VPS (22), bukan rilis @types/node terbaru.
+    ignore:
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns:
