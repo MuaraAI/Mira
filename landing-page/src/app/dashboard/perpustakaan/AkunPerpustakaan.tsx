@@ -125,7 +125,8 @@ export function AkunPerpustakaan() {
   const current = SECTIONS.find((s) => s.key === section)!;
   const totalPages = Math.max(1, Math.ceil((tableApi.data?.total ?? 0) / PER_PAGE));
   const profile = profileApi.data;
-  const activities = dashApi.data?.aktivitas ?? [];
+  // Login dicatat tiap Mira memperbarui sesi E-Library: bukan aktivitas user, jadi disaring.
+  const activities = (dashApi.data?.aktivitas ?? []).filter((a) => !/melakukan login/i.test(a.teks));
 
   return (
     <div className="space-y-6">
