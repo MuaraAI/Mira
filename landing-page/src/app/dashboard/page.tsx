@@ -9,6 +9,7 @@ import {
   BookOpen,
   Award,
   Library,
+  BookMarked,
   HelpCircle,
 } from "lucide-react";
 import { useApi, AuthMeResponse } from "@/lib/api";
@@ -541,20 +542,19 @@ export default function DashboardOverviewPage() {
           Layanan Kampus
         </h2>
 
-        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
+        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
           {[
             { href: "/dashboard/materi", title: "Bahan Ajar", desc: "Slide & Modul", icon: BookOpen },
             { href: "/dashboard/kuis", title: "Kuis Online", desc: "Jadwal & Latihan", icon: HelpCircle },
             { href: "/dashboard/nilai", title: "Nilai & KHS", desc: "Transkrip Nilai", icon: GraduationCap },
             { href: "/dashboard/ujian", title: "Kartu Ujian", desc: "Jadwal UTS & UAS", icon: Award },
-            { href: "/dashboard/perpustakaan", title: "Perpustakaan", desc: "Katalog OPAC", icon: Library, span: true },
+            { href: "/dashboard/perpustakaan", title: "Perpustakaan", desc: "Katalog OPAC", icon: Library },
+            { href: "/dashboard/repository", title: "Repository", desc: "Skripsi & Riset", icon: BookMarked },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#FAFDFE] ${
-                item.span ? "col-span-2 sm:col-span-1" : ""
-              }`}
+              className="group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#FAFDFE]"
             >
               <item.icon
                 className="h-4 w-4 text-secondary transition-colors group-hover:text-[#0369A1]"
