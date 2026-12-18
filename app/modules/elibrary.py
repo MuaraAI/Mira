@@ -910,7 +910,6 @@ class PooledElibraryClient:
         )
 
     async def _run(self, nim: str, fn):
-        client = self._pool.get(nim)
         try:
             return await retry_async(fn, attempts=3, base_delay=1.0)
         except HTTPException as exc:
