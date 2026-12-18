@@ -1,0 +1,5 @@
+[
+  {"id": 3, "count": 13996, "name": "Berita", "slug": "berita", "link": "https://news.bsi.ac.id/category/berita/", "taxonomy": "category", "parent": 0},
+  {"id": 15, "count": 1594, "name": "Pendidikan", "slug": "pendidikan", "link": "https://news.bsi.ac.id/category/pendidikan/", "taxonomy": "category", "parent": 0},
+  {"id": 1, "count": 313, "name": "Uncategorized", "slug": "uncategorized", "link": "https://news.bsi.ac.id/category/uncategorized/", "taxonomy": "category", "parent": 0}
+]

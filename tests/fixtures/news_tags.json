@@ -1,0 +1,4 @@
+[
+  {"id": 11120, "count": 2, "name": "Kultur", "slug": "kultur", "link": "https://news.bsi.ac.id/tag/kultur/", "taxonomy": "post_tag", "parent": 0},
+  {"id": 11121, "count": 1, "name": "Kampus", "slug": "kampus", "link": "https://news.bsi.ac.id/tag/kampus/", "taxonomy": "post_tag", "parent": 0}
+]

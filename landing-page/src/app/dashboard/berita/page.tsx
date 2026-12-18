@@ -19,6 +19,17 @@ interface NewsItem {
   excerpt: string;
 }
 
+interface NewsPage {
+  items: NewsItem[];
+  pagination: {
+    page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+    has_more: boolean;
+  };
+}
+
 const NAMED_ENTITIES: Record<string, string> = {
   amp: "&",
   lt: "<",
@@ -61,8 +72,8 @@ function formatDate(raw: string) {
 }
 
 export default function BeritaPage() {
-  const newsApi = useApi<NewsItem[]>("/v1/news?per_page=20");
-  const news = newsApi.data ?? [];
+  const newsApi = useApi<NewsPage>("/v1/news?per_page=20");
+  const news = newsApi.data?.items ?? [];
 
   return (
     <div className="min-w-0 space-y-6">

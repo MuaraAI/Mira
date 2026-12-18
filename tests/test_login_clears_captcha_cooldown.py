@@ -64,7 +64,7 @@ async def test_successful_login_clears_captcha_cooldown(monkeypatch, tmp_path):
         AsyncMock(return_value=SimpleNamespace(allowed=True, retry_after=0)),
     )
     monkeypatch.setattr("app.login_guard.login_guard.record_attempt", AsyncMock())
-    monkeypatch.setattr("app.modules.news.news_client.fetch_posts", lambda *a, **k: [])
+    monkeypatch.setattr("app.modules.news.news_client.fetch_posts_page", lambda *a, **k: {"items": [], "page": 1, "per_page": 10, "total": 0, "total_pages": 0})
     monkeypatch.setattr("app.modules.news.news_client.fetch_post_detail", lambda *a, **k: {})
     from app.channels_db import init_db
 
@@ -103,7 +103,7 @@ async def test_mybest_only_failure_reports_captcha_invalid(monkeypatch, tmp_path
         AsyncMock(return_value=SimpleNamespace(allowed=True, retry_after=0)),
     )
     monkeypatch.setattr("app.login_guard.login_guard.record_attempt", AsyncMock())
-    monkeypatch.setattr("app.modules.news.news_client.fetch_posts", lambda *a, **k: [])
+    monkeypatch.setattr("app.modules.news.news_client.fetch_posts_page", lambda *a, **k: {"items": [], "page": 1, "per_page": 10, "total": 0, "total_pages": 0})
     monkeypatch.setattr("app.modules.news.news_client.fetch_post_detail", lambda *a, **k: {})
 
     async def verify(nim, el_pass, sv_pass, *, outcomes=None, **kwargs):

@@ -22,7 +22,7 @@ def _wire(monkeypatch, tmp_path, siakad_enabled: bool):
     monkeypatch.setattr("app.session_store.session_store._client", fake)
     monkeypatch.setattr("app.limiter.limiter._client", fake)
     monkeypatch.setattr(login_guard.login_guard, "_client", fake)
-    monkeypatch.setattr("app.modules.news.news_client.fetch_posts", lambda *a, **k: [])
+    monkeypatch.setattr("app.modules.news.news_client.fetch_posts_page", lambda *a, **k: {"items": [], "page": 1, "per_page": 10, "total": 0, "total_pages": 0})
     monkeypatch.setattr("app.modules.news.news_client.fetch_post_detail", lambda *a, **k: {})
     monkeypatch.setattr("app.config.settings.SQLITE_DB_PATH", str(tmp_path / "ubsi.db"))
     monkeypatch.setattr("app.config.settings.SIAKAD_ENABLED", siakad_enabled)

@@ -11,6 +11,7 @@ from typing import Any, Optional
 import httpx
 from fastapi import APIRouter, HTTPException, Path, Query, Request, status
 from scrapling.fetchers import Fetcher
+from scrapling.parser import Adaptor
 
 from app.config import settings
 from app.envelope import success_response, error_response
@@ -88,146 +89,407 @@ def _parse_indonesian_date(raw: Optional[str]) -> Optional[date]:
 router = APIRouter(prefix="/v1/news", tags=["news"])
 
 def clean_html_text(raw: str) -> str:
+    """Strip tags and decode every HTML entity, including numeric entities."""
     if not raw:
         return ""
     text = re.sub(r"<[^>]+>", " ", raw)
-    text = text.replace("&#8217;", "'").replace("&#8211;", "-").replace("&amp;", "&").replace("&quot;", '"')
-    text = text.replace("[&hellip;]", "...").replace("&hellip;", "...").replace("&#8230;", "...")
+    text = html.unescape(text)
     return " ".join(text.split()).strip()
 
-def parse_wp_posts(raw_posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    results = []
-    for p in raw_posts:
-        p_id = str(p.get("id", ""))
-        title = clean_html_text(p.get("title", {}).get("rendered", ""))
-        link = p.get("link", "")
-        date = p.get("date", "")
-        
-        embedded = p.get("_embedded", {})
-        authors = embedded.get("author", [])
-        author = authors[0].get("name", "Redaksi") if authors else "Redaksi"
-        
-        media = embedded.get("wp:featuredmedia", [])
-        featured_image = media[0].get("source_url") if media else None
-        
-        excerpt = clean_html_text(p.get("excerpt", {}).get("rendered", ""))
 
-        results.append({
-            "id": p_id,
-            "title": title,
-            "date": date,
-            "link": link,
-            "author": author,
-            "featured_image": featured_image,
-            "excerpt": excerpt,
-        })
-    return results
+def _embedded_author(p: dict[str, Any]) -> tuple[str, str]:
+    authors = ((p.get("_embedded") or {}).get("author") or [])
+    if authors and isinstance(authors[0], dict) and authors[0].get("name"):
+        return clean_html_text(str(authors[0]["name"])), "embedded"
+    return "Redaksi", "fallback"
+
+
+def _embedded_terms(p: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {"categories": [], "tags": []}
+    seen: dict[str, set[Any]] = {"categories": set(), "tags": set()}
+    for group in ((p.get("_embedded") or {}).get("wp:term") or []):
+        for term in group or []:
+            if not isinstance(term, dict):
+                continue
+            taxonomy = term.get("taxonomy")
+            key = "categories" if taxonomy == "category" else "tags" if taxonomy == "post_tag" else None
+            if not key:
+                continue
+            term_id = term.get("id")
+            if term_id in seen[key]:
+                continue
+            seen[key].add(term_id)
+            grouped[key].append({
+                "id": term_id,
+                "name": clean_html_text(str(term.get("name") or "")),
+                "slug": term.get("slug"),
+                "link": term.get("link"),
+            })
+    return grouped
+
+
+def _featured_image(p: dict[str, Any]) -> Optional[str]:
+    media = ((p.get("_embedded") or {}).get("wp:featuredmedia") or [])
+    if media and isinstance(media[0], dict):
+        return media[0].get("source_url")
+    return None
+
+
+def _post_base(p: dict[str, Any], include_content: bool = False) -> dict[str, Any]:
+    author, author_source = _embedded_author(p)
+    result: dict[str, Any] = {
+        "id": str(p.get("id", "")),
+        "title": clean_html_text(((p.get("title") or {}).get("rendered") or "")),
+        "slug": p.get("slug"),
+        "date": p.get("date"),
+        "date_gmt": p.get("date_gmt"),
+        "modified": p.get("modified"),
+        "link": p.get("link", ""),
+        "status": p.get("status"),
+        "type": p.get("type"),
+        "sticky": bool(p.get("sticky")),
+        "author": author,
+        "author_id": p.get("author"),
+        "author_source": author_source,
+        "featured_image": _featured_image(p),
+        "featured_media_id": p.get("featured_media"),
+        "excerpt": clean_html_text(((p.get("excerpt") or {}).get("rendered") or "")),
+    }
+    result.update(_embedded_terms(p))
+    if include_content:
+        result["content"] = ((p.get("content") or {}).get("rendered") or "")
+    return result
+
+
+def parse_wp_posts(raw_posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [_post_base(p) for p in raw_posts]
+
 
 def parse_wp_post_detail(p: dict[str, Any]) -> dict[str, Any]:
-    p_id = str(p.get("id", ""))
-    title = clean_html_text(p.get("title", {}).get("rendered", ""))
-    link = p.get("link", "")
-    date = p.get("date", "")
-    
-    embedded = p.get("_embedded", {})
-    authors = embedded.get("author", [])
-    author = authors[0].get("name", "Redaksi") if authors else "Redaksi"
-    
-    media = embedded.get("wp:featuredmedia", [])
-    featured_image = media[0].get("source_url") if media else None
-    
-    content = p.get("content", {}).get("rendered", "")
-    excerpt = clean_html_text(p.get("excerpt", {}).get("rendered", ""))
+    result = _post_base(p, include_content=True)
+    if result["author_source"] == "fallback" and p.get("_author_fallback"):
+        result["author"] = p["_author_fallback"]
+        result["author_source"] = "html"
+        if p.get("_author_url"):
+            result["author_url"] = p["_author_url"]
+    return result
 
+
+def parse_post_html_author(raw_html: str) -> tuple[Optional[str], Optional[str]]:
+    """Ambil author dari halaman artikel saat embedded REST author invalid."""
+    if not raw_html:
+        return None, None
+    page = Adaptor(raw_html)
+    name = None
+    author_url = None
+    for node in page.css(".post-author-name"):
+        text = clean_html_text(node.get_all_text())
+        if text:
+            name = re.sub(r"^By\s+", "", text, flags=re.I).strip()
+            break
+    if not name:
+        m = re.search(r'"author"\s*:\s*\{[^{}]*?"name"\s*:\s*"([^"]+)"', raw_html, re.S)
+        if m:
+            name = clean_html_text(m.group(1)) or None
+    if not name:
+        m = re.search(r'<meta[^>]+name=["\']author["\'][^>]+content=["\']([^"\']+)', raw_html, re.I)
+        if m:
+            name = clean_html_text(m.group(1)) or None
+    for node in page.css(".post-author-url"):
+        href = (node.attrib.get("href") or "").strip()
+        if href:
+            author_url = href
+            break
+    if not author_url:
+        m = re.search(r'"author"\s*:\s*\{[^{}]*?"url"\s*:\s*"([^"]+)"', raw_html, re.S)
+        if m:
+            author_url = m.group(1)
+    return name, author_url
+
+
+def parse_posts_page(payload: dict[str, Any]) -> dict[str, Any]:
+    raw_items = payload.get("items") or []
+    items = parse_wp_posts(raw_items)
+    page = int(payload.get("page") or 1)
+    per_page = int(payload.get("per_page") or len(items) or 10)
+    total = int(payload.get("total") or len(items))
+    total_pages = int(payload.get("total_pages") or 0)
+    if not total_pages and total:
+        total_pages = (total + per_page - 1) // per_page
     return {
-        "id": p_id,
-        "title": title,
-        "date": date,
-        "link": link,
-        "author": author,
-        "featured_image": featured_image,
-        "excerpt": excerpt,
-        "content": content,
+        "items": items,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "has_more": page < total_pages,
+        },
     }
+
+
+def parse_terms_page(payload: dict[str, Any]) -> dict[str, Any]:
+    raw_items = payload.get("items") or []
+    items = []
+    for term in raw_items:
+        if not isinstance(term, dict):
+            continue
+        items.append({
+            "id": term.get("id"),
+            "name": clean_html_text(str(term.get("name") or "")),
+            "slug": term.get("slug"),
+            "count": term.get("count"),
+            "link": term.get("link"),
+            "parent": term.get("parent"),
+            "taxonomy": term.get("taxonomy"),
+        })
+    page = int(payload.get("page") or 1)
+    per_page = int(payload.get("per_page") or len(items) or 10)
+    total = int(payload.get("total") or len(items))
+    total_pages = int(payload.get("total_pages") or 0)
+    if not total_pages and total:
+        total_pages = (total + per_page - 1) // per_page
+    return {
+        "items": items,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "has_more": page < total_pages,
+        },
+    }
+
 
 class NewsClient:
     BASE_URL = "https://news.bsi.ac.id/wp-json/wp/v2"
+    LIST_FIELDS = (
+        "id,date,date_gmt,modified,slug,link,title,excerpt,author,categories,tags,"
+        "featured_media,sticky,status,type,_links,_embedded"
+    )
 
-    def fetch_posts(self, search: Optional[str] = None, page: int = 1, per_page: int = 10) -> list[dict[str, Any]]:
-        params = f"_embed=1&page={page}&per_page={per_page}"
-        if search:
-            safe_search = urllib.parse.quote_plus(search)
-            params += f"&search={safe_search}"
-        url = f"{self.BASE_URL}/posts?{params}"
+    @staticmethod
+    def _decode_json(res: Any) -> Any:
+        if hasattr(res, "json") and callable(res.json):
+            return res.json()
+        raw = res.body.decode("utf-8", "ignore") if isinstance(res.body, bytes) else str(res.body)
+        return json.loads(raw)
 
+    @staticmethod
+    def _headers(res: Any) -> dict[str, str]:
+        raw = getattr(res, "headers", {}) or {}
+        try:
+            return {str(k).lower(): str(v) for k, v in dict(raw).items()}
+        except Exception:
+            return {}
+
+    def _request_json(self, path: str, params: Optional[dict[str, Any]] = None) -> tuple[Any, dict[str, str]]:
+        query = urllib.parse.urlencode({k: v for k, v in (params or {}).items() if v is not None})
+        url = f"{self.BASE_URL}{path}" + (f"?{query}" if query else "")
         try:
             res = Fetcher.get(url, timeout=20, impersonate="chrome", proxy=get_proxy())
-            if res.status == 200:
-                if hasattr(res, "json") and callable(res.json):
-                    return res.json()
-                raw = res.body.decode("utf-8", "ignore") if isinstance(res.body, bytes) else str(res.body)
-                return json.loads(raw)
+        except Exception as exc:
+            logger.warning("Gagal mengambil berita: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=error_response(
                     code="UPSTREAM_ERROR",
-                    message=f"WordPress REST API mengembalikan status {res.status}",
-                    module="news"
-                )
+                    message="Layanan berita kampus sedang mengalami gangguan atau timeout",
+                    module="news",
+                ),
             )
-        except Exception as e:
-            if isinstance(e, HTTPException):
-                raise e
-            logger.warning("Gagal mengambil berita: %s", e)
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="UPSTREAM_ERROR", message="Layanan berita kampus sedang mengalami gangguan atau timeout", module="news")
-            )
-
-    def fetch_post_detail(self, post_id: str) -> dict[str, Any]:
-        url = f"{self.BASE_URL}/posts/{post_id}?_embed=1"
-        try:
-            res = Fetcher.get(url, timeout=20, impersonate="chrome", proxy=get_proxy())
-            if res.status == 200:
-                if hasattr(res, "json") and callable(res.json):
-                    return res.json()
-                raw = res.body.decode("utf-8", "ignore") if isinstance(res.body, bytes) else str(res.body)
-                return json.loads(raw)
-            if res.status == 404:
+        headers = self._headers(res)
+        if res.status == 200:
+            return self._decode_json(res), headers
+        if res.status == 400:
+            try:
+                body = self._decode_json(res)
+                code = body.get("code") if isinstance(body, dict) else None
+            except Exception:
+                code = None
+            if code == "rest_post_invalid_page_number":
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail=error_response(code="NOT_FOUND", message="Berita tidak ditemukan", module="news")
+                    detail=error_response(
+                        code="PAGE_OUT_OF_RANGE",
+                        message="Halaman berita yang diminta berada di luar jumlah halaman yang tersedia.",
+                        module="news",
+                    ),
                 )
+        if res.status == 404:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=error_response(code="NOT_FOUND", message="Berita tidak ditemukan", module="news"),
+            )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="UPSTREAM_ERROR",
+                message=f"WordPress REST API mengembalikan status {res.status}",
+                module="news",
+            ),
+        )
+
+    def fetch_posts_page(
+        self,
+        search: Optional[str] = None,
+        page: int = 1,
+        per_page: int = 10,
+        category_id: Optional[int] = None,
+        tag_id: Optional[int] = None,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "page": page,
+            "per_page": per_page,
+            "_embed": 1,
+            "_fields": self.LIST_FIELDS,
+        }
+        if search:
+            params["search"] = search
+        if category_id:
+            params["categories"] = category_id
+        if tag_id:
+            params["tags"] = tag_id
+        raw, headers = self._request_json("/posts", params)
+        items = raw if isinstance(raw, list) else []
+        total = headers.get("x-wp-total", len(items))
+        total_pages = headers.get("x-wp-totalpages", 1)
+        return {
+            "items": items,
+            "page": page,
+            "per_page": per_page,
+            "total": int(total or len(items)),
+            "total_pages": int(total_pages or 0),
+        }
+
+    def fetch_posts(self, search: Optional[str] = None, page: int = 1, per_page: int = 10) -> list[dict[str, Any]]:
+        return self.fetch_posts_page(search=search, page=page, per_page=per_page)["items"]
+
+    def fetch_post_detail(self, post_id: str) -> dict[str, Any]:
+        raw, _ = self._request_json(f"/posts/{urllib.parse.quote(str(post_id))}", {"_embed": 1})
+        if not isinstance(raw, dict):
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="UPSTREAM_ERROR", message=f"Status {res.status}", module="news")
+                detail=error_response(code="UPSTREAM_ERROR", message="Respons detail berita tidak valid", module="news"),
             )
-        except Exception as e:
-            if isinstance(e, HTTPException):
-                raise e
-            logger.warning("Gagal mengambil detail berita %s: %s", post_id, e)
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="UPSTREAM_ERROR", message="Gagal mengambil detail artikel berita kampus", module="news")
-            )
+        if _embedded_author(raw)[1] == "fallback":
+            link = str(raw.get("link") or "")
+            if link:
+                author, author_url = self._fetch_html_author(link)
+                if author:
+                    raw["_author_fallback"] = author
+                if author_url:
+                    raw["_author_url"] = author_url
+        return raw
+
+    @staticmethod
+    def _fetch_html_author(url: str) -> tuple[Optional[str], Optional[str]]:
+        try:
+            res = Fetcher.get(url, timeout=20, impersonate="chrome", proxy=get_proxy())
+            if res.status != 200:
+                return None, None
+            raw = res.body.decode("utf-8", "ignore") if isinstance(res.body, bytes) else str(res.body)
+            return parse_post_html_author(raw)
+        except Exception as exc:
+            logger.warning("Gagal mengambil author artikel news: %s", exc)
+            return None, None
+
+    def fetch_terms(
+        self,
+        resource: str,
+        page: int = 1,
+        per_page: int = 100,
+        search: Optional[str] = None,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "page": page,
+            "per_page": per_page,
+            "_fields": "id,count,description,link,name,slug,taxonomy,parent",
+        }
+        if search:
+            params["search"] = search
+        raw, headers = self._request_json(f"/{resource}", params)
+        items = raw if isinstance(raw, list) else []
+        total = headers.get("x-wp-total", len(items))
+        total_pages = headers.get("x-wp-totalpages", 1)
+        return {
+            "items": items,
+            "page": page,
+            "per_page": per_page,
+            "total": int(total or len(items)),
+            "total_pages": int(total_pages or 0),
+        }
+
+    def fetch_categories(self, page: int = 1, per_page: int = 100, search: Optional[str] = None) -> dict[str, Any]:
+        return self.fetch_terms("categories", page=page, per_page=per_page, search=search)
+
+    def fetch_tags(self, page: int = 1, per_page: int = 100, search: Optional[str] = None) -> dict[str, Any]:
+        return self.fetch_terms("tags", page=page, per_page=per_page, search=search)
+
 
 news_client = NewsClient()
+
 
 @router.get("")
 async def get_news(
     search: Optional[str] = Query(default=None, max_length=100, description="Kata kunci pencarian berita"),
-    page: int = Query(default=1, ge=1, le=200, description="Nomor halaman"),
-    per_page: int = Query(default=10, ge=1, le=50, description="Jumlah item per halaman")
+    page: int = Query(default=1, ge=1, le=10000, description="Nomor halaman"),
+    per_page: int = Query(default=10, ge=1, le=100, description="Jumlah item per halaman"),
+    category_id: Optional[int] = Query(default=None, ge=1, description="ID kategori WordPress"),
+    tag_id: Optional[int] = Query(default=None, ge=1, description="ID tag WordPress"),
 ):
     loop = asyncio.get_running_loop()
     return await cached_endpoint(
         module="news",
         name="posts",
-        fetch=lambda: loop.run_in_executor(None, news_client.fetch_posts, search, page, per_page),
-        parse=parse_wp_posts,
+        fetch=lambda: loop.run_in_executor(
+            None, news_client.fetch_posts_page, search, page, per_page, category_id, tag_id
+        ),
+        parse=parse_posts_page,
         ttl=settings.TTL_NEWS,
-        cache_params={"search": search, "page": page, "per_page": per_page},
+        cache_params={
+            "search": search,
+            "page": page,
+            "per_page": per_page,
+            "category_id": category_id,
+            "tag_id": tag_id,
+        },
     )
+
+
+@router.get("/categories")
+async def get_news_categories(
+    page: int = Query(default=1, ge=1, le=10000),
+    per_page: int = Query(default=100, ge=1, le=100),
+    search: Optional[str] = Query(default=None, max_length=100),
+):
+    loop = asyncio.get_running_loop()
+    return await cached_endpoint(
+        module="news",
+        name="categories",
+        fetch=lambda: loop.run_in_executor(None, news_client.fetch_categories, page, per_page, search),
+        parse=parse_terms_page,
+        ttl=settings.TTL_NEWS,
+        cache_params={"page": page, "per_page": per_page, "search": search},
+    )
+
+
+@router.get("/tags")
+async def get_news_tags(
+    page: int = Query(default=1, ge=1, le=10000),
+    per_page: int = Query(default=100, ge=1, le=100),
+    search: Optional[str] = Query(default=None, max_length=100),
+):
+    loop = asyncio.get_running_loop()
+    return await cached_endpoint(
+        module="news",
+        name="tags",
+        fetch=lambda: loop.run_in_executor(None, news_client.fetch_tags, page, per_page, search),
+        parse=parse_terms_page,
+        ttl=settings.TTL_NEWS,
+        cache_params={"page": page, "per_page": per_page, "search": search},
+    )
+
 
 @router.get("/{post_id}")
 async def get_news_detail(post_id: str = Path(..., pattern=r"^[0-9]+$")):

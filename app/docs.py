@@ -560,14 +560,34 @@ API_DOCS_DATA: dict[str, Any] = {
                 "path": "/v1/news",
                 "method": "GET",
                 "auth": "Session / API Key",
-                "params": {"search": "Filter kata kunci", "page": "Halaman", "per_page": "Item per halaman (max 50)"},
-                "description": "Berita resmi kampus UBSI via native WordPress REST API JSON.",
+                "params": {
+                    "search": "Filter kata kunci",
+                    "category_id": "ID kategori WordPress",
+                    "tag_id": "ID tag WordPress",
+                    "page": "Halaman",
+                    "per_page": "Item per halaman (max 100)",
+                },
+                "description": "Berita resmi kampus UBSI via WordPress REST API dengan pagination, kategori, tag, author, dan metadata.",
+            },
+            {
+                "path": "/v1/news/categories",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "params": {"page": "Halaman", "per_page": "Item per halaman (max 100)", "search": "Filter nama kategori"},
+                "description": "Daftar kategori portal berita kampus.",
+            },
+            {
+                "path": "/v1/news/tags",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "params": {"page": "Halaman", "per_page": "Item per halaman (max 100)", "search": "Filter nama tag"},
+                "description": "Daftar tag portal berita kampus.",
             },
             {
                 "path": "/v1/news/{post_id}",
                 "method": "GET",
                 "auth": "Session / API Key",
-                "description": "Detail isi artikel berita lengkap.",
+                "description": "Detail artikel dengan content HTML, author fallback, kategori, tag, dan metadata.",
             },
             {
                 "path": "/v1/news/webhook/test",
@@ -998,7 +1018,7 @@ API_DOCS_DATA: dict[str, Any] = {
             {"name": "mira_get_elearning_guides", "category": "elearning", "description": "Tautan berkas PDF buku panduan MyBest, Ujian, dan Kuis."},
             # LIBRARY & PUBLIKASI
             {"name": "mira_search_library", "category": "library", "description": "Pencarian katalog OPAC semua koleksi, detail item, dan daftar file panduan perpustakaan UBSI."},
-            {"name": "mira_get_news", "category": "news", "description": "Berita resmi kampus UBSI via WordPress REST API."},
+            {"name": "mira_get_news", "category": "news", "description": "Berita resmi kampus, kategori/tag, pagination, dan filter WordPress REST API."},
             {"name": "mira_get_repository", "category": "repository", "description": "Publikasi karya ilmiah dan skripsi EPrints UBSI."},
             # NOTIFIKASI & SISTEM
             {"name": "mira_list_channels", "category": "channels", "description": "Daftar channel webhook notifikasi Discord/Telegram."},

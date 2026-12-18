@@ -909,15 +909,39 @@ Fetches the live official academic calendar events schedule directly from `staff
   - `kategori`: Categorized event kind (`ujian`, `nilai`, `wisuda`, `libur`, `registrasi`, `akademik`).
 
 ### `GET /v1/news`
-Fetches official news posts directly from the WordPress REST API (`news.bsi.ac.id`).
+Mengambil artikel dari WordPress REST API (`news.bsi.ac.id`).
 - **Query Parameters**:
-  - `search` (optional): Filter articles by keyword.
-  - `page` (default: 1): Pagination page number.
-  - `per_page` (default: 10, max: 50): Articles per page.
-- **Cache TTL**: 15 minutes (900 seconds)
+  - `search` (optional): Filter artikel berdasarkan kata kunci.
+  - `category_id` (optional): ID kategori WordPress.
+  - `tag_id` (optional): ID tag WordPress.
+  - `page` (default 1): Nomor halaman.
+  - `per_page` (default 10, max 100): Artikel per halaman.
+- **Response**:
+  ```json
+  {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "per_page": 10,
+      "total": 23648,
+      "total_pages": 2365,
+      "has_more": true
+    }
+  }
+  ```
+- Item memuat `id`, `title`, `slug`, `date`, `date_gmt`, `modified`, `link`, `status`, `type`, `sticky`, `author`, `author_id`, `author_source`, `categories`, `tags`, `featured_image`, `featured_media_id`, `excerpt`.
+- **Cache TTL**: 15 menit.
+
+### `GET /v1/news/categories`
+Daftar kategori WordPress. Parameter `page`, `per_page` (max 100), `search`.
+- Response: `items` (`id`, `name`, `slug`, `count`, `link`, `parent`, `taxonomy`) dan `pagination`.
+
+### `GET /v1/news/tags`
+Daftar tag WordPress. Parameter `page`, `per_page` (max 100), `search`.
+- Response: `items` dan `pagination`.
 
 ### `GET /v1/news/{post_id}`
-Retrieves full rendered HTML content and author metadata for a specific article.
+Detail artikel. Mengembalikan `content` HTML, author fallback dari halaman artikel bila embedded author WordPress invalid, `author_url`, kategori, tag, `date_gmt`, `modified`, dan `slug`.
 
 ### `POST /v1/news/webhook/test`
 Sends a test news publication alert to configured channels (`all`, `discord`, `telegram`, or `custom`) or explicit target parameters.

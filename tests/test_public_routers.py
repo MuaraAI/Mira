@@ -33,7 +33,16 @@ async def test_get_news_endpoints():
     mock_redis.incr.return_value = 1
 
     with patch("redis.asyncio.from_url", return_value=mock_redis), \
-         patch("app.modules.news.news_client.fetch_posts", return_value=mock_posts):
+         patch(
+             "app.modules.news.news_client.fetch_posts_page",
+             return_value={
+                 "items": mock_posts,
+                 "page": 1,
+                 "per_page": 5,
+                 "total": 1,
+                 "total_pages": 1,
+             },
+         ):
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             res = await ac.get("/v1/news?page=1&per_page=5")
@@ -41,8 +50,9 @@ async def test_get_news_endpoints():
         assert res.status_code == 200
         data = res.json()
         assert data["success"] is True
-        assert len(data["data"]) == 1
-        assert data["data"][0]["title"] == "Berita Kampus UBSI"
+        assert len(data["data"]["items"]) == 1
+        assert data["data"]["items"][0]["title"] == "Berita Kampus UBSI"
+        assert data["data"]["pagination"]["total"] == 1
 
 @pytest.mark.asyncio
 async def test_repository_endpoints():

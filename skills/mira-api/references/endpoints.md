@@ -12,7 +12,7 @@ Base URL: `https://api.muaraai.com/v1/mira` (semua endpoint memakai prefix `/v1/
 | `GET /v1/maintenance` | Status maintenance mode |
 | `GET /v1/stats` | Statistik penggunaan publik anonim (cabang kampus & prodi) |
 | `GET /v1/academic/events` | Kalender kegiatan akademik publik |
-| `GET /v1/news` · `GET /v1/news/{post_id}` | Berita resmi `news.bsi.ac.id` · detail artikel |
+| `GET /v1/news` · `GET /v1/news/categories` · `GET /v1/news/tags` · `GET /v1/news/{post_id}` | Berita resmi, kategori, tag, dan detail artikel dengan pagination |
 | `POST /v1/news/webhook/test` | Uji kirim webhook berita |
 | `GET /v1/elibrary/search` · `GET /v1/elibrary/book/{book_id}` · `GET /v1/elibrary/item/{kind}/{item_id}` | Pencarian semua koleksi OPAC, detail buku, TA, skripsi, jurnal, prosiding, ebook |
 | `GET /v1/elibrary/downloads` | Daftar file panduan/dokumen publik perpustakaan |

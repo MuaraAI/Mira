@@ -40,7 +40,7 @@ async def test_full_pipeline_integration(monkeypatch):
          patch("app.modules.elibrary.elibrary_client.fetch_search", return_value=lib_html), \
          patch("app.modules.repository.repository_client.fetch_recent", return_value=repo_html), \
          patch("app.modules.ejournal.ejournal_client.fetch_catalog", return_value=ej_html), \
-         patch("app.modules.news.news_client.fetch_posts", return_value=wp_news):
+         patch("app.modules.news.news_client.fetch_posts_page", return_value={"items": wp_news, "page": 1, "per_page": 10, "total": 1, "total_pages": 1}):
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
             # 1. Health
