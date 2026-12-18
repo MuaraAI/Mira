@@ -79,9 +79,12 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `GET /v1/elearning/exams` · `/exams/{exam_type}` · `/exams/schedule` · `/exams/proof/download` | Jadwal & bukti PDF ujian MyBest |
 | `GET /v1/ujian/jadwal` · `GET /v1/ujian/types` · `GET /v1/ujian/cetak-pdf` | Jadwal & cetak PDF bukti Ujian Online Kampus A |
 | `GET /v1/elearning/grades` · `/courses/{course_id}/grades` | Rekap nilai tugas & kuis |
-| `GET /v1/elearning/discussions` · `/discussions/comments` | Topik diskusi & utas komentar |
-| `POST /v1/elearning/discussions` · `/discussions/comments` | **[WRITE]** Buat topik diskusi baru · balas komentar |
-| `GET /v1/elearning/profile` · `/makeups` · `/toefl` · `/guides` | Profil MyBest, kuliah pengganti, skor TOEFL, PDF panduan |
+| `GET /v1/elearning/discussions` · `/discussions/comments` · `/discussions/download` | Topik diskusi, utas komentar, unduh lampiran |
+| `POST /v1/elearning/discussions` · `/discussions/comments` · `/discussions/delete` | **[WRITE]** Buat topik baru · balas komentar · hapus topik |
+| `GET /v1/elearning/profile` · `/makeups` · `/toefl` · `/guides` | Profil MyBest (NIM + flag form), kuliah pengganti, jadwal TOEFL, PDF panduan |
+| `PATCH /v1/elearning/profile` · `POST /v1/elearning/profile/password` | **[WRITE]** Update nama/email · ganti password MyBest |
+| `GET /v1/elearning/toefl/question` · `POST /v1/elearning/toefl/answer` | Ambil soal TOEFL · **[WRITE]** simpan jawaban |
+| `GET /v1/elearning/chat/users` · `/chat/messages/{user_id}` · `POST /chat/messages` | Chat MyBest: user online, riwayat pesan, **[WRITE]** kirim pesan |
 
 ## Webhook Notifikasi, PWA Push & Mira Komunitas
 

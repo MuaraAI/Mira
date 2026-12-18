@@ -7,6 +7,7 @@ import logging
 import re
 import statistics
 from typing import Any, Optional
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
@@ -1100,6 +1101,22 @@ def parse_discussions(html: str) -> dict[str, Any]:
 
         del_inp = block.css("input[name='id_chat']")
         id_chat = del_inp[0].attrib.get("value") if del_inp else None
+        delete_token = None
+        delete_form = block.css("form[action*='/hapus-diskusimhs/']")
+        if delete_form:
+            token_inp = delete_form[0].css("input[name='id']")
+            if token_inp:
+                delete_token = token_inp[0].attrib.get("value")
+
+        attachments = []
+        for attachment_form in block.css("form[action*='download-file-diskusimhs']"):
+            fields = {}
+            for inp in attachment_form.css("input[name]"):
+                name = inp.attrib.get("name")
+                if name:
+                    fields[name] = inp.attrib.get("value", "")
+            if fields:
+                attachments.append(fields)
 
         kom_link_el = block.css("a[href*='/form-komentarmhs/']")
         kom_href = kom_link_el[0].attrib.get("href") if kom_link_el else None
@@ -1120,6 +1137,8 @@ def parse_discussions(html: str) -> dict[str, Any]:
             "tanggal": tanggal,
             "token_komentar": token_komentar,
             "total_komentar": total_komentar,
+            "delete_token": delete_token,
+            "attachments": attachments,
         })
 
     return {
@@ -1164,9 +1183,27 @@ def parse_elearning_profile(html: str) -> dict[str, Any]:
     name = name_inp[0].attrib.get("value", "").strip() if name_inp else ""
     email_inp = page.css("input[name='email']")
     email = email_inp[0].attrib.get("value", "").strip() if email_inp else ""
+
+    nim = ""
+    nim_matches = page.css(".user-identifier")
+    if nim_matches:
+        raw_nim = " ".join(nim_matches[0].get_all_text().split())
+        match = re.search(r"\bNIM\s*[:.]?\s*(\d{5,})", raw_nim, re.IGNORECASE)
+        if match:
+            nim = match.group(1)
+    if not nim:
+        summary = page.css(".user-summary")
+        if summary:
+            match = re.search(r"\bNIM\s*[:.]?\s*(\d{5,})", " ".join(summary[0].get_all_text().split()), re.IGNORECASE)
+            if match:
+                nim = match.group(1)
+
     return {
         "nama": name,
         "email": email,
+        "nim": nim or None,
+        "profile_update_available": bool(page.css("form[action*='/foto-profil/update']")),
+        "password_update_available": bool(page.css("form[action*='/profil/update']")),
     }
 
 _MONTHS_ID = {
@@ -2431,6 +2468,307 @@ class ElearningClient(UpstreamSession):
 
         return {"status": "success", "message": "Topik diskusi berhasil dibuat di forum MyBest"}
 
+    def _form_from_profile(self, action_marker: str, nim: str, password: str) -> Any:
+        res_page = self.authed_request("GET", "/profil", nim, password)
+        if res_page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka halaman profil MyBest", module="elearning"),
+            )
+        tree = lxml_html.fromstring(res_page.text)
+        forms = tree.xpath(f".//form[contains(@action, '{action_marker}')]")
+        if not forms:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_response(code="FORM_NOT_FOUND", message="Form profil MyBest tidak ditemukan", module="elearning"),
+            )
+        return forms[0]
+
+    @staticmethod
+    def _form_value(form: Any, name: str, default: str = "") -> str:
+        values = form.xpath(f".//input[@name='{name}']/@value")
+        return values[0] if values else default
+
+    def _profile_form_payload(self, form: Any, **values: str) -> dict[str, str]:
+        payload = {
+            "_token": self._form_value(form, "_token"),
+            "_method": self._form_value(form, "_method", "patch"),
+        }
+        payload.update(values)
+        return payload
+
+    def update_profile(self, name: str, email: str, nim: str, password: str) -> dict[str, Any]:
+        form = self._form_from_profile("foto-profil/update", nim, password)
+        payload = self._profile_form_payload(form, name=name.strip(), email=email.strip())
+        submit_res = self.get_client().post(f"{self.BASE_URL}/foto-profil/update", data=payload)
+        loc = submit_res.headers.get("location", "")
+        if submit_res.status_code not in (200, 302) or is_logged_out_response(submit_res) or "/login" in loc:
+            upstream_error = _extract_presence_error(submit_res.text)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPDATE_FAILED",
+                    message=upstream_error or f"Gagal memperbarui profil MyBest (status {submit_res.status_code})",
+                    module="elearning",
+                ),
+            )
+        return {
+            "status": "success",
+            "message": "Profil MyBest berhasil diperbarui",
+            "nama": name.strip(),
+            "email": email.strip(),
+        }
+
+    def change_profile_password(
+        self,
+        current_password: str,
+        new_password: str,
+        password_confirmation: str,
+        nim: str,
+        password: str,
+    ) -> dict[str, Any]:
+        form = self._form_from_profile("profil/update", nim, password)
+        payload = self._profile_form_payload(
+            form,
+            current_password=current_password,
+            password=new_password,
+            password_confirmation=password_confirmation,
+        )
+        submit_res = self.get_client().post(f"{self.BASE_URL}/profil/update", data=payload)
+        loc = submit_res.headers.get("location", "")
+        if submit_res.status_code not in (200, 302) or is_logged_out_response(submit_res) or "/login" in loc:
+            upstream_error = _extract_presence_error(submit_res.text)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="PASSWORD_UPDATE_FAILED",
+                    message=upstream_error or f"Gagal mengubah password MyBest (status {submit_res.status_code})",
+                    module="elearning",
+                ),
+            )
+        return {"status": "success", "message": "Password MyBest berhasil diperbarui"}
+
+    def delete_discussion(self, token_course: str, id_chat: str, nim: str, password: str) -> dict[str, Any]:
+        res_page = self.authed_request("GET", f"/form-diskusimhs/{token_course}", nim, password)
+        if res_page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka forum diskusi MyBest", module="elearning"),
+            )
+        tree = lxml_html.fromstring(res_page.text)
+        forms = tree.xpath(f".//form[contains(@action, '/hapus-diskusimhs/{id_chat}')]")
+        if not forms:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=error_response(code="DISCUSSION_NOT_FOUND", message="Topik diskusi tidak ditemukan", module="elearning"),
+            )
+        form = forms[0]
+        payload = {
+            "_token": self._form_value(form, "_token"),
+            "_method": self._form_value(form, "_method", "delete"),
+            "id_chat": self._form_value(form, "id_chat", id_chat),
+            "id": self._form_value(form, "id"),
+        }
+        submit_res = self.get_client().post(f"{self.BASE_URL}/hapus-diskusimhs/{id_chat}", data=payload)
+        loc = submit_res.headers.get("location", "")
+        if submit_res.status_code not in (200, 302) or is_logged_out_response(submit_res) or "/login" in loc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="DELETE_FAILED",
+                    message=f"Gagal menghapus topik diskusi (status {submit_res.status_code})",
+                    module="elearning",
+                ),
+            )
+        return {"status": "success", "message": "Topik diskusi berhasil dihapus dari forum MyBest"}
+
+    def download_discussion_file(
+        self,
+        token_course: str,
+        id_chat: str,
+        filename: Optional[str],
+        nim: str,
+        password: str,
+    ) -> httpx.Response:
+        res_page = self.authed_request("GET", f"/form-diskusimhs/{token_course}", nim, password)
+        if res_page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka forum diskusi MyBest", module="elearning"),
+            )
+        tree = lxml_html.fromstring(res_page.text)
+        forms = tree.xpath(".//form[contains(@action, 'download-file-diskusimhs')]")
+        if not forms:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=error_response(code="ATTACHMENT_NOT_FOUND", message="Lampiran diskusi tidak ditemukan", module="elearning"),
+            )
+        form = forms[0]
+        payload = {}
+        for inp in form.xpath(".//input[@name]"):
+            name = inp.attrib.get("name")
+            if name:
+                payload[name] = inp.attrib.get("value", "")
+        if not payload.get("_token"):
+            tokens = tree.xpath(".//input[@name='_token']/@value")
+            if tokens:
+                payload["_token"] = tokens[0]
+        payload.setdefault("id_chat", id_chat)
+        if filename:
+            payload.setdefault("file", filename)
+        return self.get_client().post(f"{self.BASE_URL}/download-file-diskusimhs", data=payload)
+
+    def fetch_toefl_question(self, id_soal: str, no_urut: int, nim: str, password: str) -> dict[str, Any]:
+        res = self.authed_request(
+            "GET",
+            f"/toefl-get-soal?id_soal={id_soal}&no_urut={int(no_urut)}",
+            nim,
+            password,
+            headers={
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+                "Referer": f"{self.BASE_URL}/toefl",
+            },
+        )
+        if res.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="TOEFL_QUESTION_FAILED",
+                    message=f"Gagal mengambil soal TOEFL (status {res.status_code})",
+                    module="elearning",
+                ),
+            )
+        try:
+            data = res.json()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="TOEFL_QUESTION_FAILED", message="Respons soal TOEFL tidak valid", module="elearning"),
+            ) from exc
+        return data if isinstance(data, dict) else {"data": data}
+
+    def submit_toefl_answer(self, get_jawab: str, nim: str, password: str) -> dict[str, Any]:
+        page = self.authed_request("GET", "/toefl", nim, password)
+        if page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka halaman TOEFL MyBest", module="elearning"),
+            )
+        tree = lxml_html.fromstring(page.text)
+        tokens = tree.xpath("//meta[@name='csrf-token']/@content")
+        if not tokens:
+            tokens = tree.xpath(".//input[@name='_token']/@value")
+        headers = {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Referer": f"{self.BASE_URL}/toefl",
+        }
+        if tokens:
+            headers["X-CSRF-TOKEN"] = tokens[0]
+        res = self.get_client().post(
+            f"{self.BASE_URL}/toefl-jawaban",
+            data={"get_jawab": get_jawab},
+            headers=headers,
+        )
+        if res.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="TOEFL_ANSWER_FAILED",
+                    message=f"Gagal menyimpan jawaban TOEFL (status {res.status_code})",
+                    module="elearning",
+                ),
+            )
+        try:
+            data = res.json()
+        except ValueError:
+            data = {"result": res.text.strip()}
+        return data if isinstance(data, dict) else {"result": data}
+
+    @staticmethod
+    def _json_or_error(res: httpx.Response, code: str, message: str) -> Any:
+        if res.status_code == 401 or is_logged_out_response(res):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=error_response(code="AUTH_EXPIRED", message="Sesi MyBest kedaluwarsa", module="elearning"),
+            )
+        if res.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code=code, message=f"{message} (status {res.status_code})", module="elearning"),
+            )
+        try:
+            data = res.json()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code=code, message=f"{message}: respons bukan JSON", module="elearning"),
+            ) from exc
+        return data if isinstance(data, dict) else {"data": data}
+
+    def fetch_online_users(
+        self,
+        limit: int,
+        offset: int,
+        search: Optional[str],
+        nim: str,
+        password: str,
+    ) -> dict[str, Any]:
+        params = {"limit": limit, "offset": offset}
+        if search:
+            params = {"search": search.strip()}
+        path = "/users-online?" + urlencode(params)
+        res = self.authed_request(
+            "GET",
+            path,
+            nim,
+            password,
+            headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+        )
+        return self._json_or_error(res, "CHAT_USERS_FAILED", "Gagal mengambil daftar user online")
+
+    def fetch_private_messages(
+        self,
+        user_id: str,
+        limit: int,
+        offset: int,
+        nim: str,
+        password: str,
+    ) -> Any:
+        res = self.authed_request(
+            "GET",
+            f"/get-messages/{user_id}?offset={offset}&limit={limit}",
+            nim,
+            password,
+            headers={"Accept": "application/json", "X-Requested-With": "XMLHttpRequest"},
+        )
+        data = self._json_or_error(res, "CHAT_MESSAGES_FAILED", "Gagal mengambil pesan private")
+        return data
+
+    def send_private_message(self, receiver_id: int, message: str, nim: str, password: str) -> dict[str, Any]:
+        page = self.authed_request("GET", "/profil", nim, password)
+        if page.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(code="FETCH_FAILED", message="Gagal membuka halaman chat MyBest", module="elearning"),
+            )
+        tree = lxml_html.fromstring(page.text)
+        tokens = tree.xpath("//meta[@name='csrf-token']/@content")
+        headers = {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "Referer": f"{self.BASE_URL}/profil",
+        }
+        if tokens:
+            headers["X-CSRF-TOKEN"] = tokens[0]
+        res = self.get_client().post(
+            f"{self.BASE_URL}/send-private-message",
+            json={"receiver_id": receiver_id, "message": message},
+            headers=headers,
+        )
+        return self._json_or_error(res, "CHAT_SEND_FAILED", "Gagal mengirim pesan private")
+
 elearning_client = ElearningClient()
 
 
@@ -2597,6 +2935,56 @@ class PooledElearningClient:
             return client.post_new_discussion(token_course, judul, chat, nim, password)
 
         return await retry_async(_post_once, attempts=1, base_delay=1.0)
+
+    async def update_profile(self, name: str, email: str, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.update_profile(name, email, nim, password), attempts=1, base_delay=1.0)
+
+    async def change_profile_password(
+        self, current_password: str, new_password: str, password_confirmation: str, nim: str, password: str
+    ) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(
+            lambda: client.change_profile_password(
+                current_password, new_password, password_confirmation, nim, password
+            ),
+            attempts=1,
+            base_delay=1.0,
+        )
+
+    async def delete_discussion(self, token_course: str, id_chat: str, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.delete_discussion(token_course, id_chat, nim, password), attempts=1, base_delay=1.0)
+
+    async def download_discussion_file(
+        self, token_course: str, id_chat: str, filename: Optional[str], nim: str, password: str
+    ) -> httpx.Response:
+        client = self._pool.get(nim)
+        return await retry_async(
+            lambda: client.download_discussion_file(token_course, id_chat, filename, nim, password),
+            attempts=1,
+            base_delay=1.0,
+        )
+
+    async def fetch_toefl_question(self, id_soal: str, no_urut: int, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.fetch_toefl_question(id_soal, no_urut, nim, password), attempts=1, base_delay=1.0)
+
+    async def submit_toefl_answer(self, get_jawab: str, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.submit_toefl_answer(get_jawab, nim, password), attempts=1, base_delay=1.0)
+
+    async def fetch_online_users(self, limit: int, offset: int, search: Optional[str], nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.fetch_online_users(limit, offset, search, nim, password), attempts=1, base_delay=1.0)
+
+    async def fetch_private_messages(self, user_id: str, limit: int, offset: int, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.fetch_private_messages(user_id, limit, offset, nim, password), attempts=1, base_delay=1.0)
+
+    async def send_private_message(self, receiver_id: int, message: str, nim: str, password: str) -> dict[str, Any]:
+        client = self._pool.get(nim)
+        return await retry_async(lambda: client.send_private_message(receiver_id, message, nim, password), attempts=1, base_delay=1.0)
 
     async def evict_idle(self) -> int:
         return await self._pool.evict_idle()
@@ -4626,6 +5014,31 @@ class CreateDiscussionPayload(BaseModel):
     chat: str = Field(..., min_length=1, max_length=5000, description="Isi penjelasan atau pertanyaan forum diskusi")
 
 
+class UpdateProfilePayload(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120, description="Nama lengkap MyBest")
+    email: str = Field(..., min_length=3, max_length=254, description="Email akun MyBest")
+
+
+class ChangeProfilePasswordPayload(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=200, description="Password MyBest saat ini")
+    new_password: str = Field(..., min_length=8, max_length=200, description="Password MyBest baru")
+    password_confirmation: str = Field(..., min_length=8, max_length=200, description="Konfirmasi password baru")
+
+
+class DeleteDiscussionPayload(BaseModel):
+    token_course: str = Field(..., description="Token diskusi mata kuliah dari /courses")
+    id_chat: str = Field(..., pattern=r"^[A-Za-z0-9_-]+$", description="ID topik diskusi")
+
+
+class ToeflAnswerPayload(BaseModel):
+    get_jawab: str = Field(..., min_length=1, max_length=200, description="Payload jawaban TOEFL dari halaman ujian")
+
+
+class SendPrivateMessagePayload(BaseModel):
+    receiver_id: int = Field(..., gt=0, description="ID penerima pesan private MyBest")
+    message: str = Field(..., min_length=1, max_length=2000, description="Isi pesan private")
+
+
 @router.get("/discussions")
 async def get_discussions(
     token: str = Query(..., description="Token terenkripsi diskusi mata kuliah dari /courses (diawali 'eyJ...')"),
@@ -4712,6 +5125,66 @@ async def post_new_discussion(
     return success_response(data=result)
 
 
+@router.post("/discussions/delete")
+async def delete_discussion(
+    body: DeleteDiscussionPayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Hapus topik forum diskusi MyBest melalui form /hapus-diskusimhs/{id_chat}."""
+    nim, password = creds
+    clean_token = extract_clean_token(body.token_course) or body.token_course.strip("/")
+    result = await pooled_elearning_client.delete_discussion(
+        token_course=clean_token,
+        id_chat=body.id_chat,
+        nim=nim,
+        password=password,
+    )
+    await invalidate_elearning_user_cache(nim, clean_token)
+    return success_response(data=result)
+
+
+@router.get("/discussions/download")
+async def download_discussion_attachment(
+    request: Request,
+    token_course: str = Query(..., description="Token diskusi mata kuliah dari /courses"),
+    id_chat: str = Query(..., pattern=r"^[A-Za-z0-9_-]+$", description="ID topik diskusi"),
+    file: Optional[str] = Query(default=None, description="Nama file lampiran jika tersedia"),
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Unduh lampiran forum diskusi MyBest lewat form /download-file-diskusimhs."""
+    nim, password = creds
+    clean_token = extract_clean_token(token_course) or token_course.strip("/")
+    key = f"discussion_file:{nim}:{clean_token}:{id_chat}:{file or ''}"
+
+    async def _fetch():
+        resp = await pooled_elearning_client.download_discussion_file(
+            token_course=clean_token, id_chat=id_chat, filename=file, nim=nim, password=password
+        )
+        content_type = resp.headers.get("content-type", "application/octet-stream")
+        if resp.status_code != 200 or "text/html" in content_type.lower():
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="DOWNLOAD_FAILED",
+                    message=f"Gagal mengunduh lampiran diskusi (status {resp.status_code})",
+                    module="elearning",
+                ),
+            )
+        _ensure_download_within_limit(resp)
+        filename = _safe_header_filename(file or f"lampiran_{id_chat}", "lampiran_diskusi.bin")
+        return Response(
+            content=resp.content,
+            media_type=content_type,
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Content-Length": str(len(resp.content)),
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    return await serve_cached(request, key, _fetch)
+
+
 @router.get("/profile")
 async def get_elearning_profile(creds: tuple[str, str] = Depends(require_elearning_creds)):
     """Ambil data profil dan kontak akun MyBest LMS mahasiswa."""
@@ -4733,6 +5206,52 @@ async def get_elearning_profile(creds: tuple[str, str] = Depends(require_elearni
     except Exception:
         pass
     return res
+
+
+@router.patch("/profile")
+async def update_elearning_profile(
+    body: UpdateProfilePayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Perbarui nama dan email akun MyBest melalui form /foto-profil/update."""
+    nim, password = creds
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", body.email.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_response(code="VALIDATION_ERROR", message="Format email tidak valid", module="elearning"),
+        )
+    result = await pooled_elearning_client.update_profile(
+        name=body.name, email=body.email, nim=nim, password=password
+    )
+    await invalidate_elearning_user_cache(nim)
+    return success_response(data=result)
+
+
+@router.post("/profile/password")
+async def change_elearning_password(
+    body: ChangeProfilePasswordPayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Ubah password akun MyBest melalui form /profil/update."""
+    nim, password = creds
+    if body.new_password != body.password_confirmation:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_response(
+                code="VALIDATION_ERROR",
+                message="Konfirmasi password baru tidak cocok",
+                module="elearning",
+            ),
+        )
+    result = await pooled_elearning_client.change_profile_password(
+        current_password=body.current_password,
+        new_password=body.new_password,
+        password_confirmation=body.password_confirmation,
+        nim=nim,
+        password=password,
+    )
+    await invalidate_elearning_user_cache(nim)
+    return success_response(data=result)
 
 
 @router.get("/makeups")
@@ -4761,6 +5280,76 @@ async def get_toefl(creds: tuple[str, str] = Depends(require_elearning_creds)):
         ttl=settings.TTL_ASSIGNMENTS,
         cache_params={"nim": nim},
     )
+
+
+@router.get("/toefl/question")
+async def get_toefl_question(
+    id_soal: str = Query(..., pattern=r"^[A-Za-z0-9_-]+$", description="ID soal TOEFL"),
+    no_urut: int = Query(..., ge=1, description="Nomor urut soal"),
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Ambil satu butir soal TOEFL dari AJAX /toefl-get-soal MyBest."""
+    nim, password = creds
+    result = await pooled_elearning_client.fetch_toefl_question(
+        id_soal=id_soal, no_urut=no_urut, nim=nim, password=password
+    )
+    return success_response(data=result)
+
+
+@router.post("/toefl/answer")
+async def answer_toefl_question(
+    body: ToeflAnswerPayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Simpan jawaban TOEFL lewat AJAX /toefl-jawaban MyBest."""
+    nim, password = creds
+    result = await pooled_elearning_client.submit_toefl_answer(
+        get_jawab=body.get_jawab, nim=nim, password=password
+    )
+    return success_response(data=result)
+
+
+@router.get("/chat/users")
+async def get_chat_users(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    search: Optional[str] = Query(default=None, max_length=100),
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Daftar user online chat MyBest (/users-online). Upstream dapat mengembalikan 502."""
+    nim, password = creds
+    result = await pooled_elearning_client.fetch_online_users(
+        limit=limit, offset=offset, search=search, nim=nim, password=password
+    )
+    return success_response(data=result)
+
+
+@router.get("/chat/messages/{user_id}")
+async def get_chat_messages(
+    user_id: str = Path(..., pattern=r"^\d+$"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Riwayat pesan private chat MyBest (/get-messages/{userId})."""
+    nim, password = creds
+    result = await pooled_elearning_client.fetch_private_messages(
+        user_id=user_id, limit=limit, offset=offset, nim=nim, password=password
+    )
+    return success_response(data=result)
+
+
+@router.post("/chat/messages")
+async def send_chat_message(
+    body: SendPrivateMessagePayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds),
+):
+    """Kirim pesan private chat MyBest (/send-private-message)."""
+    nim, password = creds
+    result = await pooled_elearning_client.send_private_message(
+        receiver_id=body.receiver_id, message=body.message, nim=nim, password=password
+    )
+    return success_response(data=result)
 
 
 @router.get("/guides")

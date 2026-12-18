@@ -799,9 +799,46 @@ Creates a new discussion topic on a course.
   }
   ```
 
+### `POST /v1/elearning/discussions/delete` **[WRITE]**
+Deletes a discussion topic through the MyBest `/hapus-diskusimhs/{id_chat}` form. CSRF and hidden delete token are fetched from the live discussion page.
+- **Payload**:
+  ```json
+  {
+    "token_course": "eyJpdi...",
+    "id_chat": "19585"
+  }
+  ```
+
+### `GET /v1/elearning/discussions/download`
+Downloads a discussion attachment through `/download-file-diskusimhs` with short file cache.
+- **Query Parameters**: `token_course`, `id_chat`, `file` (optional filename).
+
 ### `GET /v1/elearning/profile`
-Retrieves student profile name and registered email from MyBest (`/profil`).
+Retrieves student profile from MyBest (`/profil`).
+- **Fields**: `nama`, `email`, `nim`, `profile_update_available`, `password_update_available`.
 - **Cache TTL**: 10 minutes (600 seconds)
+
+### `PATCH /v1/elearning/profile` **[WRITE]**
+Updates MyBest profile name and email through `/foto-profil/update`.
+- **Payload**:
+  ```json
+  {
+    "name": "Nama Baru",
+    "email": "nama@example.test"
+  }
+  ```
+- Invalidates profile cache on success.
+
+### `POST /v1/elearning/profile/password` **[WRITE]**
+Changes the MyBest password through `/profil/update`. Confirmation must match; the campus password changes and existing stored credentials may need relinking.
+- **Payload**:
+  ```json
+  {
+    "current_password": "password-lama",
+    "new_password": "PasswordBaru1!",
+    "password_confirmation": "PasswordBaru1!"
+  }
+  ```
 
 ### `GET /v1/elearning/makeups`
 Retrieves registered make-up classes / schedule replacements from MyBest (`/kuliah-pengganti`).
@@ -814,6 +851,22 @@ Lists TOEFL materials and exam schedule from MyBest (`/toefl`).
 - **Cache TTL**: 10 minutes (600 seconds)
 - **Fields**: `no`, `kode_mtk`, `kategori`, `materi`, `judul_materi`, `dosen`, `waktu`, `ujian_mulai`, `ujian_selesai`, `aksi`, `aksi_url` (absolute proof link or `null`), `id`.
 - **Empty state**: returns `data: []` when the student has no TOEFL package; the campus table renders headers only.
+
+### `GET /v1/elearning/toefl/question`
+Fetches one TOEFL question through MyBest AJAX `/toefl-get-soal`.
+- **Query Parameters**: `id_soal` (required), `no_urut` (required, 1-based).
+- **Response**: upstream JSON object, usually `{ "html": "..." }`.
+
+### `POST /v1/elearning/toefl/answer` **[WRITE]**
+Saves a TOEFL answer through MyBest AJAX `/toefl-jawaban`.
+- **Payload**: `{ "get_jawab": "A/..." }`.
+
+### Chat MyBest
+Chat endpoints map to MyBest `/users-online`, `/get-messages/{userId}`, and `/send-private-message`. Upstream `/users-online` can return HTTP 500 for some accounts; Mira forwards the upstream failure as `502` and does not hide it.
+
+- `GET /v1/elearning/chat/users?limit=20&offset=0&search=`
+- `GET /v1/elearning/chat/messages/{user_id}?limit=20&offset=0`
+- `POST /v1/elearning/chat/messages` **[WRITE]** with `{ "receiver_id": 123, "message": "Halo" }`
 
 ### `GET /v1/elearning/guides`
 Lists direct links to official PDF guide manuals for MyBest, Online Exam, and Quiz.
