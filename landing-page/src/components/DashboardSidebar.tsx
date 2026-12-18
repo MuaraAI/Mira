@@ -16,6 +16,7 @@ import {
   Library,
   BookMarked,
   ScrollText,
+  Info,
   KeyRound,
   BellRing,
   ShieldCheck,
@@ -89,6 +90,10 @@ export const DASHBOARD_NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/notifikasi", label: "Notifikasi Webhook", icon: BellRing },
       { href: "/dashboard/sesi", label: "Sesi & Keamanan", icon: ShieldCheck },
     ],
+  },
+  {
+    title: "Lainnya",
+    items: [{ href: "/dashboard/tentang", label: "Tentang Mira", icon: Info }],
   },
 ];
 

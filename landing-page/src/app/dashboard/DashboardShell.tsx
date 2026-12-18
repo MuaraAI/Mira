@@ -63,6 +63,8 @@ function getPageTitle(pathname: string): string {
       return "Notifikasi Webhook";
     case "/dashboard/sesi":
       return "Sesi & Keamanan";
+    case "/dashboard/tentang":
+      return "Tentang Mira";
     default:
       return "Dashboard";
   }
