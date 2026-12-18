@@ -53,6 +53,8 @@ function getPageTitle(pathname: string): string {
       return "Berita Kampus";
     case "/dashboard/perpustakaan":
       return "Perpustakaan OPAC";
+    case "/dashboard/repository":
+      return "Repository Riset";
     case "/dashboard/keys":
       return "Personal API Keys";
     case "/dashboard/notifikasi":

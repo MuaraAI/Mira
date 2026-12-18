@@ -14,6 +14,7 @@ import {
   Newspaper,
   Megaphone,
   Library,
+  BookMarked,
   KeyRound,
   BellRing,
   ShieldCheck,
@@ -76,6 +77,7 @@ export const DASHBOARD_NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/agenda", label: "Info Kampus", icon: Megaphone, badge: "Live" },
       { href: "/dashboard/berita", label: "Berita Kampus", icon: Newspaper },
       { href: "/dashboard/perpustakaan", label: "Perpustakaan OPAC", icon: Library },
+      { href: "/dashboard/repository", label: "Repository Riset", icon: BookMarked },
     ],
   },
   {
