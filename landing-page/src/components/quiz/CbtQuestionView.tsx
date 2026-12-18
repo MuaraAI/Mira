@@ -102,6 +102,7 @@ export function CbtQuestionView({
             <textarea
               id="jawab_essay"
               value={soal.jawaban || ""}
+              maxLength={20000}
               onChange={(e) => onEssayChange?.(e.target.value)}
               rows={8}
               placeholder="Tulis jawaban essay Anda di sini..."

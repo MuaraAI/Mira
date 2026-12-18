@@ -6,7 +6,7 @@ export interface CbtNavbarProps {
   judul: string;
   subjudul?: string;
   remainingSeconds: number;
-  syncStatus?: "saved" | "saving" | "error" | "offline";
+  syncStatus?: "saved" | "saving" | "unsaved" | "error" | "offline";
   /** Nomor soal yang jawabannya gagal tersimpan di MyBest. */
   failedNos?: number[];
   onRetrySave?: () => void;
@@ -66,6 +66,12 @@ export function CbtNavbar({
             <>
               <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
               <span className="text-emerald-300 text-[11px]">Jawaban tersimpan</span>
+            </>
+          )}
+          {syncStatus === "unsaved" && (
+            <>
+              <AlertCircle className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              <span className="text-amber-300 text-[11px]">Essay belum disimpan</span>
             </>
           )}
           {syncStatus === "error" && (

@@ -48,7 +48,11 @@ interface LiveQuizQuestionsPayload {
 }
 
 interface StandardQuestion {
+  // Kunci internal. Essay diberi awalan "essay:" karena id_soal_esay dan id_soal PG
+  // berasal dari tabel MyBest berbeda dan bisa sama angkanya.
   id: string;
+  // ID asli MyBest untuk dikirim ke API (id_soal atau id_soal_esay).
+  soalId?: string;
   no: number;
   jenis: "pg" | "essay";
   idSoalPg?: string;
@@ -180,15 +184,19 @@ function QuizRoomContent() {
             : [{ no: 1, id_soal: currentId || "1", jenis: currentJenis }];
           const savedEssays: Record<string, boolean> = {};
           const liveList: StandardQuestion[] = items.map((item, idx) => {
-            const itemId = String(item.id_soal || idx + 1);
+            const rawId = String(item.id_soal || idx + 1);
             const itemJenis = item.jenis || currentJenis;
-            const isCurrent = currentId ? itemId === currentId : idx === 0;
+            const itemId = itemJenis === "essay" ? `essay:${rawId}` : rawId;
+            const isCurrent = currentId
+              ? rawId === currentId && itemJenis === currentJenis
+              : idx === 0;
             if (itemJenis === "essay" && (item.tersimpan || (isCurrent && Boolean(res.current_soal?.jawaban)))) {
               savedEssays[itemId] = true;
             }
             if (isCurrent) {
               return {
                 id: itemId,
+                soalId: rawId,
                 no: item.no || idx + 1,
                 jenis: itemJenis,
                 idSoalPg: res.current_soal?.id_soal_pg || undefined,
@@ -203,6 +211,7 @@ function QuizRoomContent() {
             }
             return {
               id: itemId,
+              soalId: rawId,
               no: item.no || idx + 1,
               jenis: itemJenis,
               pertanyaan: "",
@@ -272,8 +281,8 @@ function QuizRoomContent() {
         const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer", {
           method: "POST",
           json: {
-            id_soal: question.id,
-            data_jawab: selectedOption?.data_jawab || `${question.id}_${optionKey}`,
+            id_soal: question.soalId ?? question.id,
+            data_jawab: selectedOption?.data_jawab || `${question.soalId ?? question.id}_${optionKey}`,
             csrf_token: csrfTokenRef.current || undefined,
           },
         });
@@ -310,7 +319,7 @@ function QuizRoomContent() {
         const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer-essay", {
           method: "POST",
           json: {
-            id_soal_esay: question.id,
+            id_soal_esay: question.soalId ?? question.id,
             id_soal: question.idSoalPg || undefined,
             jawaban: trimmed,
             csrf_token: csrfTokenRef.current || undefined,
@@ -369,7 +378,7 @@ function QuizRoomContent() {
         jawaban?: string;
         opsi?: Array<{ key: string; text: string; data_jawab?: string }>;
       }>(
-        `/v1/elearning/quiz/question?id_soal=${encodeURIComponent(target.id)}&no_urut=${target.no}&jenis=${target.jenis}`
+        `/v1/elearning/quiz/question?id_soal=${encodeURIComponent(target.soalId ?? target.id)}&no_urut=${target.no}&jenis=${target.jenis}`
       );
       setQuestions((prev) => prev.map((q, i) => (
         i === idx
@@ -412,6 +421,9 @@ function QuizRoomContent() {
         setIsCompleted(true);
         setFinishModalOpen(false);
       } else {
+        // Essay hanya terkirim lewat tombol Simpan. Yang sudah diketik tapi belum disimpan
+        // ikut dikirim di sini supaya tidak hilang saat ujian ditutup.
+        unsavedEssays.forEach((q) => saveEssayAnswer(q, q.jawaban || ""));
         const pendingSaves = Object.values(saveChainRef.current);
         if (pendingSaves.length > 0) {
           const results = await Promise.all(pendingSaves);
@@ -451,23 +463,25 @@ function QuizRoomContent() {
   }, [questions, answers, essaySaved, raguMap, saveState]);
 
   const failedQuestions = questions.filter((q) => saveState[q.id] === "failed");
-  const unsavedCount =
-    Object.keys(saveState).length +
-    questions.filter(
-      (q) =>
-        q.jenis === "essay" &&
-        Boolean((q.jawaban || "").trim()) &&
-        !essaySaved[q.id] &&
-        !saveState[q.id]
-    ).length;
+  const unsavedEssays = questions.filter(
+    (q) =>
+      q.jenis === "essay" &&
+      Boolean((q.jawaban || "").trim()) &&
+      !essaySaved[q.id] &&
+      !saveState[q.id]
+  );
+  const inFlightCount = Object.keys(saveState).length - failedQuestions.length;
+  const unsavedCount = Object.keys(saveState).length + unsavedEssays.length;
   const syncStatus =
     mode === "simulasi"
       ? "offline"
       : failedQuestions.length > 0
         ? "error"
-        : unsavedCount > 0
+        : inFlightCount > 0
           ? "saving"
-          : "saved";
+          : unsavedEssays.length > 0
+            ? "unsaved"
+            : "saved";
 
   if (loading) {
     return (
@@ -606,7 +620,9 @@ function QuizRoomContent() {
                   ? "Ada jawaban belum tersimpan"
                   : syncStatus === "saving"
                     ? "Menyimpan jawaban..."
-                    : "Jawaban tersimpan"}
+                    : syncStatus === "unsaved"
+                      ? "Ada essay belum disimpan"
+                      : "Jawaban tersimpan"}
               </span>
             )}
           </div>
