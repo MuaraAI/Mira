@@ -1519,8 +1519,8 @@ def parse_quiz(html: str) -> list[dict[str, Any]]:
             if "/cetak-ujian-pdf/" in action_url:
                 token_bukti = action_url.split("/cetak-ujian-pdf/", 1)[1].split("?", 1)[0].rstrip("/")
             else:
-                m_tok = re.search(r"/(?:halaman-ujian|mulai-ujian|ujian|exercise-show)/([^/?#]+)", action_url)
-                token_ujian = m_tok.group(1) if m_tok else action_url.rstrip("/").split("/")[-1]
+                m_tok = re.search(r"/(?:halaman-ujian|mulai-ujian|ujian|exercise-show)/([^?#]+)", action_url)
+                token_ujian = m_tok.group(1).rstrip("/") if m_tok else action_url.rstrip("/").split("/")[-1]
 
             if action_url.startswith("/"):
                 action_url = f"https://elearning.bsi.ac.id{action_url}"
@@ -1859,14 +1859,30 @@ def parse_quiz_questions(html: str) -> dict[str, Any]:
         soal_list.append({
             "no": int(no_str) if no_str.isdigit() else 0,
             "id_soal": s_id,
+            "jenis": "pg",
+        })
+    # MyBest merender soal essay sebagai span.no_soal_essay terpisah.
+    # data-id di sini adalah id_soal_esay yang dipakai /get-soal_essay.
+    for s in page.css("span.no_soal_essay"):
+        no_str = s.attrib.get("data-no", "0")
+        s_id = s.attrib.get("data-id", "")
+        kelas = (s.attrib.get("class") or "").split()
+        soal_list.append({
+            "no": int(no_str) if no_str.isdigit() else 0,
+            "id_soal": s_id,
+            "jenis": "essay",
+            "tersimpan": "soal_terjawab" in kelas,
         })
 
-    if not total_soal and soal_list:
+    if soal_list:
         total_soal = len(soal_list)
 
     # Question text
-    soal_el = page.css(".soal")
+    soal_el = page.css(".soal") or page.css("#soal-text")
     pertanyaan = soal_el[0].get_all_text().strip() if soal_el else ""
+    if not pertanyaan:
+        wrap_el = page.css("#wrap-soal")
+        pertanyaan = wrap_el[0].get_all_text().strip() if wrap_el else ""
 
     # Options: key dari badge, teks dari .pilihan, payload dari data-jawab
     opsi_list = []
@@ -1885,12 +1901,37 @@ def parse_quiz_questions(html: str) -> dict[str, Any]:
             "data_jawab": data_jawab,
         })
 
-    # data-id pada .jawab adalah id_soal yang dipakai /get-soal dan /jawaban
-    current_soal_id = (
-        opsi_list[0]["id_soal"]
-        if opsi_list and opsi_list[0].get("id_soal")
-        else (soal_list[0]["id_soal"] if soal_list else None)
-    )
+    # Fragment essay dari /get-soal_essay memakai textarea #jawab_essay + tombol #simpan-essay.
+    essay_save_btn = page.css("#simpan-essay")
+    essay_textarea = page.css("#jawab_essay")
+    current_soal: Optional[dict[str, Any]] = None
+    if essay_save_btn or essay_textarea:
+        id_soal_esay = (
+            essay_save_btn[0].attrib.get("data-id") if essay_save_btn else None
+        ) or (soal_list[0]["id_soal"] if soal_list else None)
+        current_soal = {
+            "jenis": "essay",
+            "id_soal": id_soal_esay,
+            "id_soal_esay": id_soal_esay,
+            "id_soal_pg": essay_save_btn[0].attrib.get("data-soal") if essay_save_btn else None,
+            "pertanyaan": pertanyaan,
+            "opsi": [],
+            "jawaban": essay_textarea[0].get_all_text() if essay_textarea else "",
+        }
+    else:
+        # data-id pada .jawab adalah id_soal yang dipakai /get-soal dan /jawaban
+        current_soal_id = (
+            opsi_list[0]["id_soal"]
+            if opsi_list and opsi_list[0].get("id_soal")
+            else (soal_list[0]["id_soal"] if soal_list else None)
+        )
+        if pertanyaan or opsi_list:
+            current_soal = {
+                "jenis": "pg",
+                "id_soal": current_soal_id,
+                "pertanyaan": pertanyaan,
+                "opsi": opsi_list,
+            }
 
     finish_el = page.css("a.btn-finish-exam") or page.css("#selesai")
     finish_url = finish_el[0].attrib.get("href") if finish_el else None
@@ -1902,11 +1943,7 @@ def parse_quiz_questions(html: str) -> dict[str, Any]:
         "total_soal": total_soal,
         "daftar_soal": soal_list,
         "finish_url": finish_url,
-        "current_soal": {
-            "id_soal": current_soal_id,
-            "pertanyaan": pertanyaan,
-            "opsi": opsi_list,
-        } if pertanyaan or opsi_list else None,
+        "current_soal": current_soal,
     }
 
 # Rekap Nilai (Per Pertemuan)
@@ -2932,6 +2969,13 @@ async def get_materials(
         cache_params={"token": clean_token, "nim": nim},
     )
 
+def _quiz_cache_ttl(quizzes: list[dict[str, Any]]) -> int:
+    """Status quiz berubah tepat saat jendela ujian dibuka; jangan cache 10 menit."""
+    if any(q.get("status") in ("aktif", "menunggu") for q in quizzes or []):
+        return 30
+    return settings.TTL_ASSIGNMENTS
+
+
 @router.get("/quiz")
 async def get_quiz(creds: tuple[str, str] = Depends(require_elearning_creds)):
     nim, password = creds
@@ -2941,6 +2985,8 @@ async def get_quiz(creds: tuple[str, str] = Depends(require_elearning_creds)):
         fetch=lambda: pooled_elearning_client.fetch_page("/exercise", nim, password),
         parse=parse_quiz,
         ttl=settings.TTL_ASSIGNMENTS,
+        ttl_for=_quiz_cache_ttl,
+        allow_stale=False,
         cache_params={"nim": nim},
     )
 
@@ -3603,13 +3649,15 @@ async def fetch_quiz_questions(
 ) -> dict[str, Any]:
     """Ambil daftar soal, sisa waktu, dan opsi jawaban kuis/ujian."""
     if quiz_url:
-        # ponytail: whitelist bentuk path kampus; upgrade ke registry route jika MyBest menambah bentuk baru
-        if not re.fullmatch(r"/[A-Za-z0-9/_.=%+-]+", quiz_url) or ".." in quiz_url or quiz_url.startswith("//"):
+        if (
+            not re.fullmatch(r"/(?:exercise-show|halaman-ujian)/[A-Za-z0-9+/=_.%-]+", quiz_url)
+            or ".." in quiz_url
+        ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=error_response(
                     code="INVALID_PATH",
-                    message="quiz_url tidak valid: hanya path relatif halaman ujian MyBest yang diizinkan",
+                    message="quiz_url tidak valid: hanya path /exercise-show/ atau /halaman-ujian/ MyBest yang diizinkan",
                     module="elearning",
                 ),
             )
@@ -3678,6 +3726,38 @@ async def fetch_quiz_question(
     return current
 
 
+async def fetch_quiz_essay_question(
+    nim: str, password: str, id_soal_esay: str, no_urut: int
+) -> dict[str, Any]:
+    """Ambil satu butir soal essay dari AJAX /get-soal_essay MyBest."""
+    path = f"/get-soal_essay?id_soal_esay={id_soal_esay}&no_urut={int(no_urut)}"
+    resp = await pooled_elearning_client.fetch_page_response(path, nim, password)
+    if getattr(resp, "status_code", 200) != 200:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_QUESTION_UNAVAILABLE",
+                message="Butir soal essay tidak bisa dimuat dari MyBest. Coba lagi.",
+                module="elearning",
+            ),
+        )
+    try:
+        fragment = json.loads(resp.text).get("html") or ""
+    except (ValueError, AttributeError):
+        fragment = resp.text or ""
+    current = parse_quiz_questions(fragment).get("current_soal")
+    if not current or current.get("jenis") != "essay":
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_QUESTION_EMPTY",
+                message="MyBest tidak mengembalikan butir soal essay. Klik nomor soal lagi.",
+                module="elearning",
+            ),
+        )
+    return current
+
+
 async def finish_quiz(nim: str, password: str, finish_url: str) -> dict[str, Any]:
     """Ikuti tautan Selesai Ujian MyBest setelah konfirmasi pengguna."""
     if not re.fullmatch(r"/selesai-ujian/[A-Za-z0-9+/=_-]+", finish_url or ""):
@@ -3709,6 +3789,7 @@ async def finish_quiz(nim: str, password: str, finish_url: str) -> dict[str, Any
                 module="elearning",
             ),
         )
+    await invalidate_elearning_user_cache(nim)
     return {"success": True, "message": "Ujian ditandai selesai di MyBest."}
 
 
@@ -3719,6 +3800,13 @@ class QuizFinishPayload(BaseModel):
 class QuizAnswerPayload(BaseModel):
     id_soal: str = Field(..., pattern=r"^[0-9]+$", description="ID Soal Kuis (angka)")
     data_jawab: str = Field(..., pattern=r"^[A-Za-z0-9_./-]+$", description="Nilai data_jawab dari opsi MyBest (misal: A/104643/269441)")
+    csrf_token: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9+/=_-]+$", description="CSRF Token dari halaman ujian")
+
+
+class QuizEssayAnswerPayload(BaseModel):
+    id_soal_esay: str = Field(..., pattern=r"^[0-9]+$", description="ID Soal Essay dari daftar_soal")
+    id_soal: Optional[str] = Field(default=None, pattern=r"^[0-9]+$", description="ID Soal PG terkait (data-soal tombol simpan)")
+    jawaban: str = Field(..., min_length=1, max_length=20000, description="Isi jawaban essay")
     csrf_token: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9+/=_-]+$", description="CSRF Token dari halaman ujian")
 
 async def submit_quiz_answer(
@@ -3785,6 +3873,82 @@ async def submit_quiz_answer(
         "csrf_token": token,
         "raw_response": raw_res,
         "message": f"Jawaban untuk soal ID {id_soal} berhasil dikirim ke sistem MyBest.",
+    }
+
+
+async def submit_quiz_essay_answer(
+    nim: str,
+    password: str,
+    id_soal_esay: str,
+    jawaban: str,
+    id_soal: Optional[str] = None,
+    csrf_token: Optional[str] = None,
+) -> dict[str, Any]:
+    """Simpan jawaban essay lewat /simpan-jawaban-essay MyBest."""
+    async def fresh_csrf() -> Optional[str]:
+        try:
+            h = await pooled_elearning_client.fetch_page("/exercise", nim, password)
+            return parse_quiz_questions(h).get("csrf_token")
+        except Exception:
+            return None
+
+    async def post_answer(token: Optional[str]) -> Any:
+        headers = {"X-CSRF-TOKEN": token} if token else {}
+        data: dict[str, str] = {
+            "_token": token or "",
+            "jawab_essay": jawaban,
+            "id_soal_esay": id_soal_esay,
+        }
+        if id_soal:
+            data["id_soal"] = id_soal
+        return await pooled_elearning_client.post_page(
+            "/simpan-jawaban-essay", nim, password, data=data, headers=headers
+        )
+
+    try:
+        token = csrf_token or await fresh_csrf()
+        resp = await post_answer(token)
+        if getattr(resp, "status_code", 200) == 419:
+            token = await fresh_csrf()
+            resp = await post_answer(token)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="UPSTREAM_ERROR",
+                message=f"Gagal mengirim jawaban essay ke MyBest: {exc}",
+                module="elearning",
+            ),
+        )
+
+    raw_res = (resp.text or "").strip()
+    saved = False
+    if getattr(resp, "status_code", 200) < 400:
+        try:
+            payload = json.loads(raw_res)
+            saved = payload == 1 or payload == "1" or (
+                isinstance(payload, dict) and bool(payload.get("success"))
+            )
+        except ValueError:
+            saved = False
+    if not saved:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=error_response(
+                code="QUIZ_ANSWER_REJECTED",
+                message="MyBest menolak jawaban essay ini. Coba simpan lagi.",
+                module="elearning",
+            ),
+        )
+
+    return {
+        "success": True,
+        "id_soal_esay": id_soal_esay,
+        "csrf_token": token,
+        "raw_response": raw_res,
+        "message": "Jawaban essay berhasil disimpan di MyBest.",
     }
 
 @router.post("/presence")
@@ -3935,11 +4099,15 @@ async def get_quiz_questions(
 async def get_quiz_question(
     id_soal: str = Query(..., pattern=r"^[0-9]+$", description="ID soal dari daftar_soal"),
     no_urut: int = Query(..., ge=1, le=500, description="Nomor urut soal"),
+    jenis: str = Query(default="pg", pattern=r"^(pg|essay)$", description="Jenis soal: pg atau essay"),
     creds: tuple[str, str] = Depends(require_elearning_creds)
 ):
-    """Ambil satu butir soal dari AJAX /get-soal MyBest."""
+    """Ambil satu butir soal dari AJAX /get-soal atau /get-soal_essay MyBest."""
     nim, password = creds
-    result = await fetch_quiz_question(nim, password, id_soal, no_urut)
+    if jenis == "essay":
+        result = await fetch_quiz_essay_question(nim, password, id_soal, no_urut)
+    else:
+        result = await fetch_quiz_question(nim, password, id_soal, no_urut)
     return success_response(data=result)
 
 
@@ -3962,6 +4130,24 @@ async def post_quiz_answer(
     nim, password = creds
     result = await submit_quiz_answer(
         nim, password, id_soal=body.id_soal, data_jawab=body.data_jawab, csrf_token=body.csrf_token
+    )
+    return success_response(data=result)
+
+
+@router.post("/quiz/answer-essay")
+async def post_quiz_essay_answer(
+    body: QuizEssayAnswerPayload,
+    creds: tuple[str, str] = Depends(require_elearning_creds)
+):
+    """Simpan jawaban essay untuk satu soal kuis."""
+    nim, password = creds
+    result = await submit_quiz_essay_answer(
+        nim,
+        password,
+        id_soal_esay=body.id_soal_esay,
+        jawaban=body.jawaban,
+        id_soal=body.id_soal,
+        csrf_token=body.csrf_token,
     )
     return success_response(data=result)
 

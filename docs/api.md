@@ -685,7 +685,7 @@ Securely downloads lecturer uploaded lecture module or slides from MyBest storag
 
 ### `GET /v1/elearning/quiz`
 Retrieves active online quizzes and practice exam schedules.
-- **Cache TTL**: 10 minutes (600 seconds)
+- **Cache TTL**: 30 seconds while any quiz is `aktif`/`menunggu`; 10 minutes otherwise. Cache diinvalidasi setelah `POST /quiz/finish`.
 
 ### `GET /v1/elearning/exams`
 Lists the exam types available on the BSI Online Exam portal (ujiankampusa): `latihan`, `uts`, `uas`, `uts-pengganti`, `uas-pengganti`, `her`, `her-pengganti`, `her-khusus`. Internal SSO tokens are resolved server-side and never exposed.
@@ -721,12 +721,12 @@ Alias to download the official exam proof PDF from `ujiankampusa.bsi.ac.id/cetak
 - **Query Parameter**: `token` (required)
 ### `GET /v1/elearning/quiz/questions`
 Retrieves exam questions, countdown timer, CSRF token, and multiple-choice options (A..E) directly for the CBT exam room.
-- **Query Parameters**: `token` atau `token_ujian` (opsional), `quiz_url` (opsional, mis. `/exercise-show/{token}` dari `GET /v1/elearning/quiz`)
-- **Route Resolution**: dengan token saja, backend mencoba `/exercise-show/{token}` dulu (MyBest 2026), lalu fallback `/halaman-ujian/{token}` (format lama). Respons memuat `finish_url`, `daftar_soal` (id soal asli), dan `current_soal.opsi[].data_jawab` untuk payload jawaban persis MyBest.
+- **Query Parameters**: `token` atau `token_ujian` (opsional), `quiz_url` (opsional, hanya `/exercise-show/{token}` atau `/halaman-ujian/{token}` dari `GET /v1/elearning/quiz`)
+- **Route Resolution**: dengan token saja, backend mencoba `/exercise-show/{token}` dulu (MyBest 2026), lalu fallback `/halaman-ujian/{token}` (format lama). Respons memuat `finish_url`, `daftar_soal` (`{no, id_soal, jenis: "pg"|"essay"}`), `current_soal.jenis`, dan `current_soal.opsi[].data_jawab` untuk payload jawaban persis MyBest. Untuk essay, `current_soal` memuat `id_soal_esay`, `id_soal_pg`, dan `jawaban`.
 
 ### `GET /v1/elearning/quiz/question`
-Fetches a single question via MyBest AJAX `/get-soal` untuk navigasi antar nomor soal di CBT room.
-- **Query Parameters**: `id_soal` (required), `no_urut` (required)
+Fetches a single question via MyBest AJAX `/get-soal` (PG) atau `/get-soal_essay` (essay) untuk navigasi antar nomor soal di CBT room.
+- **Query Parameters**: `id_soal` (required), `no_urut` (required), `jenis` (opsional: `pg` default atau `essay`)
 
 ### `POST /v1/elearning/quiz/finish`
 Marks the exam as finished di MyBest setelah konfirmasi pengguna.
@@ -745,6 +745,19 @@ Submits option answer for a specific quiz question in real-time (auto-save).
   ```
   `data_jawab` wajib memakai nilai `data_jawab` dari opsi yang dipilih (format MyBest 2026), bukan `{id}_{key}`.
 - **Penolakan MyBest**: CSRF kedaluwarsa (419) dikirim ulang sekali dengan token baru; respons memuat `csrf_token` yang harus dipakai untuk jawaban berikutnya. Bila tetap ditolak, atau MyBest membalas selain JSON, respons `502 QUIZ_ANSWER_REJECTED` (jawaban belum tersimpan).
+
+### `POST /v1/elearning/quiz/answer-essay`
+Menyimpan jawaban essay ke MyBest `POST /simpan-jawaban-essay`.
+- **Payload**:
+  ```json
+  {
+    "id_soal_esay": "501",
+    "id_soal": "104643",
+    "jawaban": "Isi jawaban essay",
+    "csrf_token": "optional_token"
+  }
+  ```
+- **Aturan MyBest**: hanya balasan JSON `1` atau `{ "success": true }` yang dianggap tersimpan; selain itu `502 QUIZ_ANSWER_REJECTED`.
 ### `GET /v1/elearning/grades`
 Recap of assignment grades (and quiz schedules) per meeting across all active courses, or a single course when the optional `token` query parameter (from `/v1/elearning/courses`) is provided. Returns totals, graded/ungraded counts, average/max/min scores, per-course breakdown, and per-meeting rows.
 - **Query Parameter**: `token` (optional)

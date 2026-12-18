@@ -7,9 +7,11 @@ import { LoadingState, ghostButtonClass } from "@/components/dashboard-ui";
 export interface QuestionViewData {
   id: string;
   no: number;
+  jenis?: "pg" | "essay";
   pertanyaan: string;
   kategori?: string;
-  opsi: Array<{ key: string; text: string }>;
+  jawaban?: string;
+  opsi: Array<{ key: string; text: string; data_jawab?: string }>;
 }
 
 export interface CbtQuestionViewProps {
@@ -27,6 +29,10 @@ export interface CbtQuestionViewProps {
   /** Diisi selama butir soal belum didapat dari MyBest. */
   loadState?: "loading" | "error";
   onRetryLoad?: () => void;
+  essaySaved?: boolean;
+  saveState?: "saving" | "failed";
+  onEssayChange?: (value: string) => void;
+  onSaveEssay?: () => void;
 }
 
 export function CbtQuestionView({
@@ -43,6 +49,10 @@ export function CbtQuestionView({
   isLast,
   loadState,
   onRetryLoad,
+  essaySaved = false,
+  saveState,
+  onEssayChange,
+  onSaveEssay,
 }: CbtQuestionViewProps) {
   return (
     <article id="wrap-soal" className="bg-white rounded-lg border border-slate-200 shadow-sm flex flex-col overflow-hidden">
@@ -84,53 +94,99 @@ export function CbtQuestionView({
           {soal.pertanyaan}
         </p>
 
-        {/* Daftar Pilihan Ganda (A..E) */}
-        <div className="pilihan space-y-2.5 pt-2 select-none" id="pilihan-container" role="radiogroup" aria-label="Pilihan Jawaban">
-          {soal.opsi.map((opt) => {
-            const isSelected = selectedAnswer === opt.key;
-
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                data-id={soal.id}
-                data-jawab={`${soal.id}_${opt.key}`}
-                onClick={() => onSelectOption(opt.key)}
-                className={`jawab ${isSelected ? "dijawab" : ""} w-full text-left p-3.5 sm:p-4 rounded-lg border transition-all flex items-start gap-3.5 min-h-[50px] ${
-                  isSelected
-                    ? "bg-[#F0F7FB] border-[#0369A1] shadow-sm text-slate-950 font-medium"
-                    : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800"
+        {soal.jenis === "essay" ? (
+          <div className="space-y-3 pt-2">
+            <label htmlFor="jawab_essay" className="block text-xs font-semibold text-slate-700">
+              Jawaban Essay
+            </label>
+            <textarea
+              id="jawab_essay"
+              value={soal.jawaban || ""}
+              onChange={(e) => onEssayChange?.(e.target.value)}
+              rows={8}
+              placeholder="Tulis jawaban essay Anda di sini..."
+              className="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs sm:text-sm text-slate-900 focus:border-[#0369A1] focus:outline-none focus:ring-2 focus:ring-[#0369A1]/20"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                role="status"
+                className={`text-[11px] font-medium ${
+                  saveState === "failed"
+                    ? "text-rose-600"
+                    : saveState === "saving"
+                      ? "text-slate-600"
+                      : essaySaved
+                        ? "text-emerald-600"
+                        : "text-amber-700"
                 }`}
               >
-                {/* Badge Huruf Opsi */}
-                <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5 transition-colors ${
+                {saveState === "saving"
+                  ? "Menyimpan..."
+                  : saveState === "failed"
+                    ? "Gagal menyimpan. Coba lagi."
+                    : essaySaved
+                      ? "Jawaban tersimpan di MyBest."
+                      : "Belum disimpan ke MyBest."}
+              </span>
+              <button
+                type="button"
+                id="simpan-essay"
+                onClick={onSaveEssay}
+                disabled={saveState === "saving" || !(soal.jawaban || "").trim()}
+                className="px-4 py-2 rounded-md bg-[#0369A1] hover:bg-[#0284C7] text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {saveState === "saving" ? "Menyimpan..." : "Simpan Jawaban"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="pilihan space-y-2.5 pt-2 select-none" id="pilihan-container" role="radiogroup" aria-label="Pilihan Jawaban">
+            {soal.opsi.map((opt) => {
+              const isSelected = selectedAnswer === opt.key;
+
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  data-id={soal.id}
+                  data-jawab={opt.data_jawab || `${soal.id}_${opt.key}`}
+                  onClick={() => onSelectOption(opt.key)}
+                  className={`jawab ${isSelected ? "dijawab" : ""} w-full text-left p-3.5 sm:p-4 rounded-lg border transition-all flex items-start gap-3.5 min-h-[50px] ${
                     isSelected
-                      ? "bg-[#0369A1] text-white"
-                      : "bg-slate-100 text-slate-700 border border-slate-300"
+                      ? "bg-[#F0F7FB] border-[#0369A1] shadow-sm text-slate-950 font-medium"
+                      : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800"
                   }`}
                 >
-                  {opt.key}
-                </span>
+                  {/* Badge Huruf Opsi */}
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5 transition-colors ${
+                      isSelected
+                        ? "bg-[#0369A1] text-white"
+                        : "bg-slate-100 text-slate-700 border border-slate-300"
+                    }`}
+                  >
+                    {opt.key}
+                  </span>
 
-                {/* Teks Opsi */}
-                <span className="pilihan text-xs sm:text-sm leading-relaxed font-sans flex-1">
-                  <p><strong>{opt.key}.</strong> {opt.text}</p>
-                </span>
+                  {/* Teks Opsi */}
+                  <span className="pilihan text-xs sm:text-sm leading-relaxed font-sans flex-1">
+                    <p><strong>{opt.key}.</strong> {opt.text}</p>
+                  </span>
 
-                {/* Indikator Terpilih */}
-                {isSelected && (
-                  <CheckCircle2
-                    className="w-4 h-4 text-[#0369A1] shrink-0 mt-1"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+                  {/* Indikator Terpilih */}
+                  {isSelected && (
+                    <CheckCircle2
+                      className="w-4 h-4 text-[#0369A1] shrink-0 mt-1"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Navigasi Bawah */}

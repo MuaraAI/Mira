@@ -157,7 +157,7 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 | `mira_get_kuesioner` | `survey?`, `session_token?`, `api_key?` | Daftar survei kuesioner SIAKAD atau form pertanyaan satu survei |
 | `mira_submit_kuesioner` | `survey`, `answers`, `session_token?`, `api_key?` | **[WRITE]** Kirim jawaban kuesioner SIAKAD agar gerbang nilai-murni terbuka |
 | `mira_get_quiz` | `session_token?`, `api_key?` | Jadwal kuis latihan dan ujian online MyBest (paket, periode mulai/selesai, status aksi). |
-| `mira_get_quiz_questions` | `token?`, `quiz_url?`, `session_token?`, `api_key?` | Pratinjau butir soal kuis pilihan ganda, sisa waktu hitung mundur, dan opsi jawaban (A, B, C, D). |
+| `mira_get_quiz_questions` | `token?`, `quiz_url?`, `session_token?`, `api_key?` | Pratinjau butir soal kuis pilihan ganda/essay, sisa waktu hitung mundur, dan opsi jawaban (A sampai E). |
 | `mira_get_exams` | `session_token?`, `api_key?` | Daftar jenis ujian semester Ujian Online BSI (latihan, UTS, UAS, pengganti, HER). |
 | `mira_get_exam_schedule` | `exam_type`, `session_token?`, `api_key?` | Jadwal ujian satu jenis dari Ujian Online BSI: mata kuliah, ruang, tanggal, durasi, jumlah soal, status berlangsung. |
 | `mira_submit_quiz_answer` | `id_soal`, `data_jawab`, `csrf_token?`, `session_token?`, `api_key?` | **[WRITE]** Kirim pilihan jawaban satu butir soal kuis. `data_jawab` = nilai `opsi[].data_jawab` dari `mira_get_quiz_questions`. |

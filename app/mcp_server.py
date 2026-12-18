@@ -686,7 +686,7 @@ async def mira_get_exam_schedule(
 
 @server.tool(
     name="mira_get_quiz_questions",
-    description="Ambil daftar soal kuis, hitung mundur waktu ujian, dan opsi pilihan ganda A, B, C, D.",
+    description="Ambil daftar soal kuis (PG dan essay), hitung mundur waktu ujian, dan opsi pilihan ganda A sampai E.",
 )
 async def mira_get_quiz_questions(
     token: Optional[str] = None,

@@ -71,10 +71,28 @@ interface QuizQuestionsData {
   } | null;
 }
 
+const MONTH_INDEX: Record<string, number> = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+};
+
 function parseSafeDate(dateStr: unknown): Date {
   if (typeof dateStr !== "string") return new Date(NaN);
-  const isoLike = dateStr.trim().replace(" ", "T");
-  return new Date(isoLike);
+  const trimmed = dateStr.trim();
+  // Format MyBest: "18 Dec 2026 10:50" (WIB, tanpa timezone di string).
+  const m = trimmed.match(
+    /^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})(?:[\s,]+(\d{1,2}):(\d{2}))?$/
+  );
+  if (m) {
+    const month = MONTH_INDEX[m[2].slice(0, 3).toLowerCase()];
+    if (month !== undefined) {
+      const hour = Number(m[4] || 0);
+      const minute = Number(m[5] || 0);
+      return new Date(Date.UTC(Number(m[3]), month, Number(m[1]), hour - 7, minute));
+    }
+  }
+  const parsed = Date.parse(trimmed.replace(" ", "T"));
+  return Number.isNaN(parsed) ? new Date(trimmed) : new Date(parsed);
 }
 
 function formatQuizDate(dateStr: unknown): string {
@@ -115,6 +133,7 @@ function getQuizState(q: QuizItem | null | undefined, now: number = Date.now()):
   }
   if (q.status === "lewat" || label.includes("lewat")) return "lewat";
   if (q.status === "selesai") return "selesai";
+  if (windowKnown && now > end) return "lewat";
   if (
     q.status === "aktif" ||
     label.includes("mulai") ||
@@ -135,7 +154,10 @@ function isQuizActive(q: QuizItem | null | undefined): boolean {
 }
 
 export default function KuisPage() {
-  const { data, loading, error, reload } = useApi<QuizItem[]>("/v1/elearning/quiz");
+  const { data, loading, error, reload } = useApi<QuizItem[]>("/v1/elearning/quiz", {
+    ttlMs: 30_000,
+    refreshMs: 30_000,
+  });
   const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
