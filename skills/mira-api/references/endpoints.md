@@ -82,7 +82,7 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `GET /v1/elearning/discussions` · `/discussions/comments` · `/discussions/download` | Topik diskusi, utas komentar, unduh lampiran |
 | `POST /v1/elearning/discussions` · `/discussions/comments` · `/discussions/delete` | **[WRITE]** Buat topik baru · balas komentar · hapus topik |
 | `GET /v1/elearning/profile` · `/makeups` · `/toefl` · `/guides` | Profil MyBest (NIM + flag form), kuliah pengganti, jadwal TOEFL, PDF panduan |
-| `PATCH /v1/elearning/profile` · `POST /v1/elearning/profile/password` | **[WRITE]** Update nama/email · ganti password MyBest |
+| `PATCH /v1/elearning/profile` | **[WRITE]** Update nama/email MyBest (sesi dashboard saja; ganti password lewat `POST /v1/auth/password`) |
 | `GET /v1/elearning/toefl/question` · `POST /v1/elearning/toefl/answer` | Ambil soal TOEFL · **[WRITE]** simpan jawaban |
 | `GET /v1/elearning/chat/users` · `/chat/messages/{user_id}` · `POST /chat/messages` | Chat MyBest: user online, riwayat pesan, **[WRITE]** kirim pesan |
 

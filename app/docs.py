@@ -405,16 +405,9 @@ API_DOCS_DATA: dict[str, Any] = {
             {
                 "path": "/v1/elearning/profile",
                 "method": "PATCH",
-                "auth": "Session / API Key",
+                "auth": "Session Token",
                 "description": "[WRITE] Perbarui nama dan email profil MyBest.",
                 "payload": {"name": "string", "email": "string"},
-            },
-            {
-                "path": "/v1/elearning/profile/password",
-                "method": "POST",
-                "auth": "Session / API Key",
-                "description": "[WRITE] Ubah password akun MyBest.",
-                "payload": {"current_password": "string", "new_password": "string", "password_confirmation": "string"},
             },
             {
                 "path": "/v1/elearning/makeups",

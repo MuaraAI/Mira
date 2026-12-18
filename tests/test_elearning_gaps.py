@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
@@ -30,7 +31,7 @@ def test_parse_profile_adds_nim_and_form_flags():
     assert profile["email"] == "mahasiswa@example.test"
     assert profile["nim"] == "12345678"
     assert profile["profile_update_available"] is True
-    assert profile["password_update_available"] is True
+    assert "password_update_available" not in profile
 
 
 def test_parse_discussions_exposes_delete_token_and_attachments():
@@ -67,28 +68,6 @@ def test_client_update_profile_posts_patch_form():
         "name": "Nama Baru",
         "email": "baru@example.test",
     }
-
-
-def test_client_change_profile_password_posts_patch_form():
-    client = ElearningClient.__new__(ElearningClient)
-    client.authed_request = lambda *args, **kwargs: httpx.Response(
-        200, text=_profile_html(), request=httpx.Request("GET", "https://elearning.bsi.ac.id/profil")
-    )
-    captured = {}
-
-    class FakeHttp:
-        def post(self, url, data=None, **kwargs):
-            captured.update({"url": url, "data": data})
-            return httpx.Response(200, text="ok", request=httpx.Request("POST", url))
-
-    client.get_client = lambda: FakeHttp()
-    result = client.change_profile_password("old", "NewPassword1!", "NewPassword1!", "12345678", "secret")
-
-    assert result["status"] == "success"
-    assert captured["url"].endswith("/profil/update")
-    assert captured["data"]["_method"] == "patch"
-    assert captured["data"]["current_password"] == "old"
-    assert captured["data"]["password"] == "NewPassword1!"
 
 
 def test_client_delete_discussion_posts_delete_form():
@@ -206,44 +185,32 @@ async def test_profile_update_rejects_invalid_email(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_profile_password_route_validates_confirmation(monkeypatch):
+async def test_profile_password_route_removed(monkeypatch):
     monkeypatch.setenv("ELEARNING_NIM", "12345678")
     monkeypatch.setenv("ELEARNING_PASS", "secret")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         res = await ac.post(
             "/v1/elearning/profile/password",
-            json={
-                "current_password": "old-password",
-                "new_password": "NewPassword1!",
-                "password_confirmation": "DifferentPassword1!",
-            },
+            json={"current_password": "a", "new_password": "NewPassword1!", "password_confirmation": "NewPassword1!"},
         )
 
-    assert res.status_code == 400
-    assert res.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert res.status_code in (404, 405)
 
 
 @pytest.mark.asyncio
-async def test_profile_password_route_success(monkeypatch):
-    monkeypatch.setenv("ELEARNING_NIM", "12345678")
-    monkeypatch.setenv("ELEARNING_PASS", "secret")
+async def test_profile_update_rejects_api_key(monkeypatch):
+    from types import SimpleNamespace
 
-    with patch(
-        "app.modules.elearning.pooled_elearning_client.change_profile_password",
-        new=AsyncMock(return_value={"status": "success"}),
-    ), patch("app.modules.elearning.invalidate_elearning_user_cache", new=AsyncMock()):
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-            res = await ac.post(
-                "/v1/elearning/profile/password",
-                json={
-                    "current_password": "old-password",
-                    "new_password": "NewPassword1!",
-                    "password_confirmation": "NewPassword1!",
-                },
-            )
+    from app.modules.elearning import UpdateProfilePayload, update_elearning_profile
 
-    assert res.status_code == 200
+    req = SimpleNamespace(state=SimpleNamespace(auth_type="api_key"))
+    with pytest.raises(HTTPException) as exc:
+        await update_elearning_profile(
+            UpdateProfilePayload(name="Nama", email="baru@example.test"), req, ("12345678", "secret")
+        )
+    assert exc.value.status_code == 403
+    assert exc.value.detail["error"]["code"] == "SESSION_REQUIRED"
 
 
 @pytest.mark.asyncio
