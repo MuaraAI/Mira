@@ -44,8 +44,8 @@ export function SupportSection() {
             </p>
             <p className="mt-3 text-[14px] leading-[1.75] text-secondary sm:text-[15px]">
               Kalau Mira ngebantu kamu cek jadwal, ngejar deadline tugas, atau absen lebih cepat,
-              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria. Nggak ada minimal, yang
-              penting Mira jalan terus.
+              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria buat support developer
+              Mira biar terus jalan.
             </p>
 
             <dl className="mt-6 grid grid-cols-3 divide-x-[1px] divide-stroke rounded-[8px] border-[1px] border-stroke bg-surface-alt">

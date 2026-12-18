@@ -11,7 +11,10 @@ const DONATE_OPTIONS = [
 export function DonateLinks() {
   return (
     <div className="rounded-[10px] border-[1px] border-stroke bg-white p-4 sm:p-5">
-      <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-secondary">
+      <p className="rounded-[6px] border-[1px] border-[#FECDD3] bg-[#FFF1F2] px-3 py-2 text-[13px] font-medium leading-snug text-[#9F1239]">
+        Mulai dari Rp10rb aja udah bikin developer Mira senang. Makasih udah support!
+      </p>
+      <p className="mt-4 font-mono text-[10.5px] uppercase tracking-[0.14em] text-secondary">
         Pilih tempat traktir
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
