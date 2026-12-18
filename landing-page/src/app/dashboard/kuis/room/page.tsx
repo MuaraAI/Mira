@@ -25,6 +25,8 @@ import { ShieldCheck, Play, ArrowLeft } from "lucide-react";
 interface LiveQuestionItem {
   no: number;
   id_soal: string;
+  jenis?: "pg" | "essay";
+  tersimpan?: boolean;
 }
 
 interface LiveQuizQuestionsPayload {
@@ -35,17 +37,28 @@ interface LiveQuizQuestionsPayload {
   total_soal: number;
   daftar_soal?: LiveQuestionItem[];
   current_soal?: {
+    jenis?: "pg" | "essay";
     id_soal?: string | null;
+    id_soal_esay?: string | null;
+    id_soal_pg?: string | null;
     pertanyaan: string;
-    opsi: Array<{ key: string; text: string; id_soal?: string; data_jawab?: string }>;
+    jawaban?: string;
+    opsi?: Array<{ key: string; text: string; id_soal?: string; data_jawab?: string }>;
   } | null;
 }
 
 interface StandardQuestion {
+  // Kunci internal. Essay diberi awalan "essay:" karena id_soal_esay dan id_soal PG
+  // berasal dari tabel MyBest berbeda dan bisa sama angkanya.
   id: string;
+  // ID asli MyBest untuk dikirim ke API (id_soal atau id_soal_esay).
+  soalId?: string;
   no: number;
+  jenis: "pg" | "essay";
+  idSoalPg?: string;
   pertanyaan: string;
   kategori?: string;
+  jawaban?: string;
   opsi: Array<{ key: string; text: string; data_jawab?: string }>;
   placeholder?: boolean;
 }
@@ -81,8 +94,9 @@ function QuizRoomContent() {
   const [remainingSeconds, setRemainingSeconds] = useState(simMeta.durasi_menit * 60);
   // Jawaban live yang belum dikonfirmasi MyBest, per id soal. Tidak ada di sini = sudah tersimpan.
   const [saveState, setSaveState] = useState<Record<string, "saving" | "failed">>({});
+  const [essaySaved, setEssaySaved] = useState<Record<string, boolean>>({});
   const saveSeqRef = useRef<Record<string, number>>({});
-  const saveChainRef = useRef<Record<string, Promise<void>>>({});
+  const saveChainRef = useRef<Record<string, Promise<boolean>>>({});
 
   // Finish state & mobile grid
   const [finishModalOpen, setFinishModalOpen] = useState(false);
@@ -121,6 +135,7 @@ function QuizRoomContent() {
           simPkg.daftar_soal.map((q) => ({
             id: q.id,
             no: q.no,
+            jenis: "pg",
             pertanyaan: q.pertanyaan,
             kategori: q.kategori,
             opsi: q.opsi,
@@ -162,29 +177,50 @@ function QuizRoomContent() {
         }
 
         if (res.current_soal) {
-          // Adaptasi soal yang dikembalikan MyBest
-          const liveList: StandardQuestion[] = [
-            {
-              id: String(res.current_soal.id_soal || "1"),
-              no: 1,
-              pertanyaan: res.current_soal.pertanyaan,
-              opsi: res.current_soal.opsi.map((o) => ({ key: o.key, text: o.text, data_jawab: o.data_jawab })),
-            },
-          ];
+          const currentId = String(res.current_soal.id_soal || "");
+          const currentJenis = res.current_soal.jenis || "pg";
+          const items = res.daftar_soal && res.daftar_soal.length > 0
+            ? res.daftar_soal
+            : [{ no: 1, id_soal: currentId || "1", jenis: currentJenis }];
+          const savedEssays: Record<string, boolean> = {};
+          const liveList: StandardQuestion[] = items.map((item, idx) => {
+            const rawId = String(item.id_soal || idx + 1);
+            const itemJenis = item.jenis || currentJenis;
+            const itemId = itemJenis === "essay" ? `essay:${rawId}` : rawId;
+            const isCurrent = currentId
+              ? rawId === currentId && itemJenis === currentJenis
+              : idx === 0;
+            if (itemJenis === "essay" && (item.tersimpan || (isCurrent && Boolean(res.current_soal?.jawaban)))) {
+              savedEssays[itemId] = true;
+            }
+            if (isCurrent) {
+              return {
+                id: itemId,
+                soalId: rawId,
+                no: item.no || idx + 1,
+                jenis: itemJenis,
+                idSoalPg: res.current_soal?.id_soal_pg || undefined,
+                pertanyaan: res.current_soal?.pertanyaan || "",
+                jawaban: res.current_soal?.jawaban || "",
+                opsi: (res.current_soal?.opsi || []).map((o) => ({
+                  key: o.key,
+                  text: o.text,
+                  data_jawab: o.data_jawab,
+                })),
+              };
+            }
+            return {
+              id: itemId,
+              soalId: rawId,
+              no: item.no || idx + 1,
+              jenis: itemJenis,
+              pertanyaan: "",
+              opsi: [],
+              placeholder: true,
+            };
+          });
 
-          // Tambahkan placeholder untuk soal nomor berikutnya jika terdeteksi total_soal > 1
-          if (res.daftar_soal && res.daftar_soal.length > 1) {
-            res.daftar_soal.slice(1).forEach((item, idx) => {
-              liveList.push({
-                id: String(item.id_soal || idx + 2),
-                no: item.no || idx + 2,
-                pertanyaan: "",
-                opsi: [],
-                placeholder: true,
-              });
-            });
-          }
-
+          setEssaySaved(savedEssays);
           setQuestions(liveList);
         } else {
           throw new Error("Format lembar kuis MyBest tidak memuat butir soal aktif.");
@@ -200,7 +236,7 @@ function QuizRoomContent() {
     } finally {
       setLoading(false);
     }
-  }, [mode, token, paketId]);
+  }, [mode, token, quizUrl, paketId]);
 
   useEffect(() => {
     loadExamData();
@@ -237,16 +273,16 @@ function QuizRoomContent() {
     const isLatest = () => saveSeqRef.current[question.id] === seq;
     setSaveState((prev) => ({ ...prev, [question.id]: "saving" }));
 
-    const send = async () => {
-      if (!isLatest()) return;
+    const send = async (): Promise<boolean> => {
+      if (!isLatest()) return true;
       let failed = false;
       try {
         const selectedOption = question.opsi.find((o) => o.key === optionKey);
         const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer", {
           method: "POST",
           json: {
-            id_soal: question.id,
-            data_jawab: selectedOption?.data_jawab || `${question.id}_${optionKey}`,
+            id_soal: question.soalId ?? question.id,
+            data_jawab: selectedOption?.data_jawab || `${question.soalId ?? question.id}_${optionKey}`,
             csrf_token: csrfTokenRef.current || undefined,
           },
         });
@@ -256,13 +292,53 @@ function QuizRoomContent() {
         console.error("Auto-save answer error:", err);
         failed = true;
       }
-      if (!isLatest()) return;
+      if (!isLatest()) return true;
       setSaveState((prev) => {
         const { [question.id]: _settled, ...rest } = prev;
         return failed ? { ...rest, [question.id]: "failed" } : rest;
       });
+      return !failed;
     };
-    saveChainRef.current[question.id] = (saveChainRef.current[question.id] ?? Promise.resolve()).then(send);
+    saveChainRef.current[question.id] = (saveChainRef.current[question.id] ?? Promise.resolve(true)).then(send);
+  };
+
+  // Simpan jawaban essay eksplisit lewat tombol "Simpan Jawaban" seperti MyBest.
+  const saveEssayAnswer = (question: StandardQuestion, jawaban: string) => {
+    const trimmed = jawaban.trim();
+    if (!trimmed) return;
+    const seq = (saveSeqRef.current[question.id] ?? 0) + 1;
+    saveSeqRef.current[question.id] = seq;
+    const isLatest = () => saveSeqRef.current[question.id] === seq;
+    setSaveState((prev) => ({ ...prev, [question.id]: "saving" }));
+    setEssaySaved((prev) => ({ ...prev, [question.id]: false }));
+
+    const send = async (): Promise<boolean> => {
+      if (!isLatest()) return true;
+      let failed = false;
+      try {
+        const res = await apiFetch<{ csrf_token?: string | null }>("/v1/elearning/quiz/answer-essay", {
+          method: "POST",
+          json: {
+            id_soal_esay: question.soalId ?? question.id,
+            id_soal: question.idSoalPg || undefined,
+            jawaban: trimmed,
+            csrf_token: csrfTokenRef.current || undefined,
+          },
+        });
+        if (res?.csrf_token) csrfTokenRef.current = res.csrf_token;
+      } catch (err) {
+        console.error("Save essay answer error:", err);
+        failed = true;
+      }
+      if (!isLatest()) return true;
+      setSaveState((prev) => {
+        const { [question.id]: _settled, ...rest } = prev;
+        return failed ? { ...rest, [question.id]: "failed" } : rest;
+      });
+      if (!failed) setEssaySaved((prev) => ({ ...prev, [question.id]: true }));
+      return !failed;
+    };
+    saveChainRef.current[question.id] = (saveChainRef.current[question.id] ?? Promise.resolve(true)).then(send);
   };
 
   // Handler Pilih Jawaban (Auto-Save)
@@ -273,20 +349,53 @@ function QuizRoomContent() {
     if (mode === "live") saveAnswer(activeQuestion, optionKey);
   };
 
+  const handleEssayChange = (value: string) => {
+    const activeQuestion = questions[currentIndex];
+    if (!activeQuestion) return;
+    setQuestions((prev) => prev.map((q, i) => (
+      i === currentIndex ? { ...q, jawaban: value } : q
+    )));
+    setEssaySaved((prev) => (prev[activeQuestion.id] ? { ...prev, [activeQuestion.id]: false } : prev));
+    if (saveState[activeQuestion.id] === "failed") {
+      setSaveState((prev) => {
+        const { [activeQuestion.id]: _settled, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
   const goToQuestion = async (idx: number) => {
     setCurrentIndex(idx);
     const target = questions[idx];
     if (!target || !target.placeholder) return;
     setLoadFailed((prev) => ({ ...prev, [target.id]: false }));
     try {
-      const res = await apiFetch<{ pertanyaan: string; opsi: Array<{ key: string; text: string; data_jawab?: string }> }>(
-        `/v1/elearning/quiz/question?id_soal=${encodeURIComponent(target.id)}&no_urut=${target.no}`
+      const res = await apiFetch<{
+        jenis?: "pg" | "essay";
+        id_soal?: string | null;
+        id_soal_pg?: string | null;
+        pertanyaan: string;
+        jawaban?: string;
+        opsi?: Array<{ key: string; text: string; data_jawab?: string }>;
+      }>(
+        `/v1/elearning/quiz/question?id_soal=${encodeURIComponent(target.soalId ?? target.id)}&no_urut=${target.no}&jenis=${target.jenis}`
       );
       setQuestions((prev) => prev.map((q, i) => (
         i === idx
-          ? { ...q, pertanyaan: res.pertanyaan, opsi: res.opsi, placeholder: false }
+          ? {
+              ...q,
+              jenis: res.jenis || q.jenis,
+              idSoalPg: res.id_soal_pg || q.idSoalPg,
+              pertanyaan: res.pertanyaan || "",
+              jawaban: res.jawaban ?? q.jawaban ?? "",
+              opsi: res.opsi || [],
+              placeholder: false,
+            }
           : q
       )));
+      if (res.jenis === "essay" && (res.jawaban || "").trim()) {
+        setEssaySaved((prev) => ({ ...prev, [target.id]: true }));
+      }
     } catch (err) {
       console.error("Load question error:", err);
       setLoadFailed((prev) => ({ ...prev, [target.id]: true }));
@@ -312,6 +421,16 @@ function QuizRoomContent() {
         setIsCompleted(true);
         setFinishModalOpen(false);
       } else {
+        // Essay hanya terkirim lewat tombol Simpan. Yang sudah diketik tapi belum disimpan
+        // ikut dikirim di sini supaya tidak hilang saat ujian ditutup.
+        unsavedEssays.forEach((q) => saveEssayAnswer(q, q.jawaban || ""));
+        const pendingSaves = Object.values(saveChainRef.current);
+        if (pendingSaves.length > 0) {
+          const results = await Promise.all(pendingSaves);
+          if (results.some((ok) => ok === false)) {
+            throw new Error("Ada jawaban yang gagal disimpan. Simpan ulang jawaban yang ditandai sebelum menyelesaikan ujian.");
+          }
+        }
         if (!finishUrl) {
           throw new Error("Tautan selesai ujian tidak ditemukan. Selesaikan ujian lewat portal MyBest.");
         }
@@ -336,21 +455,33 @@ function QuizRoomContent() {
     return questions.map((q) => ({
       id: q.id,
       no: q.no,
-      isAnswered: Boolean(answers[q.id]) && saveState[q.id] !== "failed",
+      isAnswered: q.jenis === "essay"
+        ? Boolean(essaySaved[q.id]) && saveState[q.id] !== "failed"
+        : Boolean(answers[q.id]) && saveState[q.id] !== "failed",
       isRagu: Boolean(raguMap[q.id]),
     }));
-  }, [questions, answers, raguMap, saveState]);
+  }, [questions, answers, essaySaved, raguMap, saveState]);
 
   const failedQuestions = questions.filter((q) => saveState[q.id] === "failed");
-  const unsavedCount = Object.keys(saveState).length;
+  const unsavedEssays = questions.filter(
+    (q) =>
+      q.jenis === "essay" &&
+      Boolean((q.jawaban || "").trim()) &&
+      !essaySaved[q.id] &&
+      !saveState[q.id]
+  );
+  const inFlightCount = Object.keys(saveState).length - failedQuestions.length;
+  const unsavedCount = Object.keys(saveState).length + unsavedEssays.length;
   const syncStatus =
     mode === "simulasi"
       ? "offline"
       : failedQuestions.length > 0
         ? "error"
-        : unsavedCount > 0
+        : inFlightCount > 0
           ? "saving"
-          : "saved";
+          : unsavedEssays.length > 0
+            ? "unsaved"
+            : "saved";
 
   if (loading) {
     return (
@@ -440,7 +571,12 @@ function QuizRoomContent() {
         remainingSeconds={remainingSeconds}
         syncStatus={syncStatus}
         failedNos={failedQuestions.map((q) => q.no)}
-        onRetrySave={() => failedQuestions.forEach((q) => saveAnswer(q, answers[q.id]))}
+        onRetrySave={() =>
+          failedQuestions.forEach((q) => {
+            if (q.jenis === "essay") saveEssayAnswer(q, q.jawaban || "");
+            else if (answers[q.id]) saveAnswer(q, answers[q.id]);
+          })
+        }
         isFullscreen={isFullscreen}
         onToggleFullscreen={async () => {
           if (document.fullscreenElement) {
@@ -484,7 +620,9 @@ function QuizRoomContent() {
                   ? "Ada jawaban belum tersimpan"
                   : syncStatus === "saving"
                     ? "Menyimpan jawaban..."
-                    : "Jawaban tersimpan"}
+                    : syncStatus === "unsaved"
+                      ? "Ada essay belum disimpan"
+                      : "Jawaban tersimpan"}
               </span>
             )}
           </div>
@@ -524,6 +662,10 @@ function QuizRoomContent() {
               isLast={currentIndex === questions.length - 1}
               loadState={activeQuestion.placeholder ? (loadFailed[activeQuestion.id] ? "error" : "loading") : undefined}
               onRetryLoad={() => goToQuestion(currentIndex)}
+              essaySaved={Boolean(essaySaved[activeQuestion.id])}
+              saveState={saveState[activeQuestion.id]}
+              onEssayChange={handleEssayChange}
+              onSaveEssay={() => saveEssayAnswer(activeQuestion, activeQuestion.jawaban || "")}
             />
           ) : (
             <div className="p-8 bg-white rounded-lg border border-slate-200 text-center text-xs text-slate-500">
