@@ -57,10 +57,6 @@ ssh "${VPS_HOST}" "
     pm2 save
 "
 
-echo "=== 5b. Flushing stale API cache keys (schema safety) ==="
-ssh "${VPS_HOST}" "cd '${REMOTE_DIR}' && '${REMOTE_VENV}/bin/python' scripts/flush_api_cache.py" \
-    || echo "WARNING: cache flush gagal (lanjut; cek Redis bila /ready juga gagal)."
-
 echo "=== 6. Verifying health check on VPS ==="
 sleep 4
 ssh "${VPS_HOST}" "

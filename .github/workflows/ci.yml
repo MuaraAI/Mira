@@ -95,6 +95,8 @@ jobs:
           uv pip install --python .venv/bin/python -r requirements.txt
 
       - name: Audit Python dependencies (known CVEs)
+        # Advisory baru jangan memerahkan PR yang tidak terkait; Dependabot yang menindaklanjuti.
+        continue-on-error: true
         run: uvx pip-audit -r requirements.txt
 
       - name: Run 100% offline pytest suite
@@ -122,6 +124,8 @@ jobs:
         run: npm ci
 
       - name: Audit frontend dependencies (high/critical)
+        # Advisory baru jangan memerahkan PR yang tidak terkait; Dependabot yang menindaklanjuti.
+        continue-on-error: true
         working-directory: landing-page
         run: npm audit --audit-level=high
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bersihkan cache API di Redis setelah deploy.
+"""Bersihkan cache API di Redis (manual, saat deploy mengubah bentuk respons).
 
 Cache dua lapis (``:fresh`` dan ``:lgg``) bisa bertahan sampai 7 hari. Kalau
 deploy mengubah bentuk respons, entri lama tetap dilayani dari LGG dan klien

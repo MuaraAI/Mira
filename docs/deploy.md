@@ -26,7 +26,7 @@ What `scripts/deploy.sh` does:
 3. Automatically sets up a dedicated virtual environment (`/home/ubuntu/.venvs/ubsi-api`) using `uv`.
 4. Installs and updates packages from `requirements.txt`.
 5. Starts or restarts the service via PM2 (`ecosystem.config.cjs`).
-6. Runs a remote health check against `http://127.0.0.1:8300/health`.
+6. Runs remote checks: `/health` (liveness), `/ready` (Redis wajib hidup), and the MCP endpoint.
 
 ---
 
@@ -100,4 +100,12 @@ pm2 save
 ### Run Live Smoke Test on Server
 ```bash
 /home/ubuntu/.venvs/ubsi-api/bin/python /opt/ubsi-api/scripts/smoke.py --base-url http://127.0.0.1:8300
+```
+
+### Flush API Cache (manual)
+Hanya bila deploy mengubah bentuk respons. Menghapus `ubsi:*:fresh` dan `ubsi:*:lgg`
+(tidak menyentuh sesi, API key, klaim notifikasi, rate limit). Tidak dijalankan
+otomatis oleh `deploy.sh`: LGG adalah cadangan saat server kampus down.
+```bash
+cd /opt/ubsi-api && /home/ubuntu/.venvs/ubsi-api/bin/python scripts/flush_api_cache.py
 ```
