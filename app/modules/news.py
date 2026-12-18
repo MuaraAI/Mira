@@ -3,7 +3,6 @@ import html
 import json
 import logging
 import re
-import time
 import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -37,6 +36,11 @@ logger = logging.getLogger("app.notifications")
 
 # Pengingat H-1 (WIB): kirim pertama 19:00, reminder 21:00. Tambah jam di sini bila perlu.
 H1_REMINDER_HOURS = (19, 21)
+
+# Batas waktu satu kategori notifikasi. Loop per-NIM bersifat sekuensial dan tiap
+# fetch upstream bisa 25 detik; tanpa batas ini satu NIM bermasalah menahan
+# seluruh siklus sampai worker berikutnya menumpuk.
+NOTIFY_CATEGORY_TIMEOUT = 180
 
 
 def _h1_slot(now: Optional[datetime] = None) -> Optional[int]:
@@ -319,7 +323,6 @@ async def _produce_user_category(
             nims.append(nim)
     if not nims:
         return 0
-    redis = await cache.get_client()
     sent = 0
     for nim in nims:
         slot_suffix = ""  # hanya matkul-besok yang di-suffix slot pengingat
@@ -332,17 +335,24 @@ async def _produce_user_category(
         _, student_password, elearning_password = credentials
         try:
             payload = None
+            claims_committed = False
+            dedupe_key = ""
+            content_key = ""
+            dedupe_owned = False
+            content_owned = False
             claimed_quiz_ids: list[str] = []
             claimed_task_ids: list[str] = []
             claimed_grade_keys: list[str] = []
 
             async def _release_claimed_items():
+                from app.notifier import _release as _release_claim
+
                 for qid in claimed_quiz_ids:
-                    await _release(f"ubsi:notify:quizseen:{nim}:{qid}")
+                    await _release_claim(f"ubsi:notify:quizseen:{nim}:{qid}")
                 for tid in claimed_task_ids:
-                    await _release(f"ubsi:notify:taskseen:{nim}:{tid}")
+                    await _release_claim(f"ubsi:notify:taskseen:{nim}:{tid}")
                 for grade_key in claimed_grade_keys:
-                    await _release(grade_key)
+                    await _release_claim(grade_key)
             # Kampus bisa memblokir login (CAPTCHA baru / 429). Jangan menembak terus:
             # cukup lewati NIM ini sampai cooldown selesai, tanpa spam traceback.
             blocked = _upstream_block_reason(nim)
@@ -400,77 +410,108 @@ async def _produce_user_category(
                     raw_assignments = await pooled_elearning_client.fetch_page("/sch", nim, elearning_password)
                     if assignment_fetch_cache is not None:
                         assignment_fetch_cache[nim] = (raw_quiz, raw_assignments)
-                quiz_items = parse_quiz(raw_quiz)
-                # Kuis BARU per item (id = hash paket:waktu), bukan agregat jumlah:
-                # agregat salah dua arah (kuis baru + lama hilang = angka sama -> diam).
-                new_quizzes: list[dict[str, Any]] = []
-                for q in quiz_items:
-                    qid = q.get("id")
-                    if not qid:
-                        continue
-                    # Kuis yang sudah selesai/lewat bukan kabar baru: MyBest tetap
-                    # menampilkan riwayatnya ("Cetak Bukti", "Ujian Lewat") selamanya,
-                    # jadi tanpa filter ini riwayat lama terkirim sebagai "Kuis Baru"
-                    # setiap kali TTL claim habis.
-                    if not _quiz_is_actionable(q):
-                        continue
-                    if await _claim(f"ubsi:notify:quizseen:{nim}:{qid}", 7 * 24 * 3600):
-                        claimed_quiz_ids.append(qid)
-                        new_quizzes.append(q)
-                unsubmitted_tasks: list[dict[str, Any]] = []
-                for course in parse_courses(raw_assignments):
-                    token_assignment = course.get("token_assignment")
-                    if token_assignment:
-                        task_html = await pooled_elearning_client.fetch_page(f"/assignment/{token_assignment}", nim, elearning_password)
-                        assigned = parse_assignments(task_html)
-                        tasks = assigned.get("tasks", [])
-                        submissions = assigned.get("submissions", [])
-                        # Kumpulkan id/nomor tugas yang SUDAH dikumpulkan mahasiswa
-                        submitted_ids = {
-                            str(s.get("tugas_id") or s.get("id") or s.get("judul") or "").strip()
-                            for s in submissions if s
-                        }
-                        for t in tasks:
-                            tid = str(t.get("id") or t.get("judul") or "").strip()
-                            # Abaikan tugas yang sudah dikumpulkan
-                            if tid and tid in submitted_ids:
-                                continue
-                            unsubmitted_tasks.append(t)
+                # Klaim kuis dan tugas HARUS dipisah per jenis. Versi lama
+                # mengklaim keduanya dalam satu aliran lalu memilih payload dengan
+                # if/elif: saat kuis dan tugas baru muncul bersamaan, tugas sudah
+                # terkunci 14 hari tetapi tidak pernah dikirim.
+                async def _new_tasks() -> list[dict[str, Any]]:
+                    unsubmitted_tasks: list[dict[str, Any]] = []
+                    for course in parse_courses(raw_assignments):
+                        token_assignment = course.get("token_assignment")
+                        if token_assignment:
+                            task_html = await pooled_elearning_client.fetch_page(f"/assignment/{token_assignment}", nim, elearning_password)
+                            assigned = parse_assignments(task_html)
+                            tasks = assigned.get("tasks", [])
+                            submissions = assigned.get("submissions", [])
+                            # Kumpulkan id/nomor tugas yang SUDAH dikumpulkan mahasiswa
+                            submitted_ids = {
+                                str(s.get("tugas_id") or s.get("id") or s.get("judul") or "").strip()
+                                for s in submissions if s
+                            }
+                            for t in tasks:
+                                tid = str(t.get("id") or t.get("judul") or "").strip()
+                                # Abaikan tugas yang sudah dikumpulkan
+                                if tid and tid in submitted_ids:
+                                    continue
+                                unsubmitted_tasks.append(t)
 
-                # Filter hanya tugas BARU yang belum pernah dinotifikasikan
-                new_tasks: list[dict[str, Any]] = []
-                for t in unsubmitted_tasks:
-                    tid = t.get("id") or t.get("judul")
-                    if not tid:
-                        continue
-                    if await _claim(f"ubsi:notify:taskseen:{nim}:{tid}", 14 * 24 * 3600):
-                        claimed_task_ids.append(str(tid))
-                        new_tasks.append(t)
+                    # Filter hanya tugas BARU yang belum pernah dinotifikasikan
+                    new_tasks: list[dict[str, Any]] = []
+                    for t in unsubmitted_tasks:
+                        tid = t.get("id") or t.get("judul")
+                        if not tid:
+                            continue
+                        if await _claim(f"ubsi:notify:taskseen:{nim}:{tid}", 14 * 24 * 3600):
+                            claimed_task_ids.append(str(tid))
+                            new_tasks.append(t)
+                    return new_tasks
 
-                if new_quizzes:
-                    names = ", ".join(str(q.get("paket")) for q in new_quizzes[:3])
-                    more = f" +{len(new_quizzes) - 3} lainnya" if len(new_quizzes) > 3 else ""
-                    payload = {
+                def _task_payload(tasks: list[dict[str, Any]]) -> dict[str, Any]:
+                    names = ", ".join(str(t.get("judul")) for t in tasks[:3])
+                    more = f" +{len(tasks) - 3} lainnya" if len(tasks) > 3 else ""
+                    return {
                         "category": category,
-                        "title": f"Kuis Baru ({len(new_quizzes)})",
-                        "description": f"Kuis baru di MyBest: {names}{more}. Kerjakan sebelum waktu ujiannya berakhir.",
-                        "link": f"{settings.WEB_BASE_URL}/dashboard/kuis",
-                    }
-                elif new_tasks:
-                    names = ", ".join(str(t.get("judul")) for t in new_tasks[:3])
-                    more = f" +{len(new_tasks) - 3} lainnya" if len(new_tasks) > 3 else ""
-                    payload = {
-                        "category": category,
-                        "title": f"Tugas Baru ({len(new_tasks)})",
+                        "title": f"Tugas Baru ({len(tasks)})",
                         "description": f"Tugas baru di MyBest: {names}{more}. Selesaikan sebelum batas pengumpulan.",
                         "link": f"{settings.WEB_BASE_URL}/dashboard/tugas",
                     }
+
+                if category == "quiz-tugas":
+                    # Kuis BARU per item (id = hash paket:waktu), bukan agregat jumlah:
+                    # agregat salah dua arah (kuis baru + lama hilang = angka sama -> diam).
+                    new_quizzes: list[dict[str, Any]] = []
+                    for q in parse_quiz(raw_quiz):
+                        qid = q.get("id")
+                        if not qid:
+                            continue
+                        # Kuis yang sudah selesai/lewat bukan kabar baru: MyBest tetap
+                        # menampilkan riwayatnya ("Cetak Bukti", "Ujian Lewat") selamanya,
+                        # jadi tanpa filter ini riwayat lama terkirim sebagai "Kuis Baru"
+                        # setiap kali TTL claim habis.
+                        if not _quiz_is_actionable(q):
+                            continue
+                        if await _claim(f"ubsi:notify:quizseen:{nim}:{qid}", 7 * 24 * 3600):
+                            claimed_quiz_ids.append(qid)
+                            new_quizzes.append(q)
+                    # "quiz-tugas" berarti tugas DAN kuis: klaim keduanya agar
+                    # pengguna yang hanya memilih kategori ini tetap dapat kabar
+                    # tugas. Klaim tetap terpisah supaya tidak saling menelan.
+                    new_tasks = await _new_tasks()
+                    if new_quizzes and new_tasks:
+                        q_names = ", ".join(str(q.get("paket")) for q in new_quizzes[:3])
+                        q_more = f" +{len(new_quizzes) - 3} lainnya" if len(new_quizzes) > 3 else ""
+                        t_names = ", ".join(str(t.get("judul")) for t in new_tasks[:3])
+                        t_more = f" +{len(new_tasks) - 3} lainnya" if len(new_tasks) > 3 else ""
+                        payload = {
+                            "category": category,
+                            "title": f"Kuis Baru ({len(new_quizzes)}) & Tugas Baru ({len(new_tasks)})",
+                            "description": (
+                                f"Kuis baru di MyBest: {q_names}{q_more}. "
+                                f"Tugas baru: {t_names}{t_more}. Kerjakan sebelum tenggat."
+                            ),
+                            "link": f"{settings.WEB_BASE_URL}/dashboard/tugas",
+                        }
+                    elif new_quizzes:
+                        names = ", ".join(str(q.get("paket")) for q in new_quizzes[:3])
+                        more = f" +{len(new_quizzes) - 3} lainnya" if len(new_quizzes) > 3 else ""
+                        payload = {
+                            "category": category,
+                            "title": f"Kuis Baru ({len(new_quizzes)})",
+                            "description": f"Kuis baru di MyBest: {names}{more}. Kerjakan sebelum waktu ujiannya berakhir.",
+                            "link": f"{settings.WEB_BASE_URL}/dashboard/kuis",
+                        }
+                    elif new_tasks:
+                        payload = _task_payload(new_tasks)
+                else:
+                    new_tasks = await _new_tasks()
+                    if new_tasks:
+                        payload = _task_payload(new_tasks)
             elif category == "nilai-keluar":
                 if not student_password:
                     continue
                 from app.modules.studentv2 import parse_grades
 
-                from app.notifier import _claim as _claim_grade, _release as _release_grade
+                from app.notifier import _claim as _claim_grade
 
                 try:
                     raw_grades = await studentv2_client.fetch_page("/mahasiswa/nilai-murni", nim, student_password)
@@ -626,14 +667,16 @@ async def _produce_user_category(
             if not await _claim(dedupe_key, 172800):
                 await _release_claimed_items()
                 continue
+            dedupe_owned = True
             import hashlib
             content_key = "ubsi:notify:content:%s:%s:%s" % (
-                nim, hashlib.sha1((payload["title"] + payload["description"]).encode()).hexdigest()[:16], date_key
+                nim, hashlib.sha1((payload["title"] + payload["description"]).encode(), usedforsecurity=False).hexdigest()[:16], date_key
             ) + slot_suffix
             if not await _claim(content_key, 172800):
                 await _release(dedupe_key)
                 await _release_claimed_items()
                 continue  # kategori berbeda dengan isi sama (mis. quiz-tugas dan tugas-baru): kirim sekali
+            content_owned = True
             matching = [item for item in channels if str(item["nim"]) == nim]
             try:
                 delivered = await deliver(
@@ -647,6 +690,7 @@ async def _produce_user_category(
                 await _release_claimed_items()
                 raise
             if delivered:
+                claims_committed = True
                 sent += 1
             else:
                 # Gagal total: lepas klaim supaya slot berikutnya bisa mencoba lagi
@@ -663,6 +707,18 @@ async def _produce_user_category(
                 logger.exception("User notification producer failed for NIM %s category %s", nim, category)
         except Exception:
             logger.exception("User notification producer failed for NIM %s category %s", nim, category)
+        finally:
+            # Klaim item (kuis/tugas/nilai) jangan tertahan 7-30 hari kalau
+            # produksi gagal atau dibatalkan timeout: lepas selama belum terkirim.
+            if not claims_committed:
+                try:
+                    await _release_claimed_items()
+                    if dedupe_owned:
+                        await _release(dedupe_key)
+                    if content_owned:
+                        await _release(content_key)
+                except Exception:
+                    logger.warning("Gagal melepas klaim notifikasi NIM %s kategori %s", nim, category)
     return sent
 
 
@@ -679,7 +735,12 @@ async def poll_user_notifications() -> int:
     for category in categories:
         # Satu kategori crash tidak boleh membunuh kategori berikutnya
         try:
-            total += await _produce_user_category(category, assignment_fetch_cache)
+            total += await asyncio.wait_for(
+                _produce_user_category(category, assignment_fetch_cache),
+                timeout=NOTIFY_CATEGORY_TIMEOUT,
+            )
+        except asyncio.TimeoutError:
+            logger.warning("Kategori notifikasi %s melewati batas waktu %ss", category, NOTIFY_CATEGORY_TIMEOUT)
         except Exception:
             logger.exception("Kategori notifikasi %s gagal diproses", category)
         finally:
@@ -944,16 +1005,22 @@ async def news_webhook_worker():
     interval = max(30, int(settings.NEWS_WEBHOOK_INTERVAL))
     while True:
         try:
-            # Leader lock: produksi jalan --workers 2, cukup satu worker per siklus
-            from app.notifier import _claim
+            # Kunci "running" (bukan per siklus): kalau satu siklus lebih lama dari
+            # interval, worker kedua tidak boleh memulai siklus baru dan menumpuk
+            # scrape/push dobel. Kunci dilepas saat selesai; TTL hanya jaring aman
+            # kalau proses mati di tengah jalan.
+            from app.notifier import _claim, _release
 
-            cycle = int(time.time()) // interval
-            if await _claim(f"ubsi:worker:news:{cycle}", interval * 2):
-                await poll_news_webhook()
-                await poll_user_notifications()
+            lock_key = "ubsi:worker:news:running"
+            if await _claim(lock_key, max(interval * 2, 300)):
+                try:
+                    await poll_news_webhook()
+                    await poll_user_notifications()
+                finally:
+                    await _release(lock_key)
         except Exception:
             logger.exception("Notification worker iteration failed")
-        await asyncio.sleep(settings.NEWS_WEBHOOK_INTERVAL)
+        await asyncio.sleep(interval)
 
 def is_safe_webhook_url(url_str: str) -> bool:
     """Allow HTTPS public webhook targets and reject every private resolution."""

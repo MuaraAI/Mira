@@ -85,17 +85,22 @@ export function TopProgressBar() {
   if (state === "idle") return null;
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-[80] h-[2.5px] overflow-hidden"
-    >
+    <>
       <div
-        className={`h-full w-full origin-left bg-gradient-to-r from-[#0369A1] via-[#38BDF8] to-[#0EA5E9] will-change-transform ${
-          state === "loading"
-            ? "scale-x-[0.82] opacity-100 transition-transform duration-[1800ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-            : "scale-x-100 opacity-0 transition-[transform,opacity] duration-200 ease-out"
-        }`}
-      />
-    </div>
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-[80] h-[3px] overflow-hidden"
+      >
+        <div
+          className={`h-full w-full origin-left bg-gradient-to-r from-[#0369A1] via-[#38BDF8] to-[#0EA5E9] shadow-[0_0_8px_rgba(56,189,248,0.55)] will-change-transform ${
+            state === "loading"
+              ? "scale-x-[0.9] opacity-100 transition-transform duration-[2400ms] ease-out"
+              : "scale-x-100 opacity-0 transition-[transform,opacity] duration-200 ease-out"
+          }`}
+        />
+      </div>
+      <div className="sr-only" role="status" aria-live="polite">
+        {state === "loading" ? "Memuat halaman tujuan, mohon tunggu." : ""}
+      </div>
+    </>
   );
 }

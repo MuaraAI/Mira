@@ -155,3 +155,51 @@ async def test_add_subscription_deactivates_stale_device_on_domain_migration():
     )
     both_active = await get_active_subscriptions_for_nim(nim)
     assert len(both_active) == 2
+
+
+@pytest.mark.asyncio
+async def test_push_keys_encrypted_at_rest_and_readable():
+    """DB bocor tidak boleh langsung memberi endpoint + kunci push."""
+    import sqlite3
+
+    from app.config import settings
+
+    nim = "12345678"
+    endpoint = "https://fcm.googleapis.com/fcm/send/secret"
+    await add_subscription(nim, endpoint, "plain-p256dh", "plain-auth", "HP")
+
+    conn = sqlite3.connect(settings.SQLITE_DB_PATH)
+    row = conn.execute(
+        "SELECT p256dh, auth FROM pwa_push_subscriptions WHERE endpoint = ?", (endpoint,)
+    ).fetchone()
+    conn.close()
+
+    assert row is not None
+    assert row[0] != "plain-p256dh"
+    assert row[1] != "plain-auth"
+    assert "plain-p256dh" not in row[0]
+    assert "plain-auth" not in row[1]
+
+    active = await get_active_subscriptions_for_nim(nim)
+    assert active[0]["p256dh"] == "plain-p256dh"
+    assert active[0]["auth"] == "plain-auth"
+
+
+@pytest.mark.asyncio
+async def test_legacy_plaintext_push_key_still_readable():
+    """Baris lama sebelum enkripsi tetap bisa dipakai kirim push."""
+    import sqlite3
+
+    from app.config import settings
+
+    conn = sqlite3.connect(settings.SQLITE_DB_PATH)
+    conn.execute(
+        "INSERT INTO pwa_push_subscriptions (nim, endpoint, p256dh, auth, device_name) "
+        "VALUES ('12345678', 'https://fcm.googleapis.com/fcm/send/legacy', 'old-key', 'old-auth', 'HP')"
+    )
+    conn.commit()
+    conn.close()
+
+    active = await get_active_subscriptions_for_nim("12345678")
+    assert active[0]["p256dh"] == "old-key"
+    assert active[0]["auth"] == "old-auth"

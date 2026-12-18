@@ -31,7 +31,7 @@ class CacheManager:
             client = await self.get_client()
             raw = await client.get(f"{key}:fresh")
             return json.loads(raw) if raw else None
-        except (aioredis.RedisError, ConnectionError, OSError):
+        except (aioredis.RedisError, ConnectionError, OSError, ValueError, TypeError):
             return None
 
     async def get_lgg(self, key: str) -> Optional[tuple[Any, str]]:
@@ -43,7 +43,7 @@ class CacheManager:
             data = json.loads(raw)
             stale_since = data.get("_saved_at", "unknown")
             return data.get("payload"), stale_since
-        except (aioredis.RedisError, ConnectionError, OSError):
+        except (aioredis.RedisError, ConnectionError, OSError, ValueError, TypeError, AttributeError):
             return None
 
     async def set(self, key: str, payload: Any, ttl: Optional[int] = None) -> None:
@@ -56,7 +56,7 @@ class CacheManager:
             await client.set(f"{key}:fresh", body, ex=effective_ttl)
             # LGG must expire eventually to prevent immortal Redis growth.
             await client.set(f"{key}:lgg", lgg_body, ex=max(effective_ttl, 7 * 24 * 3600))
-        except (aioredis.RedisError, ConnectionError, OSError):
+        except (aioredis.RedisError, ConnectionError, OSError, ValueError, TypeError):
             pass
 
     def get_lock(self, key: str) -> asyncio.Lock:

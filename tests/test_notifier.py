@@ -188,6 +188,10 @@ async def test_absen_reminder_flow_repeats_then_stops(monkeypatch):
             store[key] = value
             return True
 
+        async def delete(self, *keys):
+            for key in keys:
+                store.pop(key, None)
+
     async def fake_redis():
         return FakeRedis()
 
@@ -195,7 +199,14 @@ async def test_absen_reminder_flow_repeats_then_stops(monkeypatch):
         open_now = True
 
         async def fetch_page(self, path, nim, password):
-            return "<sch/>" if path == "/sch" else "<absen/>"
+            if path == "/sch":
+                return "<sch/>"
+            if path.startswith("/absen-mhs/"):
+                # Halaman absen dengan link rekap: verifikasi presensi bisa dilakukan.
+                return '<html><script>var u = "rekap-side/TOK";</script></html>'
+            if path.startswith("/rekap-side/"):
+                return "[]"
+            return "<absen/>"
 
     mybest = FakeMyBest()
     deliver = AsyncMock(return_value=1)
@@ -203,6 +214,7 @@ async def test_absen_reminder_flow_repeats_then_stops(monkeypatch):
     monkeypatch.setattr(notifier, "deliver", deliver)
     monkeypatch.setattr("app.modules.elearning.pooled_elearning_client", mybest)
     monkeypatch.setattr("app.modules.elearning.parse_courses", lambda html: [{"kode": "207", "nama": "LOGIKA", "token_absen": "tok"}])
+    monkeypatch.setattr("app.modules.elearning.parse_presence_rekap", lambda raw: [])
     monkeypatch.setattr("app.modules.elearning.inspect_session_status", lambda html: {"can_submit": mybest.open_now})
 
     clock = {"t": 1_000_000.0}
@@ -232,6 +244,65 @@ async def test_absen_reminder_flow_repeats_then_stops(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_absen_failed_delivery_retries_at_recheck_not_ten_minutes(monkeypatch):
+    """Kalau tidak ada tujuan yang menerima, jangan tunda percobaan 10 menit."""
+    store: dict[str, str] = {}
+
+    class FakeRedis:
+        async def get(self, key):
+            return store.get(key)
+
+        async def set(self, key, value, ex=None, nx=False):
+            if nx and key in store:
+                return False
+            store[key] = value
+            return True
+
+        async def delete(self, *keys):
+            for key in keys:
+                store.pop(key, None)
+
+    class FakeMyBest:
+        async def fetch_page(self, path, nim, password):
+            if path == "/sch":
+                return "<sch/>"
+            if path.startswith("/absen-mhs/"):
+                return '<html><script>var u = "rekap-side/TOK";</script></html>'
+            if path.startswith("/rekap-side/"):
+                return "[]"
+            return "<absen/>"
+
+    async def fake_redis():
+        return FakeRedis()
+
+    deliver = AsyncMock(return_value=0)
+    monkeypatch.setattr(notifier, "_redis", fake_redis)
+    monkeypatch.setattr(notifier, "deliver", deliver)
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client", FakeMyBest())
+    monkeypatch.setattr("app.modules.elearning.parse_courses", lambda html: [{"kode": "207", "nama": "LOGIKA", "token_absen": "tok"}])
+    monkeypatch.setattr("app.modules.elearning.parse_presence_rekap", lambda raw: [])
+    monkeypatch.setattr("app.modules.elearning.inspect_session_status", lambda html: {"can_submit": True})
+
+    clock = {"t": 1_000_000.0}
+    monkeypatch.setattr(notifier.time, "time", lambda: clock["t"])
+    during = at(8, 0)
+
+    assert await notifier._send_absen_reminders("1", SCHEDULE, "pw", during) == 0
+    assert deliver.await_count == 1
+    state = next(v for k, v in store.items() if ":absen:" in k and not k.endswith(":claim"))
+    assert '"sent":0' in state.replace(" ", "")
+
+    # Satu menit lagi belum waktunya; recheck 3 menit harus mencoba lagi.
+    clock["t"] += 60
+    assert await notifier._send_absen_reminders("1", SCHEDULE, "pw", during) == 0
+    assert deliver.await_count == 1
+    clock["t"] += notifier.ABSEN_RECHECK_SECONDS - 60
+    deliver.return_value = 1
+    assert await notifier._send_absen_reminders("1", SCHEDULE, "pw", during) == 1
+    assert deliver.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_absen_does_not_touch_mybest_outside_class_hours(monkeypatch):
     fetch = AsyncMock()
     monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.fetch_page", fetch)
@@ -252,6 +323,10 @@ async def test_absen_notification_suppressed_when_rekap_says_present(monkeypatch
         async def set(self, key, value, ex=None, nx=False):
             store[key] = value
             return True
+
+        async def delete(self, *keys):
+            for key in keys:
+                store.pop(key, None)
 
     async def fake_redis():
         return FakeRedis()
@@ -332,3 +407,50 @@ async def test_parse_failure_alerts_admin_once_per_day(monkeypatch):
     await notifier._alert_admin_once("MyBest /sch berubah layout: HTML_STRUCTURE_CHANGED")
     assert len(calls) == 1  # dedupe harian: 15 NIM gagal pun hanya 1 alarm
     assert "parse_courses" in calls[0]["description"]
+
+
+@pytest.mark.asyncio
+async def test_absen_without_rekap_link_does_not_send_reminder(monkeypatch):
+    """Regresi: tanpa link rekap, jangan klaim mahasiswa belum absen."""
+    class _FakeRedis:
+        def __init__(self):
+            self.kv = {}
+
+        async def get(self, key):
+            return self.kv.get(key)
+
+        async def set(self, key, value=None, nx=False, ex=None):
+            if nx and key in self.kv:
+                return False
+            self.kv[key] = value
+            return True
+
+        async def delete(self, *keys):
+            for k in keys:
+                self.kv.pop(k, None)
+
+    redis = _FakeRedis()
+    deliver = AsyncMock(return_value=True)
+    monkeypatch.setattr(notifier, "_redis", AsyncMock(return_value=redis))
+    monkeypatch.setattr(notifier, "deliver", deliver)
+
+    async def fake_fetch(path, nim, password):
+        return "<html><body>Tidak ada tautan rekap di halaman ini</body></html>"
+
+    monkeypatch.setattr("app.modules.elearning.pooled_elearning_client.fetch_page", fake_fetch)
+
+    key = "ubsi:notify:absen:12345678:2026-10-21:207:07:30"
+    sent = await notifier._absen_process_course(
+        "12345678",
+        {"kode": "207", "nama": "LOGIKA DAN ALGORITMA", "jam": "07:30 - 10:00"},
+        key,
+        {},
+        "elpass",
+        1.0,
+        {"207": {"kode": "207", "token_absen": "TOKEN"}},
+        {},
+    )
+
+    assert sent == 0
+    deliver.assert_not_awaited()
+    assert '"next"' in redis.kv[key]

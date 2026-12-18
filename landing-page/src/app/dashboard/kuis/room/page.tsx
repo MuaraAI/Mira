@@ -127,15 +127,8 @@ function QuizRoomContent() {
           }))
         );
         setRemainingSeconds(simPkg.durasi_menit * 60);
-
-        // Pulihkan progress lokal paket ini (kunci stabil per paket, bukan per sesi acak)
-        const cacheKey = `mira_sim_answers_${simPkg.id}`;
-        const saved = localStorage.getItem(cacheKey);
-        if (saved) {
-          try {
-            setAnswers(JSON.parse(saved));
-          } catch {}
-        }
+        // Tidak ada restore jawaban dari localStorage: kunci lama tidak memuat NIM
+        // dan bisa membocorkan jawaban antar mahasiswa di browser bersama.
       } else {
         // Mode Live MyBest
         if (!token && !quizUrl) {
@@ -397,10 +390,6 @@ function QuizRoomContent() {
             setSimulationResult(null);
             setAnswers({});
             setRaguMap({});
-            // "Soal Baru" harus mulai dari lembar kosong: buang progres paket ini.
-            try {
-              localStorage.removeItem(`mira_sim_answers_${paketId}`);
-            } catch {}
             loadExamData();
           }}
           onBackToDashboard={() => router.push("/dashboard/kuis")}

@@ -265,6 +265,10 @@ Returns runtime status and Redis connectivity.
   }
   ```
 
+### `GET /ready`
+Readiness: `200 {"status":"ready","redis":"up"}`, atau `503 {"status":"unavailable","redis":"down"}` saat Redis mati. `/health` tetap liveness (selalu 200 selama proses hidup).
+- **Access**: Public
+
 ### `GET /v1/capabilities`
 Status fitur kampus yang aktif, dibaca frontend sebelum login.
 - **Access**: Public
