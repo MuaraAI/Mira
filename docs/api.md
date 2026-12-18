@@ -815,11 +815,12 @@ Downloads a discussion attachment through `/download-file-diskusimhs` with short
 
 ### `GET /v1/elearning/profile`
 Retrieves student profile from MyBest (`/profil`).
-- **Fields**: `nama`, `email`, `nim`, `profile_update_available`, `password_update_available`.
+- **Fields**: `nama`, `email`, `nim`, `profile_update_available`.
 - **Cache TTL**: 10 minutes (600 seconds)
 
 ### `PATCH /v1/elearning/profile` **[WRITE]**
 Updates MyBest profile name and email through `/foto-profil/update`.
+- **Access**: Session Token only. Personal API Key ditolak `403 SESSION_REQUIRED`, karena email MyBest dipakai kampus untuk link reset password.
 - **Payload**:
   ```json
   {
@@ -829,16 +830,7 @@ Updates MyBest profile name and email through `/foto-profil/update`.
   ```
 - Invalidates profile cache on success.
 
-### `POST /v1/elearning/profile/password` **[WRITE]**
-Changes the MyBest password through `/profil/update`. Confirmation must match; the campus password changes and existing stored credentials may need relinking.
-- **Payload**:
-  ```json
-  {
-    "current_password": "password-lama",
-    "new_password": "PasswordBaru1!",
-    "password_confirmation": "PasswordBaru1!"
-  }
-  ```
+Ganti password MyBest memakai `POST /v1/auth/password` (sesi dashboard), yang ikut menyinkronkan sesi dan API Key Mira.
 
 ### `GET /v1/elearning/makeups`
 Retrieves registered make-up classes / schedule replacements from MyBest (`/kuliah-pengganti`).

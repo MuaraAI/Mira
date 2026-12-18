@@ -1203,7 +1203,6 @@ def parse_elearning_profile(html: str) -> dict[str, Any]:
         "email": email,
         "nim": nim or None,
         "profile_update_available": bool(page.css("form[action*='/foto-profil/update']")),
-        "password_update_available": bool(page.css("form[action*='/profil/update']")),
     }
 
 _MONTHS_ID = {
@@ -2519,35 +2518,6 @@ class ElearningClient(UpstreamSession):
             "email": email.strip(),
         }
 
-    def change_profile_password(
-        self,
-        current_password: str,
-        new_password: str,
-        password_confirmation: str,
-        nim: str,
-        password: str,
-    ) -> dict[str, Any]:
-        form = self._form_from_profile("profil/update", nim, password)
-        payload = self._profile_form_payload(
-            form,
-            current_password=current_password,
-            password=new_password,
-            password_confirmation=password_confirmation,
-        )
-        submit_res = self.get_client().post(f"{self.BASE_URL}/profil/update", data=payload)
-        loc = submit_res.headers.get("location", "")
-        if submit_res.status_code not in (200, 302) or is_logged_out_response(submit_res) or "/login" in loc:
-            upstream_error = _extract_presence_error(submit_res.text)
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(
-                    code="PASSWORD_UPDATE_FAILED",
-                    message=upstream_error or f"Gagal mengubah password MyBest (status {submit_res.status_code})",
-                    module="elearning",
-                ),
-            )
-        return {"status": "success", "message": "Password MyBest berhasil diperbarui"}
-
     def delete_discussion(self, token_course: str, id_chat: str, nim: str, password: str) -> dict[str, Any]:
         res_page = self.authed_request("GET", f"/form-diskusimhs/{token_course}", nim, password)
         if res_page.status_code != 200:
@@ -2939,18 +2909,6 @@ class PooledElearningClient:
     async def update_profile(self, name: str, email: str, nim: str, password: str) -> dict[str, Any]:
         client = self._pool.get(nim)
         return await retry_async(lambda: client.update_profile(name, email, nim, password), attempts=1, base_delay=1.0)
-
-    async def change_profile_password(
-        self, current_password: str, new_password: str, password_confirmation: str, nim: str, password: str
-    ) -> dict[str, Any]:
-        client = self._pool.get(nim)
-        return await retry_async(
-            lambda: client.change_profile_password(
-                current_password, new_password, password_confirmation, nim, password
-            ),
-            attempts=1,
-            base_delay=1.0,
-        )
 
     async def delete_discussion(self, token_course: str, id_chat: str, nim: str, password: str) -> dict[str, Any]:
         client = self._pool.get(nim)
@@ -5019,12 +4977,6 @@ class UpdateProfilePayload(BaseModel):
     email: str = Field(..., min_length=3, max_length=254, description="Email akun MyBest")
 
 
-class ChangeProfilePasswordPayload(BaseModel):
-    current_password: str = Field(..., min_length=1, max_length=200, description="Password MyBest saat ini")
-    new_password: str = Field(..., min_length=8, max_length=200, description="Password MyBest baru")
-    password_confirmation: str = Field(..., min_length=8, max_length=200, description="Konfirmasi password baru")
-
-
 class DeleteDiscussionPayload(BaseModel):
     token_course: str = Field(..., description="Token diskusi mata kuliah dari /courses")
     id_chat: str = Field(..., pattern=r"^[A-Za-z0-9_-]+$", description="ID topik diskusi")
@@ -5211,9 +5163,20 @@ async def get_elearning_profile(creds: tuple[str, str] = Depends(require_elearni
 @router.patch("/profile")
 async def update_elearning_profile(
     body: UpdateProfilePayload,
+    request: Request,
     creds: tuple[str, str] = Depends(require_elearning_creds),
 ):
     """Perbarui nama dan email akun MyBest melalui form /foto-profil/update."""
+    # Email MyBest dipakai kampus untuk link reset password: jangan bisa diganti lewat Personal API Key.
+    if getattr(request.state, "auth_type", "") == "api_key":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=error_response(
+                code="SESSION_REQUIRED",
+                message="Ubah profil MyBest hanya bisa lewat sesi dashboard",
+                module="elearning",
+            ),
+        )
     nim, password = creds
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", body.email.strip()):
         raise HTTPException(
@@ -5222,33 +5185,6 @@ async def update_elearning_profile(
         )
     result = await pooled_elearning_client.update_profile(
         name=body.name, email=body.email, nim=nim, password=password
-    )
-    await invalidate_elearning_user_cache(nim)
-    return success_response(data=result)
-
-
-@router.post("/profile/password")
-async def change_elearning_password(
-    body: ChangeProfilePasswordPayload,
-    creds: tuple[str, str] = Depends(require_elearning_creds),
-):
-    """Ubah password akun MyBest melalui form /profil/update."""
-    nim, password = creds
-    if body.new_password != body.password_confirmation:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=error_response(
-                code="VALIDATION_ERROR",
-                message="Konfirmasi password baru tidak cocok",
-                module="elearning",
-            ),
-        )
-    result = await pooled_elearning_client.change_profile_password(
-        current_password=body.current_password,
-        new_password=body.new_password,
-        password_confirmation=body.password_confirmation,
-        nim=nim,
-        password=password,
     )
     await invalidate_elearning_user_cache(nim)
     return success_response(data=result)
