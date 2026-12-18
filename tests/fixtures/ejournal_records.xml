@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/
+		http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+	<responseDate>2026-12-18T15:19:48Z</responseDate>
+	<request verb="ListRecords" metadataPrefix="oai_dc" set="ji:ART">https://ejournal.bsi.ac.id/index.php/index/oai</request>
+	<ListRecords>
+		<record>
+			<header status="deleted">
+				<identifier>oai:ojs.pkp.sfu.ca:article/1</identifier>
+				<datestamp>2017-05-08T06:36:54Z</datestamp>
+				<setSpec>ji:ART</setSpec>
+			</header>
+		</record>
+		<record>
+			<header>
+				<identifier>oai:ojs.pkp.sfu.ca:article/5176</identifier>
+				<datestamp>2022-03-31T19:28:22Z</datestamp>
+				<setSpec>ji:ART</setSpec>
+			</header>
+			<metadata>
+				<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"
+					xmlns:dc="http://purl.org/dc/elements/1.1/">
+					<dc:title>Optimasi Klasifikasi Jenis Hutan Menggunakan Deep Learning</dc:title>
+					<dc:creator>Prasetio, Rizki Tri</dc:creator>
+					<dc:creator>Ripandi, Endang</dc:creator>
+					<dc:subject>Kata Kunci: Optimasi Klasifikasi, Deep Learning</dc:subject>
+					<dc:description>Abstrak hutan â€“ classiﬁcation berhasil.</dc:description>
+					<dc:publisher>Universitas Bina Sarana Informatika</dc:publisher>
+					<dc:date>2019-04-22</dc:date>
+					<dc:type>info:eu-repo/semantics/article</dc:type>
+					<dc:format>application/pdf</dc:format>
+					<dc:identifier>https://ejournal.bsi.ac.id/index.php/ji/article/view/5176</dc:identifier>
+					<dc:identifier>10.31294/ji.v6i1.5176</dc:identifier>
+					<dc:source>Jurnal Informatika; Vol 6, No 1 (2019): April 2019; 100-106</dc:source>
+					<dc:source>2528-2247</dc:source>
+					<dc:source>2355-6579</dc:source>
+					<dc:language>ind</dc:language>
+					<dc:relation>https://ejournal.bsi.ac.id/index.php/ji/article/view/5176/pdf</dc:relation>
+					<dc:rights>http://creativecommons.org/licenses/by/4.0</dc:rights>
+				</oai_dc:dc>
+			</metadata>
+		</record>
+	</ListRecords>
+	<resumptionToken completeListSize="2" cursor="0">token-next</resumptionToken>
+</OAI-PMH>
