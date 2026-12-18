@@ -253,3 +253,126 @@ async def test_member_reference_questionnaire_and_ebook():
     assert ebook["kind"] == "ebook"
     assert ebook["pdf_url"] == "https://elibrary.bsi.ac.id/assets/fileebook/210134.pdf"
     assert ebook["login_required"] is False
+
+
+@pytest.mark.asyncio
+async def test_filter_endpoint():
+    mock_redis = AsyncMock()
+    mock_redis.get.return_value = None
+    with patch("redis.asyncio.from_url", return_value=mock_redis), \
+         patch("app.modules.elibrary.elibrary_client.fetch_filter", return_value=_fixture("el_filter_buku.html")) as fetch_mock:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            res = await ac.get("/v1/elibrary/filter/library?library=Kramat%2098&page=2")
+    assert res.status_code == 200
+    data = res.json()["data"]
+    assert data["total_count"] == 5671
+    assert data["page"] == 2
+    assert data["page_size"] == 10
+    assert data["filter"]["kind"] == "library"
+    assert data["filter"]["library"] == "Kramat 98"
+    assert data["items"][0]["publisher"] == "Penerbit Filter"
+    fetch_mock.assert_called_once_with("library", 2, "Kramat 98", "", "", "")
+
+
+@pytest.mark.asyncio
+async def test_filter_invalid_year_range():
+    mock_redis = AsyncMock()
+    mock_redis.get.return_value = None
+    with patch("redis.asyncio.from_url", return_value=mock_redis):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            res = await ac.get("/v1/elibrary/filter/year?year_from=2024&year_to=2020")
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "INVALID_FILTER_RANGE"
+
+
+@pytest.mark.asyncio
+async def test_member_record_details():
+    with patch(
+        "app.modules.elibrary.pooled_elibrary_client.post_text",
+        new=AsyncMock(return_value=_fixture("el_member_detail.html")),
+    ) as post_text:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r_loan = await ac.get("/v1/elibrary/me/loans/123")
+            r_booking = await ac.get("/v1/elibrary/me/bookings/123")
+            r_proposal = await ac.get("/v1/elibrary/me/proposals/501")
+    assert r_loan.status_code == 200
+    assert r_loan.json()["data"]["type"] == "loan"
+    assert r_loan.json()["data"]["fields"]["nib"] == "NIB-1"
+    assert r_booking.json()["data"]["type"] == "booking"
+    assert r_proposal.json()["data"]["type"] == "proposal"
+    assert post_text.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_member_create_booking():
+    with patch(
+        "app.modules.elibrary.pooled_elibrary_client.post_action",
+        new=AsyncMock(return_value={"status": "ok"}),
+    ) as post_action:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            res = await ac.post(
+                "/v1/elibrary/me/bookings",
+                json={
+                    "book_id": "111",
+                    "library_code": "B2",
+                    "pickup_date": "2026-12-22",
+                    "title": "Buku Booking",
+                    "author": "Penulis Booking",
+                },
+            )
+    assert res.status_code == 200
+    assert res.json()["data"]["book_id"] == "111"
+    post_action.assert_awaited_once()
+    path, _nim, _password = post_action.call_args.args
+    assert path == "/homepage/cekpeminjaman"
+    payload = post_action.call_args.kwargs["data"]
+    assert payload == {
+        "jud": "Buku Booking",
+        "penu": "Penulis Booking",
+        "daterange": "22 Desember 2026",
+        "perpus": "B2",
+        "idbook": "111",
+        "ambil": "2026-12-22",
+    }
+
+
+@pytest.mark.asyncio
+async def test_member_delete_booking_and_proposal():
+    with patch(
+        "app.modules.elibrary.pooled_elibrary_client.post_action",
+        new=AsyncMock(return_value={"status": "ok"}),
+    ) as post_action:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            r_booking = await ac.delete("/v1/elibrary/me/bookings/123")
+            r_proposal = await ac.delete("/v1/elibrary/me/proposals/501")
+    assert r_booking.status_code == 200
+    assert r_proposal.status_code == 200
+    paths = [call.args[0] for call in post_action.await_args_list]
+    assert paths == [
+        "/member/bookingmhs/hapus/123",
+        "/member/usulanbukumhs/hapususulanbuku/501",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_member_create_proposal():
+    with patch(
+        "app.modules.elibrary.pooled_elibrary_client.post_action",
+        new=AsyncMock(return_value={"status": "ok"}),
+    ) as post_action:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            res = await ac.post(
+                "/v1/elibrary/me/proposals",
+                json={
+                    "judul": "Buku Usulan",
+                    "penulis": "Penulis Usulan",
+                    "penerbit": "Penerbit Usulan",
+                    "tahun": "2025",
+                    "alasan": "Kebutuhan referensi",
+                },
+            )
+    assert res.status_code == 200
+    assert res.json()["data"]["judul"] == "Buku Usulan"
+    path, _nim, _password = post_action.call_args.args
+    assert path == "/member/usulanbukumhs/add"
+    assert post_action.call_args.kwargs["data"]["tahun"] == "2025"

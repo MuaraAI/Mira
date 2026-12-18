@@ -1,0 +1,8 @@
+{
+  "draw": 1,
+  "recordsTotal": 1,
+  "recordsFiltered": 1,
+  "data": [
+    [1, "Buku Usulan", "Penulis Usulan", "Penerbit Usulan", "2025", "2026-01-01", "Kebutuhan referensi", "<a href=\"#\" class=\"detail_data\" id=\"501\">Detail</a> <a href=\"#\" class=\"hapususulan\" id=\"501\">Hapus</a>"]
+  ]
+}

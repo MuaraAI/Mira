@@ -822,7 +822,7 @@ Lists direct links to official PDF guide manuals for MyBest, Online Exam, and Qu
 
 ## 4. Elibrary (Library Catalog)
 
-Dua mode: katalog publik dan area member read-only dengan kredensial StudentV2.
+Dua mode: katalog publik dan area member dengan kredensial StudentV2.
 
 ### `GET /v1/elibrary/search`
 Mencari seluruh koleksi OPAC: `semua`, `buku`, `ta`, `skripsi`, `jurnal`, `prosiding`, atau `ebook`.
@@ -847,7 +847,15 @@ Detail generik untuk `kind` `buku`, `ta`, `skripsi`, `jurnal`, `prosiding`, atau
 Daftar file panduan/dokumen publik. Parameter `page`, `per_page` (1-100), `search`.
 - **Response**: `total_count`, `page`, `page_size`, `has_more`, `items` (`no`, `nama`, `kategori`, `tanggal_update`, `url`).
 
-### Mode member read-only
+ ### `GET /v1/elibrary/filter/{kind}`
+Filter katalog buku publik. `kind` adalah `library`, `year`, atau `publisher`.
+- `library`: query `library` wajib, mis. `Kramat 98`.
+- `year`: query `year_from` dan `year_to` wajib, format `YYYY`, `year_from <= year_to`.
+- `publisher`: query `publisher` wajib.
+- Parameter umum: `page` (default 1).
+- **Response**: sama dengan search, ditambah objek `filter`.
+
+### Mode member
 
 Semua endpoint `/v1/elibrary/me/*` memakai kredensial StudentV2 kanonis dan sesi `ci_session` per NIM.
 
@@ -861,7 +869,25 @@ Semua endpoint `/v1/elibrary/me/*` memakai kredensial StudentV2 kanonis dan sesi
 - `GET /v1/elibrary/me/questionnaire/status`: status kuesioner perpustakaan.
 - `GET /v1/elibrary/me/ebook/{ebook_id}`: detail ebook dengan tautan baca untuk member.
 
-Mutasi booking, usulan buku, layanan referensi, dan profil belum diekspos.
+### Detail record member
+
+- `GET /v1/elibrary/me/loans/{record_id}`: detail modal pinjam.
+- `GET /v1/elibrary/me/bookings/{record_id}`: detail modal booking.
+- `GET /v1/elibrary/me/proposals/{record_id}`: detail modal usulan buku.
+- Respons berisi `fields` hasil parsing dan `text` ringkas.
+- ID detail tersedia di field `id`/`detail_id` pada list masing-masing; booking juga menyediakan `delete_pid`.
+
+### Mutasi member
+
+Mutation hanya dipanggil eksplisit oleh user dan tidak pernah dijalankan otomatis oleh worker.
+
+- `POST /v1/elibrary/me/bookings` body `{book_id, library_code, pickup_date, title?, author?}`.
+  `pickup_date` format `YYYY-MM-DD`; title/author diambil dari upstream bila tidak dikirim.
+- `DELETE /v1/elibrary/me/bookings/{booking_id}`: batalkan booking. Gunakan `delete_pid` dari list.
+- `POST /v1/elibrary/me/proposals` body `{judul, penulis, penerbit, tahun, alasan}`.
+- `DELETE /v1/elibrary/me/proposals/{proposal_id}`: hapus usulan buku.
+
+Layanan referensi dan update profil tetap belum diekspos.
 
 ---
 

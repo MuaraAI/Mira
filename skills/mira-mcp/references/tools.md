@@ -121,7 +121,7 @@ Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 
 | Nama Tool | Parameter | Kegunaan |
 |---|---|---|
-| `mira_search_library` | `query?`, `category?`, `page?`, `item_id?`, `kind?`, `downloads?` | Cari koleksi OPAC, detail item, atau daftar file panduan perpustakaan UBSI |
+| `mira_search_library` | `query?`, `category?`, `page?`, `item_id?`, `kind?`, `downloads?`, `filter_kind?`, `library?`, `year_from?`, `year_to?`, `publisher?` | Cari koleksi OPAC, filter katalog, detail item, atau daftar file panduan perpustakaan UBSI |
 | `mira_get_news` | `search?`, `page?`, `per_page?` | Berita resmi kampus `news.bsi.ac.id` via WP JSON REST API |
 | `mira_get_repository` | `query?`, `page?` | Riset, skripsi, dan publikasi ilmiah EPrints `repository.bsi.ac.id` |
 
