@@ -52,7 +52,9 @@ export default async function TentangPage() {
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-secondary font-bold">Versi Aplikasi</p>
           <p className="mt-1 font-display text-2xl font-bold text-foreground">v{pkg.version}</p>
-          <p className="mt-1 text-xs text-secondary">Open source (AGPL-3.0) oleh Muara AI, Informatika UBSI Pontianak.</p>
+          <p className="mt-1 text-xs text-secondary">
+            Open source (AGPL-3.0) untuk mahasiswa Universitas Bina Sarana Informatika. Didirikan oleh mahasiswa UBSI Pontianak.
+          </p>
         </div>
         <a
           href={REPO_URL}
