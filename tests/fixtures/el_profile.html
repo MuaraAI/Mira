@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><title>My Best</title><meta name="csrf-token" content="csrf-test-token"></head>
+<body>
+  <div class="user-summary">
+    <span>MAHASISWA DUMMY</span>
+    <span class="user-identifier">NIM 12345678</span>
+  </div>
+  <form action="/profil/update" method="POST">
+    <input type="hidden" name="_token" value="csrf-test-token">
+    <input type="hidden" name="_method" value="patch">
+    <input type="password" name="current_password">
+    <input type="password" name="password">
+    <input type="password" name="password_confirmation">
+  </form>
+  <form action="/foto-profil/update" method="POST">
+    <input type="hidden" name="_token" value="csrf-test-token">
+    <input type="hidden" name="_method" value="patch">
+    <input type="text" name="name" value="MAHASISWA DUMMY">
+    <input type="email" name="email" value="mahasiswa@example.test">
+  </form>
+</body>
+</html>

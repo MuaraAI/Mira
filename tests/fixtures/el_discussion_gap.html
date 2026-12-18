@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><title>My Best</title></head>
+<body>
+  <form action="/tambah-diskusimhs" method="post">
+    <input type="hidden" name="_token" value="csrf-test-token">
+    <input type="hidden" name="kd_lokal" value="TEST-LOCAL">
+    <input type="hidden" name="kd_mtk" value="101">
+  </form>
+  <div class="task-block">
+    <div class="task-name">Topik Lampiran</div>
+    <div class="task-desc">Diskusi dengan lampiran dan tombol hapus.</div>
+    <span class="badge-info">Dosen Dummy</span>
+    <span class="badge-primary">2026-12-18 10:00:00</span>
+    <input type="hidden" name="id_chat" value="19585">
+    <a href="/form-komentarmhs/tok_komentar_1"><span class="badge">2</span></a>
+    <form action="/hapus-diskusimhs/19585" method="post">
+      <input type="hidden" name="_method" value="delete">
+      <input type="hidden" name="_token" value="csrf-test-token">
+      <input type="hidden" name="id_chat" value="19585">
+      <input type="hidden" name="id" value="tok_delete_1">
+    </form>
+    <form action="/download-file-diskusimhs" method="post">
+      <input type="hidden" name="_token" value="csrf-test-token">
+      <input type="hidden" name="id" value="tok_file_1">
+      <input type="hidden" name="file" value="lampiran.pdf">
+    </form>
+  </div>
+</body>
+</html>
