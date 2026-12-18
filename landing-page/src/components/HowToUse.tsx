@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Github } from "lucide-react";
 import { ParallaxFrame, RevealOnScroll } from "./HomeParallax";
 import type { RepositoryContributor } from "@/lib/github";
+import { ContributorList } from "./ContributorList";
 import { GITHUB_URL, SKILLS_URL } from "@/lib/public-links";
 
 interface PortalSummary {
@@ -85,18 +86,8 @@ const FLOW_STEPS: FlowStep[] = [
 
 const CONTRIBUTION_TOPICS = ["Parser Portal Kampus", "UI Mobile & PWA", "Testing & Bugfix", "Agent Skills & MCP"];
 
-function formatCommits(count: number): string {
-  return `${new Intl.NumberFormat("id-ID").format(count)} ${count === 1 ? "commit" : "commits"}`;
-}
-
-function avatarSrc(url: string): string {
-  const sep = url.includes("?") ? "&" : "?";
-  return `${url}${sep}s=96`;
-}
-
 export function HowToUse({ contributors = [] }: { contributors?: RepositoryContributor[] }) {
   const totalCommits = contributors.reduce((sum, c) => sum + c.contributions, 0);
-  const maxCommits = contributors[0]?.contributions || 1;
 
   return (
     <>
@@ -325,60 +316,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
                 </div>
 
                 {contributors.length > 0 ? (
-                  <ul className="divide-y-[1px] divide-stroke">
-                    {contributors.map((contributor) => {
-                      const sharePct = Math.max(
-                        6,
-                        Math.round((contributor.contributions / maxCommits) * 100)
-                      );
-                      return (
-                        <li key={contributor.login} className="min-w-0">
-                          <a
-                            href={contributor.profileUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="group flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-[#FAFDFE] sm:px-5"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={avatarSrc(contributor.avatarUrl)}
-                              alt={`Avatar GitHub ${contributor.login}`}
-                              width={40}
-                              height={40}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-10 w-10 shrink-0 rounded-[9999px] border-[1px] border-stroke bg-[#F0F7FB] object-cover"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-baseline justify-between gap-2">
-                                <span className="truncate text-[14px] font-medium text-foreground group-hover:text-[#0369A1]">
-                                  @{contributor.login}
-                                </span>
-                                <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11.5px] text-secondary tabular-nums">
-                                  <span>{formatCommits(contributor.contributions)}</span>
-                                  <ArrowUpRight
-                                    className="h-3.5 w-3.5 opacity-50 transition-opacity group-hover:text-[#0369A1] group-hover:opacity-100"
-                                    aria-hidden="true"
-                                  />
-                                </span>
-                              </div>
-                              <div className="mt-1.5 flex items-center gap-2.5">
-                                <div className="h-[3px] flex-1 overflow-hidden rounded-[9999px] bg-[#EAF3F9]">
-                                  <div
-                                    className="h-full rounded-[9999px] bg-[#0369A1] transition-all duration-300 group-hover:bg-[#072033]"
-                                    style={{ width: `${sharePct}%` }}
-                                  />
-                                </div>
-                                <span className="hidden font-mono text-[10px] text-secondary/75 sm:inline">
-                                  github.com/{contributor.login}
-                                </span>
-                              </div>
-                            </div>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <ContributorList contributors={contributors} />
                 ) : (
                   <div className="px-4 py-6 text-center text-xs text-secondary sm:px-5">
                     Daftar kontributor akan dimuat otomatis dari GitHub MuaraAI/Mira.

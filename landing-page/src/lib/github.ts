@@ -86,3 +86,35 @@ export async function getRepositoryStars(): Promise<number | null> {
   const stats = await getRepositoryStats();
   return stats?.stars ?? null;
 }
+
+export interface RepositoryRelease {
+  tag: string;
+  name: string;
+  url: string;
+  publishedAt: string;
+  body: string;
+}
+
+export async function getReleases(): Promise<RepositoryRelease[]> {
+  try {
+    const response = await fetch(`${REPOSITORY_URL}/releases?per_page=20`, {
+      headers: GITHUB_HEADERS,
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as unknown;
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === "object" && !r.draft && !r.prerelease)
+      .map((r) => ({
+        tag: typeof r.tag_name === "string" ? r.tag_name : "",
+        name: (typeof r.name === "string" && r.name ? r.name : String(r.tag_name ?? "")).replace(/\s*\u2014\s*/g, ": "),
+        url: typeof r.html_url === "string" ? r.html_url : "",
+        publishedAt: typeof r.published_at === "string" ? r.published_at : "",
+        body: typeof r.body === "string" ? r.body.replace(/\s*\u2014\s*/g, ": ") : "",
+      }))
+      .filter((r) => r.tag);
+  } catch {
+    return [];
+  }
+}
