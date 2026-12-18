@@ -1,7 +1,7 @@
 ---
 name: mira-backend
 description: Use when developing or debugging Mira Python FastAPI modules, UBSI campus scrapers or HTML parsers, dual SQLite and Supabase Postgres schemas, session pooling, or offline pytest suites.
-license: MIT
+license: AGPL-3.0
 ---
 
 # Mira Backend Development (`app/` & `tests/`)

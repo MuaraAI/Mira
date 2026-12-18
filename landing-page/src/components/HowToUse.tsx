@@ -221,7 +221,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
           <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start lg:gap-14">
             <RevealOnScroll className="min-w-0">
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0369A1]">
-                OPEN SOURCE · LISENSI MIT
+                OPEN SOURCE · LISENSI AGPL-3.0
               </p>
               <h2
                 id="kontribusi-title"

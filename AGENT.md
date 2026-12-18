@@ -11,7 +11,7 @@ Selamat datang di repositori **Mira** (`MuaraAI/Mira`, sebelumnya UBSI API). Dok
 * **Repositori Resmi:** [https://github.com/MuaraAI/Mira](https://github.com/MuaraAI/Mira) (Organisasi: `MuaraAI`, Public)
 * **Agent Skills (`skills.sh`):** [https://skills.sh/muaraai/mira](https://skills.sh/muaraai/mira) (`npx skills add MuaraAI/Mira`)
 * **Domain Produksi:** [https://mira.muaraai.com](https://mira.muaraai.com) (Redirect: `ubsi-api.muaraai.com`)
-* **Lisensi:** MIT License
+* **Lisensi:** GNU AGPL-3.0
 * **Organisasi & Maintainer:** [Muara AI](https://github.com/MuaraAI) (Informatika, FTI UBSI Kampus Pontianak) · `admin@muaraai.com`
 
 ---

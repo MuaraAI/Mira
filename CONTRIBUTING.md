@@ -113,4 +113,4 @@ Sebelum membuka Pull Request, pastikan semua aturan berikut terpenuhi:
 
 ## Lisensi
 
-Dengan berkontribusi, Anda menyetujui bahwa kontribusi Anda dilisensikan di bawah [MIT License](LICENSE).
+Dengan berkontribusi, Anda menyetujui bahwa kontribusi Anda dilisensikan di bawah [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).

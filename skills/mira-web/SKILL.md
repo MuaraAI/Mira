@@ -1,7 +1,7 @@
 ---
 name: mira-web
 description: Use when building or editing Mira Next.js 15 routes, React UI components, dashboard auth flows, SEO metadata or JSON-LD, self-hosted fonts, or PWA assets in landing-page.
-license: MIT
+license: AGPL-3.0
 ---
 
 # Mira Frontend & SEO Standards (`landing-page/`)

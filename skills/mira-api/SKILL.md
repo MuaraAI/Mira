@@ -1,7 +1,7 @@
 ---
 name: mira-api
 description: Use when integrating the Mira REST API (UBSI API), building student bots or scripts, parsing Mira JSON envelopes, or troubleshooting Mira API error codes.
-license: MIT
+license: AGPL-3.0
 ---
 
 # Mira REST API Integration (`UBSI API`)
