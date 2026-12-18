@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { RevealOnScroll } from "./HomeParallax";
 import { SOCIAL_PROFILES } from "./SocialIcons";
-import { TraktirForm } from "./TraktirForm";
+import { DonateLinks } from "@/components/DonateLinks";
 
 export function SupportSection() {
   return (
@@ -44,7 +44,7 @@ export function SupportSection() {
             </p>
             <p className="mt-3 text-[14px] leading-[1.75] text-secondary sm:text-[15px]">
               Kalau Mira ngebantu kamu cek jadwal, ngejar deadline tugas, atau absen lebih cepat,
-              boleh banget ikut patungan seikhlasnya lewat SociaBuzz. Nggak ada minimal, yang
+              boleh banget ikut patungan seikhlasnya lewat SociaBuzz atau Saweria. Nggak ada minimal, yang
               penting Mira jalan terus.
             </p>
 
@@ -93,9 +93,9 @@ export function SupportSection() {
             </div>
           </RevealOnScroll>
 
-          {/* Right: Interactive Casual Donation Form -> SociaBuzz */}
+          {/* Right: QR + link SociaBuzz dan Saweria */}
           <RevealOnScroll delayMs={80} className="min-w-0">
-            <TraktirForm idPrefix="donasi" />
+            <DonateLinks />
           </RevealOnScroll>
         </div>
       </div>
