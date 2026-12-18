@@ -8,3 +8,5 @@ export const DONATE_URL = "https://sociabuzz.com/muaraai/tribe";
 export const INSTAGRAM_URL = "https://www.instagram.com/muara.ai/";
 export const X_URL = "https://x.com/MuaraAI";
 export const THREADS_URL = "https://www.threads.net/@muara.ai";
+export const WHATSAPP_COMMUNITY_URL = "https://chat.whatsapp.com/EDR5vGCfPOg7f9Tq8zZfyK";
+export const DISCORD_URL = "https://muaraai.com/discord";

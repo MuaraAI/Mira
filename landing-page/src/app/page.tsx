@@ -4,6 +4,7 @@ import { Hero } from "@/components/Hero";
 import { HowToUse } from "@/components/HowToUse";
 import { StatsSection } from "@/components/StatsSection";
 import { SupportSection } from "@/components/SupportSection";
+import { CommunitySection } from "@/components/CommunitySection";
 import { Faq } from "@/components/Faq";
 import { Footer } from "@/components/Footer";
 import { getRepositoryContributors, getRepositoryStats } from "@/lib/github";
@@ -68,6 +69,7 @@ export default async function Home() {
         <HowToUse contributors={contributors} />
         <StatsSection githubStats={repoStats} />
         <SupportSection />
+        <CommunitySection />
         <Faq />
       </main>
       <Footer />

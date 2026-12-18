@@ -22,6 +22,7 @@ const MOBILE_LINKS = [
   { href: "#cara-pakai", label: "Cara Pakai", external: false },
   { href: "#stats", label: "Statistik", external: false },
   { href: "#donasi", label: "Donasi", external: false },
+  { href: "#komunitas", label: "Komunitas", external: false },
   { href: "#faq", label: "FAQ", external: false },
   { href: "/panduan", label: "Panduan", external: false },
   { href: "/developers", label: "API & MCP", external: false },
