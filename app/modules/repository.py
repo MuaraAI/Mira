@@ -31,6 +31,17 @@ _MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
 }
+_BROWSE_PATHS = {
+    "years": "tahun",
+    "fields": "bidangilmu",
+    "categories": "kategori",
+    "units": "unitkerja",
+    "authors": "author",
+}
+_BROWSE_ALIASES = {
+    **{kind: kind for kind in _BROWSE_PATHS},
+    **{path: kind for kind, path in _BROWSE_PATHS.items()},
+}
 
 
 def _clean(value: Any) -> str:
@@ -298,16 +309,117 @@ def parse_repository_files(html_text: str) -> list[dict[str, Any]]:
     return files
 
 
+def _extract_total_pages(html_text: str) -> int:
+    page_numbers = [int(number) for number in re.findall(r"[?&]page=(\d+)", html_text)]
+    return max(page_numbers) if page_numbers else 1
+
+
+def _normalize_browse_kind(kind: str) -> str:
+    canonical = _BROWSE_ALIASES.get(_clean(kind).lower())
+    if not canonical:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=error_response(
+                code="INVALID_BROWSE_KIND",
+                message="Jenis browse harus salah satu: years, fields, categories, units, authors",
+                module="repository",
+            ),
+        )
+    return canonical
+
+
 def parse_repository_listing(html_text: str, page: int = 1) -> dict[str, Any]:
     """Daftar item + metadata pagination dari halaman HTML repository."""
     items = parse_repository_items(html_text)
-    page_numbers = [int(number) for number in re.findall(r"[?&]page=(\d+)", html_text)]
-    total_pages = max(page_numbers) if page_numbers else 1
+    total_pages = _extract_total_pages(html_text)
     return {
         "page": page,
         "total_pages": total_pages,
         "has_more": page < total_pages,
         "items": items,
+    }
+
+
+def parse_repository_facets(html_text: str, kind: str) -> list[dict[str, Any]]:
+    """Daftar facet (tahun, bidang ilmu, kategori, unit kerja, penulis)."""
+    page = Adaptor(html_text)
+    path = _BROWSE_PATHS[_normalize_browse_kind(kind)]
+    facets: list[dict[str, Any]] = []
+
+    for block in page.css("div.courses-box3"):
+        anchors = block.css("h3.item-title a") or block.css("a[href*='/repo/']")
+        if not anchors:
+            continue
+        anchor = anchors[0]
+        url = _absolute_url(anchor.attrib.get("href") or "")
+        if f"/repo/{path}/" not in url:
+            continue
+
+        name = _clean(anchor.text) or urllib.parse.unquote(url.rsplit("/", 1)[-1]).replace("-", " ")
+        description = ""
+        if block.css("p.item-content"):
+            description = _strip_html(_element_text(block.css("p.item-content")[0]))
+        meta = [_element_text(item) for item in block.css("ul.courses-info li")]
+        if not meta and block.css("ul.courses-info"):
+            meta = [_element_text(block.css("ul.courses-info")[0])]
+        meta = [item for item in meta if item]
+
+        count = None
+        count_match = re.search(
+            r"(\d[\d,]*)\s+(?:hits|repository|tulisan)",
+            " ".join([description, *meta]),
+            re.I,
+        )
+        if count_match:
+            count = int(count_match.group(1).replace(",", ""))
+
+        if kind == "years" or path == "tahun":
+            year_match = re.search(rf"/repo/{path}/(\d+)/(\d+)", url)
+            if not year_match:
+                continue
+            start, end = int(year_match.group(1)), int(year_match.group(2))
+            facets.append(
+                {
+                    "id": f"{start}-{end}",
+                    "name": name,
+                    "url": url,
+                    "description": description,
+                    "meta": meta,
+                    "count": count,
+                    "start": start,
+                    "end": end,
+                }
+            )
+            continue
+
+        value_match = re.search(rf"/repo/{path}/([^/?#]+)", url)
+        if not value_match:
+            continue
+        raw_value = value_match.group(1)
+        value = urllib.parse.unquote_plus(raw_value) if kind == "authors" else raw_value
+        facets.append(
+            {
+                "id": value,
+                "name": name,
+                "url": url,
+                "description": description,
+                "meta": meta,
+                "count": count,
+            }
+        )
+
+    return facets
+
+
+def parse_repository_facet_listing(html_text: str, kind: str, page: int = 1) -> dict[str, Any]:
+    canonical = _normalize_browse_kind(kind)
+    total_pages = _extract_total_pages(html_text)
+    return {
+        "kind": canonical,
+        "page": page,
+        "total_pages": total_pages,
+        "has_more": page < total_pages,
+        "items": parse_repository_facets(html_text, canonical),
     }
 
 
@@ -518,6 +630,50 @@ class RepositoryClient:
     def fetch_item(self, item_id: str) -> str:
         return self._html(f"{self.BASE_URL}/index.php/repo/viewitem/{item_id}", not_found=True)
 
+    def fetch_browse_facets(self, kind: str, page: int = 1) -> str:
+        canonical = _normalize_browse_kind(kind)
+        return self._html(f"{self.BASE_URL}/repo/{_BROWSE_PATHS[canonical]}?page={page}")
+
+    def fetch_browse_items(self, kind: str, value: str, page: int = 1) -> str:
+        canonical = _normalize_browse_kind(kind)
+        path = _BROWSE_PATHS[canonical]
+        cleaned = _clean(value)
+        if canonical == "years":
+            year_match = re.fullmatch(r"(\d{1,12})-(\d{1,12})", cleaned)
+            if not year_match:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=error_response(
+                        code="INVALID_BROWSE_VALUE",
+                        message="Range tahun harus berformat YYYY-YYYY",
+                        module="repository",
+                    ),
+                )
+            target = f"{year_match.group(1)}/{year_match.group(2)}"
+        elif canonical == "authors":
+            if not cleaned:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=error_response(
+                        code="INVALID_BROWSE_VALUE",
+                        message="Nama penulis tidak boleh kosong",
+                        module="repository",
+                    ),
+                )
+            target = urllib.parse.quote_plus(cleaned, safe="")
+        else:
+            if not re.fullmatch(r"\d+", cleaned):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=error_response(
+                        code="INVALID_BROWSE_VALUE",
+                        message="ID browse harus berupa angka",
+                        module="repository",
+                    ),
+                )
+            target = cleaned
+        return self._html(f"{self.BASE_URL}/repo/{path}/{target}?page={page}", not_found=True)
+
     def fetch_search(self, q: str, kind: str = "item", page: int = 1) -> dict[str, Any]:
         """Cari repository lewat AJAX resmi, termasuk cookie dan search token.
 
@@ -675,4 +831,40 @@ async def get_repository_item(item_id: str = Path(..., pattern=r"^\d+$")):
         parse=parse_repository_item_detail,
         ttl=settings.TTL_LIBRARY,
         cache_params={"item_id": item_id},
+    )
+
+
+@router.get("/browse/{kind}")
+async def browse_repository(
+    kind: str,
+    value: Optional[str] = Query(default=None, alias="id", max_length=300, description="ID facet yang dipilih"),
+    page: int = Query(default=1, ge=1, le=10000, description="Nomor halaman"),
+):
+    canonical = _normalize_browse_kind(kind)
+    loop = asyncio.get_running_loop()
+    cleaned = _clean(value) if value is not None else ""
+
+    if not cleaned:
+        return await cached_endpoint(
+            module="repository",
+            name="browse-facets",
+            fetch=lambda: loop.run_in_executor(None, repository_client.fetch_browse_facets, canonical, page),
+            parse=lambda html_text: parse_repository_facet_listing(html_text, canonical, page),
+            ttl=settings.TTL_LIBRARY,
+            cache_params={"kind": canonical, "page": page},
+        )
+
+    def parse_items(html_text: str) -> dict[str, Any]:
+        result = parse_repository_listing(html_text, page)
+        result["kind"] = canonical
+        result["value"] = cleaned
+        return result
+
+    return await cached_endpoint(
+        module="repository",
+        name="browse-items",
+        fetch=lambda: loop.run_in_executor(None, repository_client.fetch_browse_items, canonical, cleaned, page),
+        parse=parse_items,
+        ttl=settings.TTL_LIBRARY,
+        cache_params={"kind": canonical, "value": cleaned, "page": page},
     )

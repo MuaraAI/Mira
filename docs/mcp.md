@@ -179,7 +179,7 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 |---|---|---|
 | `mira_search_library` | `query?`, `category?`, `page?` | Cari buku di katalog OPAC perpustakaan UBSI (cek stok fisik & nomor rak cabang). |
 | `mira_get_news` | `search?`, `page?`, `per_page?` | Berita resmi kampus real-time via WordPress JSON REST API. |
-| `mira_get_repository` | `query?`, `item_id?`, `type?`, `page?` | Riset, skripsi, dan publikasi ilmiah repository UBSI; `type` `item` atau `file`, atau detail via `item_id`. |
+| `mira_get_repository` | `query?`, `item_id?`, `type?`, `page?`, `browse?`, `value?` | Riset, skripsi, dan publikasi ilmiah repository UBSI; `type` `item` atau `file`, detail via `item_id`, atau browse facet (`years`, `fields`, `categories`, `units`, `authors`) dengan `value`. |
 
 ---
 
