@@ -1031,6 +1031,7 @@ Lists articles for one journal through the OJS OAI-PMH endpoint (`/index.php/ind
 
 ### `GET /v1/ejournal/articles/{article_id}`
 Retrieves one article metadata record via OAI `GetRecord` (`oai_dc`).
+- **Query**: `journal` (opsional, isi dengan `journal_slug` dari daftar artikel). ID artikel **tidak unik** antar host OJS (`ejournal.bsi.ac.id` vs `jurnal.bsi.ac.id`), jadi kirim `journal` agar tidak tertukar. Tanpa `journal`, host `ejournal` dicoba lebih dulu.
 - **Response**: object artikel dengan field yang sama seperti item daftar artikel.
 - **Error**: `404 ARTICLE_NOT_FOUND` bila artikel tidak ditemukan.
 - **Cache TTL**: 1 jam (3600 detik).

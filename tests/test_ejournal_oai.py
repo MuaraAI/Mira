@@ -156,6 +156,29 @@ def test_ejournal_client_maps_oai_errors_to_404(monkeypatch):
     assert article_exc.value.detail["error"]["code"] == "ARTICLE_NOT_FOUND"
 
 
+def test_article_detail_uses_journal_host(monkeypatch):
+    page = _fixture_text()
+    calls: list[str] = []
+
+    class FakeFetcher:
+        @staticmethod
+        def get(url, timeout=None, impersonate=None, proxy=None):
+            calls.append(url)
+            return SimpleNamespace(status=200, body=page.encode("utf-8"))
+
+    monkeypatch.setattr(ej_mod, "Fetcher", FakeFetcher)
+    client = EJournalClient()
+
+    client.fetch_article_detail("8810", journal="paradigma")
+    client.fetch_article_detail("8810", journal="ji")
+    client.fetch_article_detail("8810")
+
+    assert calls[0].startswith("https://jurnal.bsi.ac.id/index.php/index/oai?")
+    assert calls[1].startswith(client.OAI_URL + "?")
+    assert calls[2].startswith(client.OAI_URL + "?")
+    assert len(calls) == 3
+
+
 @pytest.mark.asyncio
 async def test_ejournal_oai_routes(monkeypatch):
     parsed = parse_oai_records(_fixture_text())
@@ -181,7 +204,7 @@ async def test_ejournal_oai_routes(monkeypatch):
             "total": 2,
         },
     )
-    monkeypatch.setattr(ej_mod.ejournal_client, "fetch_article_detail", lambda article_id: first)
+    monkeypatch.setattr(ej_mod.ejournal_client, "fetch_article_detail", lambda article_id, journal=None: first)
 
     with patch("redis.asyncio.from_url", return_value=mock_redis):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:

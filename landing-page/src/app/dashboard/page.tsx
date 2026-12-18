@@ -10,6 +10,7 @@ import {
   Award,
   Library,
   BookMarked,
+  ScrollText,
   HelpCircle,
 } from "lucide-react";
 import { useApi, AuthMeResponse } from "@/lib/api";
@@ -542,7 +543,7 @@ export default function DashboardOverviewPage() {
           Layanan Kampus
         </h2>
 
-        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-4 xl:grid-cols-7 xl:divide-y-0">
           {[
             { href: "/dashboard/materi", title: "Bahan Ajar", desc: "Slide & Modul", icon: BookOpen },
             { href: "/dashboard/kuis", title: "Kuis Online", desc: "Jadwal & Latihan", icon: HelpCircle },
@@ -550,11 +551,14 @@ export default function DashboardOverviewPage() {
             { href: "/dashboard/ujian", title: "Kartu Ujian", desc: "Jadwal UTS & UAS", icon: Award },
             { href: "/dashboard/perpustakaan", title: "Perpustakaan", desc: "Katalog OPAC", icon: Library },
             { href: "/dashboard/repository", title: "Repository", desc: "Skripsi & Riset", icon: BookMarked },
+            { href: "/dashboard/ejournal", title: "E-Journal", desc: "Artikel Ilmiah", icon: ScrollText, wide: true },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#FAFDFE]"
+              className={`group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#FAFDFE] ${
+                "wide" in item ? "col-span-2 xl:col-span-1" : ""
+              }`}
             >
               <item.icon
                 className="h-4 w-4 text-secondary transition-colors group-hover:text-[#0369A1]"

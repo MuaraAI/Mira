@@ -15,6 +15,7 @@ import {
   Megaphone,
   Library,
   BookMarked,
+  ScrollText,
   KeyRound,
   BellRing,
   ShieldCheck,
@@ -78,6 +79,7 @@ export const DASHBOARD_NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/berita", label: "Berita Kampus", icon: Newspaper },
       { href: "/dashboard/perpustakaan", label: "Perpustakaan OPAC", icon: Library },
       { href: "/dashboard/repository", label: "Repository Riset", icon: BookMarked },
+      { href: "/dashboard/ejournal", label: "E-Journal", icon: ScrollText },
     ],
   },
   {
