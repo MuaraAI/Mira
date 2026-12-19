@@ -1,7 +1,15 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { ExternalLink, Github, History, Users } from "lucide-react";
-import { getReleases, getRepositoryContributors } from "@/lib/github";
+import {
+  getReleases,
+  getRepositoryContributors,
+  type RepositoryContributor,
+  type RepositoryRelease,
+} from "@/lib/github";
 import { ContributorList } from "@/components/ContributorList";
-import { PageHeader } from "@/components/dashboard-ui";
+import { LoadingState, PageHeader } from "@/components/dashboard-ui";
 import pkg from "../../../../package.json";
 
 const REPO_URL = "https://github.com/MuaraAI/Mira";
@@ -38,8 +46,23 @@ function ReleaseNotes({ body }: { body: string }) {
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-export default async function TentangPage() {
-  const [releases, contributors] = await Promise.all([getReleases(), getRepositoryContributors()]);
+// Diambil dari browser: tiap pengguna memakai kuota API publik GitHub (60/jam) dari IP-nya
+// sendiri, bukan kuota bersama server build Vercel yang sering habis.
+export default function TentangPage() {
+  const [data, setData] = useState<{ releases: RepositoryRelease[]; contributors: RepositoryContributor[] } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([getReleases(), getRepositoryContributors()]).then(([releases, contributors]) => {
+      if (alive) setData({ releases, contributors });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const releases = data?.releases ?? [];
+  const contributors = data?.contributors ?? [];
 
   return (
     <div className="space-y-6">
@@ -70,7 +93,11 @@ export default async function TentangPage() {
         <h2 id="top-kontributor" className="flex items-center gap-2 border-b border-stroke px-5 py-3 font-display text-sm font-bold text-foreground">
           <Users className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Top 3 Kontributor
         </h2>
-        {contributors.length ? (
+        {!data ? (
+          <div className="px-4 py-2">
+            <LoadingState label="Memuat kontributor" />
+          </div>
+        ) : contributors.length ? (
           <ContributorList contributors={contributors} paginate={false} />
         ) : (
           <p className="px-5 py-6 text-center text-xs text-secondary">Daftar kontributor belum bisa dimuat dari GitHub.</p>
@@ -81,7 +108,9 @@ export default async function TentangPage() {
         <h2 id="changelog" className="flex items-center gap-2 px-1 font-display text-sm font-bold text-foreground">
           <History className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Changelog
         </h2>
-        {releases.length ? (
+        {!data ? (
+          <LoadingState label="Memuat catatan rilis" />
+        ) : releases.length ? (
           releases.map((r, i) => (
             <details key={r.tag} open={i === 0} className="glass-card group p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
