@@ -287,7 +287,7 @@ const INITIAL_MESSAGES: Record<number, Message[]> = {
       id: 2032,
       conversation_id: 204,
       author: toAuthor(HENDRA_PROFILE),
-      body: "Sudah, tinggal pasang Personal API Key lalu 40 tool mira_* langsung muncul.",
+      body: "Sudah, tinggal pasang Personal API Key lalu 47 tool mira_* langsung muncul.",
       reply_to: null,
       reactions: [],
       pinned: false,

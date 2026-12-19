@@ -6,7 +6,7 @@ license: AGPL-3.0
 
 # Mira REST API Integration (`UBSI API`)
 
-Gateway HTTP REST untuk mengintegrasikan data akademik 6 layanan kampus UBSI ke bot Discord/Telegram, skrip otomasi, atau aplikasi kustom.
+Gateway HTTP REST untuk mengintegrasikan data akademik 7 layanan kampus UBSI ke bot Discord/Telegram, skrip otomasi, atau aplikasi kustom.
 
 ## Base URL & Dokumentasi
 
@@ -57,7 +57,7 @@ Respons error (`4xx`/`5xx`):
 
 | HTTP / Code | Penyebab | Penanganan di Klien |
 |---|---|---|
-| `400 CONFIG_MISSING` | Mode self-host memanggil endpoint privat tanpa kredensial `.env` | Isi kredensial atau pakai endpoint publik (`/v1/news`, `/v1/elibrary`, `/v1/repository`, `/v1/academic/events`) |
+| `400 CONFIG_MISSING` | Mode self-host memanggil endpoint privat tanpa kredensial `.env` | Isi kredensial atau pakai endpoint publik (`/v1/news`, `/v1/elibrary`, `/v1/repository`, `/v1/ejournal`, `/v1/academic/events`) |
 | `401 UNAUTHORIZED` | Bearer key/token salah atau kedaluwarsa | Perbarui Personal API Key di `/dashboard/keys` atau login ulang |
 | `409 SIAKAD_RELINK_REQUIRED` | Password SIAKAD belum ditautkan atau ditolak kampus | Arahkan user menautkan ulang di `/dashboard/sesi` (`POST /v1/auth/credentials`) |
 | `429 RATE_LIMITED` / `IP_BLACKLISTED` | Melebihi 60 req/menit atau spam `/v1/auth/login` | Baca header `Retry-After` atau `error.retry_after`, hentikan retry sementara |

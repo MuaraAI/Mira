@@ -12,12 +12,12 @@ const DAILY_FLOWS = [
   {
     code: "02",
     title: "MyBest: Tugas & Kuis",
-    text: "Deadline tugas, kumpulkan lembar tugas, pantau kuis, dan unduh 5 paket bahan ajar resmi: Slide, Modul, Silabus, RPS, RTM.",
+    text: "Deadline tugas, kumpulkan lembar tugas, kerjakan kuis termasuk essay, ikut forum diskusi, dan unduh 5 paket bahan ajar resmi: Slide, Modul, Silabus, RPS, RTM.",
   },
   {
     code: "03",
     title: "Presensi Real-time",
-    text: "Presensi kehadiran perkuliahan dengan verifikasi rekap otomatis dari server.",
+    text: "Presensi kehadiran dengan verifikasi rekap otomatis dari server, plus isi kuesioner presensi langsung dari Mira.",
   },
 ];
 
@@ -25,17 +25,17 @@ const SUPPORT_FLOWS = [
   {
     code: "04",
     title: "Ujian Online & Nilai",
-    text: "Jadwal ujian kampus (Latihan, UTS, UAS), kartu ujian, KHS, dan IPK semester.",
+    text: "Ujian hari ini dengan jam server portal, bukti ujian PDF, nilai UTS, UAS, dan HER, KHS, KRS, serta IPK.",
   },
   {
     code: "05",
-    title: "Perpustakaan & Repository",
-    text: "Pencarian katalog buku fisik OPAC perpustakaan, materi dosen, dan repositori skripsi.",
+    title: "Perpustakaan, Riset & Jurnal",
+    text: "Katalog buku OPAC dan akun perpustakaan, repository skripsi dan riset, serta artikel 23 jurnal ilmiah UBSI.",
   },
   {
     code: "06",
     title: "Notifikasi Pengingat",
-    text: "Pengingat kelas, presensi, dan deadline tugas langsung ke layar HP, Discord, atau Telegram.",
+    text: "Pengingat kelas dan tugas, nilai keluar, jadwal ujian, serta pengumuman SIAKAD langsung ke HP, Discord, atau Telegram.",
   },
 ];
 
@@ -90,8 +90,9 @@ export function Hero() {
             </h1>
 
             <p className="mt-4 max-w-xl text-[14px] leading-[1.7] tracking-[0.01em] text-[#DCEBF5] sm:mt-5 sm:text-[15.5px]">
-              Mira dari Muara AI menyatukan MyBest, SIAKAD, dan layanan kampus UBSI (BSI) di satu
-              tampilan yang rapi. Cek jadwal, absen, tugas, sampai nilai cukup sekali login.
+              Mira dari Muara AI menyatukan tujuh layanan kampus UBSI (BSI), dari MyBest, SIAKAD,
+              dan Ujian Online sampai E-Journal, di satu tampilan. Cek jadwal, absen, tugas, ujian,
+              sampai nilai cukup sekali login.
             </p>
 
             <div className="mt-7 flex flex-col gap-3 min-[440px]:flex-row min-[440px]:flex-wrap min-[440px]:items-center sm:mt-8 sm:gap-3.5">

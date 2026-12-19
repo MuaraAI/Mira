@@ -4,7 +4,7 @@ Official frontend client for Mira (`mira.muaraai.com`), built with Next.js 15, R
 
 ## What It Is
 
-A standalone Progressive Web App (PWA) and dashboard in the `/landing-page` subdirectory of the monorepo `MuaraAI/Mira`. It provides students with unified access to 6 campus services (SIAKAD, MyBest LMS, Ujian Online, Perpustakaan OPAC, Berita Resmi, and Repository Riset), personal API key management, and native Web Push notifications.
+A standalone Progressive Web App (PWA) and dashboard in the `/landing-page` subdirectory of the monorepo `MuaraAI/Mira`. It provides students with unified access to 7 campus services (SIAKAD, MyBest LMS, Ujian Online, Perpustakaan OPAC, Berita Resmi, Repository Riset, and E-Journal), personal API key management, and native Web Push notifications.
 
 - **Design System**: Muara AI Semi Pixel-Art Light design tokens (canvas `#F7FAFC`, surface `#FFFFFF`, border `#CFE2EE`, text `#072033`, accent `#0369A1` WCAG AAA).
 - **Typography**: Self-hosted Space Grotesk, Inter, JetBrains Mono, and Pixelify Sans (`.woff2`) loaded via `next/font/local`. Zero external font CDN requests.

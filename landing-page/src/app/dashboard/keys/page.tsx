@@ -431,7 +431,7 @@ export default function ApiKeysPage() {
             <p className="text-xs text-secondary leading-relaxed">
               Personal API Key yang sama bisa dipakai untuk menyambungkan akademik UBSI kamu ke{" "}
               <strong className="text-foreground">AI Agent</strong> (Claude Code, Cursor, Codex, Hermes, Claude Desktop) lewat{" "}
-              <strong className="text-foreground">MCP (Model Context Protocol)</strong>. Satu koneksi, 42 tools akademik:
+              <strong className="text-foreground">MCP (Model Context Protocol)</strong>. Satu koneksi, 47 tools akademik:
               jadwal, nilai &amp; KHS, KRS, kuis &amp; ujian online, tugas &amp; link submit, presensi DataTables, bahan ajar, forum diskusi, kalender, berita, perpustakaan, dan kamus dokumentasi API
               langsung dari chat agent kamu.
             </p>
@@ -545,7 +545,7 @@ export default function ApiKeysPage() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-secondary leading-relaxed">
               <p>
                 Pasang <strong className="text-foreground">Mira Agent Skills</strong> agar AI Coding Agent
-                (Claude Code, Cursor, Codex, Gemini CLI, Hermes, Antigravity) langsung menguasai alur 42 tools MCP,
+                (Claude Code, Cursor, Codex, Gemini CLI, Hermes, Antigravity) langsung menguasai alur 47 tools MCP,
                 keamanan <code className="font-mono text-[#0369A1]">[WRITE]</code>, REST API, dan playbook kontributor.
               </p>
               <a

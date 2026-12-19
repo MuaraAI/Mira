@@ -46,10 +46,10 @@ export default async function Home() {
     license: `${GITHUB_URL}/blob/main/LICENSE`,
     codeRepository: GITHUB_URL,
     featureList: [
-      "Agregasi 6 layanan portal kampus UBSI: SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita Kampus, dan Repository",
+      "Agregasi 7 layanan portal kampus UBSI: SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita Kampus, Repository, dan E-Journal",
       "Pantau jadwal kuliah, presensi mandiri, tugas, bahan ajar, kuis CBT, KHS, KRS, dan kartu ujian dalam satu dashboard",
       "REST API publik berbasis Personal API Key untuk otomasi dan bot mahasiswa",
-      "Server Model Context Protocol (MCP) dengan 42 tools mira_* untuk AI agent",
+      "Server Model Context Protocol (MCP) dengan 47 tools mira_* untuk AI agent",
       "Notifikasi pengingat melalui PWA Web Push, Discord, Telegram, serta ruang Komunitas mahasiswa",
     ],
     offers: { "@type": "Offer", price: "0", priceCurrency: "IDR" },

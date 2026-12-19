@@ -138,7 +138,7 @@ export default function PanduanPage() {
         <p className="mt-3 text-sm leading-relaxed text-secondary sm:text-base">
           Pelajari cara masuk satu kali dengan akun MyBest, menautkan SIAKAD untuk KHS dan KRS,
           mengirim presensi kelas, mengunduh 5 paket bahan ajar, hingga mengatasi kendala login di
-          enam layanan kampus UBSI.
+          tujuh layanan kampus UBSI.
         </p>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -326,8 +326,9 @@ export default function PanduanPage() {
                 Layanan kampus publik seperti Perpustakaan OPAC (
                 <code className="font-mono text-xs text-foreground">elibrary.bsi.ac.id</code>),
                 Berita Resmi (<code className="font-mono text-xs text-foreground">news.bsi.ac.id</code>),
-                dan Repository Skripsi (<code className="font-mono text-xs text-foreground">repository.bsi.ac.id</code>)
-                bisa diakses langsung untuk mencari stok buku fisik dan referensi penelitian.
+                Repository Skripsi (<code className="font-mono text-xs text-foreground">repository.bsi.ac.id</code>),
+                dan E-Journal (<code className="font-mono text-xs text-foreground">ejournal.bsi.ac.id</code>)
+                bisa diakses langsung untuk mencari stok buku fisik, referensi penelitian, dan artikel jurnal.
               </li>
             </ul>
           </section>

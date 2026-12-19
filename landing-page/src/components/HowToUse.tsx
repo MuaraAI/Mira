@@ -16,22 +16,22 @@ const PORTALS: PortalSummary[] = [
   {
     name: "MyBest",
     host: "elearning.bsi.ac.id",
-    scope: "Login utama, jadwal, tugas, presensi, kuis, materi",
+    scope: "Login utama, jadwal, tugas, presensi, kuis, materi, diskusi",
   },
   {
     name: "SIAKAD",
     host: "students.bsi.ac.id",
-    scope: "Profil, KHS, KRS, ruang ujian (opsional)",
+    scope: "KHS, KRS, nilai UTS/UAS/HER, ruang ujian (opsional)",
   },
   {
     name: "Ujian Online",
     host: "ujiankampusa.bsi.ac.id",
-    scope: "Jadwal UTS, UAS, Her, bukti ujian PDF",
+    scope: "Ujian hari ini, jadwal UTS, UAS, Her, bukti ujian PDF",
   },
   {
     name: "Perpustakaan",
     host: "elibrary.bsi.ac.id",
-    scope: "Katalog OPAC buku, stok, lokasi rak",
+    scope: "Katalog OPAC, stok, lokasi rak, akun perpustakaan",
   },
   {
     name: "Berita Kampus",
@@ -42,6 +42,11 @@ const PORTALS: PortalSummary[] = [
     name: "Repository",
     host: "repository.bsi.ac.id",
     scope: "Publikasi riset dan skripsi",
+  },
+  {
+    name: "E-Journal",
+    host: "ejournal.bsi.ac.id",
+    scope: "Artikel 23 jurnal ilmiah UBSI",
   },
 ];
 
@@ -79,7 +84,7 @@ const FLOW_STEPS: FlowStep[] = [
     mascotAlt: "Maskot Mura: mencatat presensi real-time dan notifikasi push",
     title: "Presensi, pengingat HP, dan komunitas mahasiswa",
     description:
-      "Catat presensi kelas dengan verifikasi rekap dari server dan terima notifikasi push sebelum kelas dimulai atau saat deadline mendekat. Tersedia ruang Komunitas antarmahasiswa serta Kartu Flexing nilai tugas siap unduh.",
+      "Catat presensi kelas dengan verifikasi rekap dari server dan terima notifikasi push sebelum kelas dimulai, saat tugas baru muncul, atau saat nilai keluar. Tersedia ruang Komunitas antarmahasiswa serta Kartu Flexing nilai tugas siap unduh.",
     meta: "Pengingat kelas & tugas · Ruang komunitas · Kartu nilai siap bagikan",
   },
 ];
@@ -96,7 +101,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
         className="border-b-[1px] border-stroke bg-white scroll-mt-24"
         aria-labelledby="cara-pakai-title"
       >
-      {/* Band 1: Asymmetric Editorial Workflow & 6-Portal Map */}
+      {/* Band 1: Asymmetric Editorial Workflow & 7-Portal Map */}
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-24 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
           {/* Left Sticky Column */}
@@ -109,10 +114,10 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
                 id="cara-pakai-title"
                 className="mt-2.5 text-[clamp(1.5rem,3.2vw,2.2rem)] leading-[1.18] tracking-[-0.005em] text-foreground"
               >
-                Bagaimana Mira menyatukan enam portal kampus
+                Bagaimana Mira menyatukan tujuh portal kampus
               </h2>
               <p className="mt-3.5 text-[13.5px] leading-[1.7] tracking-[0.012em] text-secondary sm:mt-4 sm:text-[14.5px]">
-                Layanan kuliah UBSI (BSI) tersebar di enam alamat berbeda. Mira dari Muara AI
+                Layanan kuliah UBSI (BSI) tersebar di tujuh alamat berbeda. Mira dari Muara AI
                 (sebelumnya dikenal sebagai UBSI API / Mira API) menggabungkannya ke dalam satu sesi
                 7 hari, memperbarui login kampus secara otomatis saat kedaluwarsa, dan menyimpan
                 cadangan data ketika server kampus sedang sibuk.
@@ -221,7 +226,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
                 Dibangun terbuka bersama di GitHub.
               </h2>
               <p className="mt-3.5 text-[13.5px] leading-[1.75] text-secondary sm:text-[14.5px]">
-                Mira dikembangkan oleh mahasiswa Informatika UBSI di bawah komunitas Muara AI.
+                Mira didirikan oleh mahasiswa UBSI Pontianak di bawah komunitas Muara AI.
                 Seluruh kode sumber terbuka di GitHub agar bisa dipelajari, diaudit, dan
                 disempurnakan bareng.
               </p>

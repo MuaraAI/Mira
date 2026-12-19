@@ -7,7 +7,7 @@
 
 **Satu pintu untuk semua layanan kampus UBSI.**
 
-Dashboard PWA, REST API, dan MCP Server untuk SIAKAD, MyBest, Ujian Online, Perpustakaan, Berita, dan Repository UBSI.
+Dashboard PWA, REST API, dan MCP Server untuk SIAKAD, MyBest, Ujian Online, Perpustakaan, Berita, Repository, dan E-Journal UBSI.
 
 [![Website](https://img.shields.io/badge/website-mira.muaraai.com-0369A1?style=flat-square)](https://mira.muaraai.com)
 [![skills.sh](https://img.shields.io/badge/skills.sh-5%20skills-072033?style=flat-square)](https://skills.sh/muaraai/mira)
@@ -57,16 +57,17 @@ Video dibuat dengan [Remotion](https://www.remotion.dev); sumber, naskah, dan ca
 
 ## Kenapa Mira?
 
-Layanan kuliah UBSI tersebar di enam portal berbeda. Mira menyatukannya dalam satu login aktif 7 hari dan memperbarui sesi kampus saat diperlukan, jadi bisa dipasang di HP seperti aplikasi biasa.
+Layanan kuliah UBSI tersebar di tujuh portal berbeda. Mira menyatukannya dalam satu login aktif 7 hari dan memperbarui sesi kampus saat diperlukan, jadi bisa dipasang di HP seperti aplikasi biasa.
 
 | Layanan | Portal | Yang tersedia di Mira |
 |---|---|---|
-| SIAKAD | `students.bsi.ac.id` | Profil akademik, KHS per semester, KRS, ruang ujian. **Opsional**: ditautkan manual di Sesi & Keamanan |
-| MyBest | `elearning.bsi.ac.id` | Login utama. Jadwal kuliah, tugas, presensi, materi, kuis, forum, TOEFL |
+| SIAKAD | `students.bsi.ac.id` | Profil akademik, KHS per semester, KRS, nilai UTS/UAS/HER, ruang ujian, dokumen akademik, kritik & saran, info PKL. **Opsional**: ditautkan manual di Sesi & Keamanan |
+| MyBest | `elearning.bsi.ac.id` | Login utama. Jadwal kuliah, tugas, presensi + kuesioner, materi, kuis (termasuk essay), diskusi, chat, profil, TOEFL |
 | Ujian Online | `ujiankampusa.bsi.ac.id` | Jadwal ujian (UTS, UAS, Her) dan unduh bukti ujian PDF |
-| Perpustakaan | `elibrary.bsi.ac.id` | Cari buku dan skripsi, stok, lokasi rak |
-| Berita | `news.bsi.ac.id` | Berita kampus resmi |
-| Repository | `repository.bsi.ac.id` | Publikasi riset terbaru |
+| Perpustakaan | `elibrary.bsi.ac.id` | Katalog OPAC dengan filter, stok, lokasi rak, dan akun E-Library (read-only) |
+| Berita | `news.bsi.ac.id` | Berita kampus resmi dengan pencarian, kategori, tag, dan pagination |
+| Repository | `repository.bsi.ac.id` | Riset dan skripsi: pencarian, browse tahun, bidang ilmu, unit, dan penulis |
+| E-Journal | `ejournal.bsi.ac.id` | 23 jurnal UBSI: artikel, pencarian, abstrak, dan PDF |
 
 ## Fitur
 
@@ -79,12 +80,14 @@ Layanan kuliah UBSI tersebar di enam portal berbeda. Mira menyatukannya dalam sa
 - Kartu Flexing: unduh PNG 1080px dari nilai tugas MyBest.
 - Pratinjau dan unduh materi kuliah langsung di dashboard.
 - Komunitas: chat, spaces, dan profil antarmahasiswa.
+- Agenda akademik resmi UBSI: UTS, UAS, libur, registrasi, dan wisuda dengan hitung mundur.
+- Halaman Tentang: versi aplikasi, changelog otomatis dari GitHub Releases, dan Top 3 kontributor.
 
 **Untuk developer**
 - Personal API Key (`muara_mira_*`) untuk bot Discord, Telegram, atau skrip pribadi.
 - REST API dengan envelope JSON standar dan dokumentasi Swagger.
 - Cache Redis dua tingkat dengan fallback data terakhir saat kampus down.
-- MCP Server dengan 42 tool `mira_*` (satu namespace, tanpa alias lama) untuk AI agent.
+- MCP Server dengan 47 tool `mira_*` (satu namespace, tanpa alias lama) untuk AI agent.
 
 ## Keamanan
 
@@ -92,7 +95,7 @@ Layanan kuliah UBSI tersebar di enam portal berbeda. Mira menyatukannya dalam sa
 |---|---|
 | Kredensial & Sesi | Sesi Redis dienkripsi **AES-256-GCM**; tautan SIAKAD (`account_links`), kredensial Personal API Key, dan konfigurasi webhook (`webhook_channels`) dienkripsi **Fernet** (keyed BLAKE2b KDF) di SQLite |
 | Login | Maks 10 percobaan per menit per IP. Spam = IP diblokir otomatis 15 menit, naik ke 1 jam lalu 24 jam bila diulang |
-| Brute force per akun | Maks 5 percobaan per menit per NIM |
+| Brute force per akun | Maks 5 percobaan per menit per kombinasi IP + NIM |
 | Password default | Akun yang masih memakai password bawaan kampus diingatkan di setiap halaman dan bisa langsung ganti password dari Mira |
 | Aktivitas | Jumlah login sukses dan gagal hari ini tampil di navbar desktop dan mobile |
 | Lupa password | Reset lewat NIM + email terdaftar. NIM dan email yang tidak cocok ditolak sebelum diteruskan ke kampus |
@@ -142,7 +145,7 @@ Konfigurasi Cursor, Codex, dan Hermes ada di [docs/mcp.md](docs/mcp.md).
 
 ## Agent Skills
 
-Pasang skill resmi Mira ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)) ke AI Coding Agent (**Claude Code**, **Codex**, **Cursor**, **Gemini CLI**, **Hermes**) agar agent langsung memahami arsitektur, aturan keamanan `[WRITE]`, 42 tools MCP, dan endpoint REST API:
+Pasang skill resmi Mira ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)) ke AI Coding Agent (**Claude Code**, **Codex**, **Cursor**, **Gemini CLI**, **Hermes**) agar agent langsung memahami arsitektur, aturan keamanan `[WRITE]`, 47 tools MCP, dan endpoint REST API:
 
 ```bash
 # Pasang seluruh 5 skill Mira
@@ -158,7 +161,7 @@ npx skills add MuaraAI/Mira --skill mira-backend --skill mira-web
 | Skill | Cakupan |
 |---|---|
 | `mira` | Router utama & peta URL layanan Mira UBSI |
-| `mira-mcp` | Alur 42 tools MCP `mira_*`, chaining token `eyJ...`, dan gerbang `[WRITE]` |
+| `mira-mcp` | Alur 47 tools MCP `mira_*`, chaining token `eyJ...`, dan gerbang `[WRITE]` |
 | `mira-api` | Integrasi REST API (`/v1/*`), Personal API Key, JSON envelope, & error handling |
 | `mira-backend` | Playbook kontributor FastAPI, scraper BSI, dual-DB SQLite + Supabase, & offline pytest |
 | `mira-web` | Playbook kontributor Next.js 15, Semi Pixel-Art Light, font `.woff2`, & SEO |
@@ -180,7 +183,7 @@ npx skills add MuaraAI/Mira --skill mira-backend --skill mira-web
 
 ## Kontribusi
 
-Dikembangkan oleh **[Muara AI](https://github.com/MuaraAI)** (mahasiswa Informatika UBSI Kampus Pontianak).
+Dikembangkan oleh **[Muara AI](https://github.com/MuaraAI)** untuk mahasiswa Universitas Bina Sarana Informatika. Didirikan oleh mahasiswa UBSI Pontianak.
 
 Kontribusi ke repositori ini **hanya dibuka untuk Anggota Muara AI yang berstatus mahasiswa aktif UBSI**, dan **wajib menggunakan branch baru + Pull Request** ke `main` (dilarang direct push ke `main`). Baca aturan lengkap di [CONTRIBUTING.md](CONTRIBUTING.md) dan pasang skill kontributor dengan `npx skills add MuaraAI/Mira --skill mira-backend --skill mira-web`.
 

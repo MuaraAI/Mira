@@ -27,10 +27,25 @@ const SECTIONS = [
     body: [
       "Mira tidak bermaksud mengklaim kepemilikan atas nama, merek, tampilan portal, materi kuliah, silabus, publikasi, atau data akademik milik Universitas Bina Sarana Informatika dan pemegang hak terkait.",
       "Layanan ini tidak menyediakan katalog publik sebagai pengganti sumber resmi, dan pengguna tetap harus menghormati ketentuan penggunaan serta hak pemilik sumber data.",
+      "Artikel E-Journal dan karya di Repository ditampilkan sebagai metadata dan abstrak dengan tautan ke halaman resmi. Berkas PDF tetap diunduh langsung dari server kampus, tidak disalin ulang oleh Mira.",
     ],
   },
   {
-    title: "3. Pemberitahuan Pelanggaran",
+    title: "3. Kode Sumber dan Identitas Mira",
+    body: [
+      "Kode sumber Mira dilisensikan di bawah GNU AGPL-3.0. Siapa pun boleh memakai, mempelajari, dan memodifikasinya selama mengikuti ketentuan lisensi, termasuk membuka kode sumber layanan turunan yang dijalankan untuk publik.",
+      "Nama Mira, logo, dan maskot Mura adalah identitas proyek komunitas Muara AI. Turunan proyek sebaiknya memakai nama dan logo sendiri agar tidak dikira layanan resmi Mira.",
+    ],
+  },
+  {
+    title: "4. Konten Pengguna di Komunitas",
+    body: [
+      "Foto profil, banner, nama ruang, dan pesan di Komunitas dibuat oleh pengguna. Pengguna bertanggung jawab memastikan konten yang diunggah tidak melanggar hak orang lain.",
+      "Konten Komunitas yang melanggar hak cipta atau memuat data pribadi orang lain dapat dilaporkan lewat prosedur di bawah ini dan akan dihapus bila terverifikasi.",
+    ],
+  },
+  {
+    title: "5. Pemberitahuan Pelanggaran",
     body: [
       "Jika Anda adalah pemilik hak atau perwakilan resmi dan meyakini bahwa repositori, situs, atau fitur Mira melanggar hak Anda, kirimkan pemberitahuan tertulis agar kami dapat meninjaunya.",
       "Pemberitahuan harus menjelaskan karya yang dipersoalkan, lokasi atau URL yang relevan, alasan keberatan, identitas dan kewenangan pengirim, serta alamat kontak yang bisa digunakan untuk verifikasi.",
@@ -38,17 +53,18 @@ const SECTIONS = [
     ],
   },
   {
-    title: "4. Peninjauan dan Tindakan",
+    title: "6. Peninjauan dan Tindakan",
     body: [
       "Setiap laporan akan ditinjau berdasarkan informasi yang tersedia dan kewenangan pengirim. Jika laporan terverifikasi, kami dapat memperbaiki atau menonaktifkan fitur terkait, menghapus referensi tertentu, membatasi akses, atau mengarsipkan repositori sesuai kebutuhan.",
       "Pengiriman laporan tidak otomatis berarti suatu materi dinyatakan melanggar. Kami dapat meminta klarifikasi tambahan sebelum mengambil keputusan.",
     ],
   },
   {
-    title: "5. Kontak",
+    title: "7. Kontak",
     body: [
       "Kirim pemberitahuan hak cipta, kekayaan intelektual, atau kebijakan institusi ke admin@muaraai.com.",
       "Anda juga dapat membuka issue atau menghubungi maintainer melalui GitHub. Sertakan hanya informasi yang diperlukan untuk memverifikasi laporan.",
+      "Celah keamanan bukan bagian dari prosedur ini: laporkan secara privat lewat mira.muaraai.com/security.",
     ],
   },
 ];

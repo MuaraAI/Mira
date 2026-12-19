@@ -66,8 +66,8 @@ export function Footer() {
               </div>
             </div>
             <p className="mt-4 max-w-sm text-[13px] leading-[1.7] tracking-[0.012em] text-secondary">
-              Dikembangkan oleh mahasiswa Informatika UBSI Kampus Pontianak di bawah bendera riset
-              open-source komunitas Muara AI. Bukan aplikasi resmi UBSI.
+              Didirikan oleh mahasiswa UBSI Pontianak di bawah bendera riset open-source komunitas
+              Muara AI. Bukan aplikasi resmi UBSI.
             </p>
           </div>
 
@@ -169,6 +169,11 @@ export function Footer() {
               <li>
                 <Link href="/dmca" className={LINK_CLASS}>
                   DMCA dan HKI
+                </Link>
+              </li>
+              <li>
+                <Link href="/security" className={LINK_CLASS}>
+                  Lapor Celah Keamanan
                 </Link>
               </li>
               <li>

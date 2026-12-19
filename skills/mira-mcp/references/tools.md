@@ -1,4 +1,4 @@
-# Katalog 42 Tools MCP Mira & Konfigurasi Klien
+# Katalog 47 Tools MCP Mira & Konfigurasi Klien
 
 Endpoint resmi: `https://api.muaraai.com/v1/mira/mcp`
 Autentikasi: `Authorization: Bearer muara_mira_YOUR_KEY`
@@ -64,7 +64,7 @@ mcp_servers:
 
 ---
 
-## Katalog 42 Tool Akademik (`mira_*`)
+## Katalog 47 Tool Akademik (`mira_*`)
 
 ### Kategori A: SIAKAD (`students.bsi.ac.id`) — 12 Tools
 Membutuhkan tautan SIAKAD aktif di dashboard (`/dashboard/sesi`).

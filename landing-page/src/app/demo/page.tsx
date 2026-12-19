@@ -515,7 +515,7 @@ export default function DemoDashboardPage() {
                   Demo Dashboard Akademik Mira UBSI
                 </h1>
                 <p className="mt-0.5 text-xs text-secondary">
-                  Simulasi interaktif 6 layanan kampus tanpa login dengan data contoh mahasiswa.
+                  Simulasi interaktif layanan kampus tanpa login dengan data contoh mahasiswa.
                 </p>
               </div>
               <span className="shrink-0 rounded-[4px] border-[1px] border-stroke bg-white px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0369A1]">

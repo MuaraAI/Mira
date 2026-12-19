@@ -7,12 +7,12 @@ Selamat datang di repositori **Mira** (`MuaraAI/Mira`, sebelumnya UBSI API). Dok
 ## 1. Project Overview & Authors
 
 * **Nama Proyek:** Mira (Platform Akademik Modern & REST API Aggregator UBSI)
-* **Deskripsi:** Unofficial Academic Operating System untuk 6 layanan kampus Universitas Bina Sarana Informatika (SIAKAD, Elearning MyBest, Ujian Online, Perpustakaan OPAC, Berita Resmi, dan Repository Riset).
+* **Deskripsi:** Unofficial Academic Operating System untuk 7 layanan kampus Universitas Bina Sarana Informatika (SIAKAD, Elearning MyBest, Ujian Online, Perpustakaan OPAC, Berita Resmi, Repository Riset, dan E-Journal).
 * **Repositori Resmi:** [https://github.com/MuaraAI/Mira](https://github.com/MuaraAI/Mira) (Organisasi: `MuaraAI`, Public)
 * **Agent Skills (`skills.sh`):** [https://skills.sh/muaraai/mira](https://skills.sh/muaraai/mira) (`npx skills add MuaraAI/Mira`)
 * **Domain Produksi:** [https://mira.muaraai.com](https://mira.muaraai.com) (Redirect: `ubsi-api.muaraai.com`)
 * **Lisensi:** GNU AGPL-3.0
-* **Organisasi & Maintainer:** [Muara AI](https://github.com/MuaraAI) (Informatika, FTI UBSI Kampus Pontianak) · `admin@muaraai.com`
+* **Organisasi & Maintainer:** [Muara AI](https://github.com/MuaraAI) (didirikan oleh mahasiswa UBSI Pontianak) · `admin@muaraai.com`
 
 ---
 
@@ -76,7 +76,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │   ├── public/fonts/          # Self-hosted woff2 Google Fonts (Space Grotesk, Inter, JetBrains Mono, Pixelify Sans)
 │   └── DESIGN.md              # Token desain resmi Semi Pixel-Art Light (canvas terang, tinta riverbed, accent biru arus)
 │
-├── tests/                     # [TEST SUITE] Pytest 100% Offline (677+ Passing Tests)
+├── tests/                     # [TEST SUITE] Pytest 100% Offline (846+ Passing Tests)
 │   ├── fixtures/              # Snapshot HTML statis kampus anonim (sv2_*.html, el_*.html)
 │   └── test_*.py              # Unit, parser, router, auth/device, MCP, social, dan integration tests
 │

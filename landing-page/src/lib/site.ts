@@ -4,10 +4,10 @@ import { API_DOCS_URL, GITHUB_URL, MCP_URL } from "@/lib/public-links";
 /** Identitas situs: satu sumber untuk metadata, JSON-LD, robots, sitemap, dan llms.txt. */
 export const SITE_URL = "https://mira.muaraai.com";
 export const SITE_NAME = "Mira";
-export const SITE_TAGLINE = "Dashboard Mahasiswa untuk MyBest & SIAKAD UBSI";
-export const SITE_TITLE = "Mira UBSI: Dashboard Mahasiswa untuk MyBest & SIAKAD";
+export const SITE_TAGLINE = "Dashboard Mahasiswa untuk MyBest, SIAKAD & Semua Layanan Kampus UBSI";
+export const SITE_TITLE = "Mira UBSI: Dashboard Mahasiswa untuk Semua Layanan Kampus";
 export const SITE_DESCRIPTION =
-  "Akses SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita, dan Repository UBSI dalam satu dashboard mahasiswa. Cek jadwal, absen, tugas, dan nilai.";
+  "Akses SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita, Repository, dan E-Journal UBSI dalam satu dashboard mahasiswa. Cek jadwal, absen, tugas, ujian, dan nilai.";
 
 export function buildPageMetadata({
   title,
@@ -70,11 +70,11 @@ export function buildBreadcrumbJsonLd(items: { name: string; path: string }[]) {
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "Ini apa sih?",
-    a: "Mira (sebelumnya dikenal sebagai UBSI API / Mira API) adalah platform terpadu untuk mengakses 6 layanan kampus Universitas Bina Sarana Informatika / UBSI (BSI) sekaligus: SIAKAD (students.bsi.ac.id), MyBest Elearning (elearning.bsi.ac.id), Ujian Online (ujiankampusa.bsi.ac.id), Perpustakaan OPAC (elibrary.bsi.ac.id), Berita Resmi (news.bsi.ac.id), dan Repository Skripsi/Riset (repository.bsi.ac.id) di satu tempat. Proyek independen non-komersial dari komunitas Muara AI, bukan aplikasi resmi UBSI.",
+    a: "Mira (sebelumnya dikenal sebagai UBSI API / Mira API) adalah platform terpadu untuk mengakses 7 layanan kampus Universitas Bina Sarana Informatika / UBSI (BSI) sekaligus: SIAKAD (students.bsi.ac.id), MyBest Elearning (elearning.bsi.ac.id), Ujian Online (ujiankampusa.bsi.ac.id), Perpustakaan OPAC (elibrary.bsi.ac.id), Berita Resmi (news.bsi.ac.id), Repository Skripsi/Riset (repository.bsi.ac.id), dan E-Journal (ejournal.bsi.ac.id) di satu tempat. Proyek independen non-komersial dari komunitas Muara AI, bukan aplikasi resmi UBSI.",
   },
   {
     q: "Bisa dipakai buat apa aja?",
-    a: "Lihat jadwal kuliah, presensi kehadiran, tugas dan deadline, kuis dan ujian online, bahan ajar dosen, unduh 5 paket bahan ajar resmi (Slide, Modul, Silabus, RPS, RTM), nilai dan KHS/KRS, berita kampus, cari buku fisik di perpustakaan, hingga eksplorasi repositori skripsi. Ada juga pengingat otomatis ke notifikasi HP, Discord, atau Telegram.",
+    a: "Lihat jadwal kuliah, presensi dan kuesioner presensi, tugas dan deadline, kuis (termasuk essay) dan ujian online, forum diskusi, unduh 5 paket bahan ajar resmi (Slide, Modul, Silabus, RPS, RTM), nilai UTS/UAS/HER, KHS/KRS, berita kampus, cari buku di perpustakaan, repository skripsi, hingga artikel 23 jurnal ilmiah UBSI. Ada juga ruang Komunitas antarmahasiswa dan pengingat otomatis ke notifikasi HP, Discord, atau Telegram.",
   },
   {
     q: "Gratis nggak?",
@@ -86,7 +86,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Gimana cara pakai REST API, MCP, dan Agent Skills?",
-    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 42 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
+    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 47 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
   },
   {
     q: "Bisa dipakai di HP?",
