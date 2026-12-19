@@ -79,6 +79,10 @@ def collect_garbage(referenced: Iterable[str], min_age: int = GC_MIN_AGE_SECONDS
     if not folder.is_dir():
         return 0
     keep = set(referenced)
+    if not keep:
+        # Tidak ada referensi sama sekali hampir pasti DB yang salah (mis. SUPABASE_DB_URL hilang
+        # lalu jatuh ke SQLite kosong): jangan hapus seluruh avatar/banner.
+        return 0
     cutoff = time.time() - min_age
     removed = 0
     for path in folder.iterdir():

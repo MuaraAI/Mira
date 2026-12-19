@@ -172,6 +172,23 @@ def test_media_gc_removes_only_old_orphans(monkeypatch, tmp_path):
     (tmp_path / "fresh.webp").write_bytes(b"x")
 
     assert media.collect_garbage({"used.webp"}) == 1
+
+
+def test_media_gc_skips_when_nothing_is_referenced(tmp_path, monkeypatch):
+    """DB kosong/salah (fallback SQLite) tidak boleh menghapus semua media."""
+    import os
+    import time
+
+    from app.social import media
+
+    monkeypatch.setattr(media, "media_dir", lambda: tmp_path)
+    old = tmp_path / "orphan.webp"
+    old.write_bytes(b"x")
+    stale = time.time() - media.GC_MIN_AGE_SECONDS - 60
+    os.utime(old, (stale, stale))
+
+    assert media.collect_garbage(set()) == 0
+    assert old.exists()
     assert sorted(p.name for p in tmp_path.iterdir()) == ["fresh.webp", "used.webp"]
 
 
