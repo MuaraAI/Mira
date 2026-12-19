@@ -255,6 +255,19 @@ export const PERSIST_PREFIX = "mira_api_cache:";
 // Batas jumlah path: tiap halaman/filter (Berita, E-Journal, ...) membuat kunci baru.
 const MEMORY_CACHE_LIMIT = 120;
 
+// GET yang sama dan sedang berjalan dipakai bersama (shell + halaman sama-sama minta auth/me).
+const inflight = new Map<string, Promise<unknown>>();
+function sharedFetch<T>(path: string): Promise<T> {
+  let pending = inflight.get(path) as Promise<T> | undefined;
+  if (!pending) {
+    pending = apiFetch<T>(path).finally(() => inflight.delete(path));
+    inflight.set(path, pending);
+  }
+  return pending;
+}
+// focus + visibilitychange datang beruntun; data semuda ini tidak perlu diambil ulang.
+const MIN_REFRESH_GAP_MS = 15_000;
+
 /** Simpan ke cache RAM dengan urutan LRU (path terbaru dipindah ke belakang). */
 export function setApiCache<T>(path: string, data: T) {
   memoryCache.delete(path);
@@ -284,6 +297,7 @@ function writePersisted<T>(path: string, data: T) {
 }
 
 export function clearApiCache(pathPrefix?: string) {
+  inflight.clear();
   if (!pathPrefix) {
     memoryCache.clear();
   } else {
@@ -380,7 +394,8 @@ export function useApi<T>(
     });
     setRevalidating(true);
 
-    apiFetch<T>(path)
+    // reload() manual (tick > 0) selalu request baru, mis. setelah ganti akun.
+    (tick === 0 ? sharedFetch<T>(path) : apiFetch<T>(path))
       .then((data) => {
         if (!alive) return;
         setApiCache(path, data);
@@ -421,8 +436,10 @@ export function useApi<T>(
     let busy = false;
     const refresh = () => {
       if (busy || document.visibilityState === "hidden") return;
+      const last = memoryCache.get(path);
+      if (last && Date.now() - last.timestamp < Math.min(MIN_REFRESH_GAP_MS, refreshMs / 2)) return; // presensi 10 dtk tetap real-time
       busy = true;
-      apiFetch<T>(path)
+      sharedFetch<T>(path)
         .then((data) => {
           if (!alive) return;
           setApiCache(path, data);
@@ -485,6 +502,7 @@ export interface AuthMeResponse {
     siakad: boolean;
     mybest: boolean;
   };
+  links?: { siakad?: { status?: string | null } };
 }
 
 const AUTH_ME_CHANGED_EVENT = "mira:auth-me-changed";

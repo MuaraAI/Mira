@@ -21,6 +21,9 @@ logger = logging.getLogger("app.elearning")
 _ASSIGNMENT_FETCH_CONCURRENCY = 4
 _ASSIGNMENT_FETCH_ATTEMPTS = 2
 _ASSIGNMENTS_PARTIAL_TTL = 60
+# Anggaran waktu total daftar tugas: mata kuliah yang belum selesai diperlakukan gagal
+# (pakai data terakhir + failed_courses), supaya satu matkul lambat tidak menahan semuanya.
+_ASSIGNMENTS_BUDGET_SECONDS = 15.0
 _PRESENCE_REKAP_TTL = 10
 # Batas percobaan login latar saat CAPTCHA/verifikasi ditolak kampus.
 MAX_CAPTCHA_ATTEMPTS = 3
@@ -3290,7 +3293,14 @@ async def get_assignments(
         async def _fetch_all_assignments():
             courses_res = await get_courses(creds)
             courses = courses_res["data"]
-            results = await asyncio.gather(*(_fetch_for(c) for c in courses))
+            jobs = [asyncio.create_task(_fetch_for(c)) for c in courses]
+            done, pending = await asyncio.wait(jobs, timeout=_ASSIGNMENTS_BUDGET_SECONDS) if jobs else (set(), set())
+            for job in pending:
+                # ponytail: fetch sinkron di thread tetap jalan sampai selesai; hasilnya saja yang dibuang.
+                job.cancel()
+            if pending:
+                logger.warning("assignments budget %.0fs habis: %d matkul belum selesai", _ASSIGNMENTS_BUDGET_SECONDS, len(pending))
+            results = [job.result() if job in done else None for job in jobs]
 
             tasks_list: list[dict[str, Any]] = []
             submissions_list: list[dict[str, Any]] = []

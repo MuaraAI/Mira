@@ -1132,3 +1132,30 @@ async def test_elearning_courses_probes_program_once_in_background(monkeypatch):
     for k in [k for k in _elearning_stats_seen if k[1] == nim]:
         _elearning_stats_seen.pop(k, None)
 
+
+
+@pytest.mark.asyncio
+async def test_assignments_slow_course_does_not_block_the_rest(monkeypatch):
+    """Regresi audit speed #2: matkul yang macet melewati anggaran dilaporkan gagal, sisanya tetap tampil."""
+    import asyncio
+
+    sch_html = (FIXTURES / "el_sch.html").read_text(encoding="utf-8")
+    task_html = (FIXTURES / "el_assignment_grades.html").read_text(encoding="utf-8")
+    seen: list[str] = []
+    stuck = asyncio.Event()
+
+    async def one_stuck_fetch(path, nim, password):
+        if path == "/sch":
+            return sch_html
+        seen.append(path)
+        if path == min(seen):  # satu matkul tertentu macet
+            await stuck.wait()
+        return task_html
+
+    monkeypatch.setattr("app.modules.elearning._ASSIGNMENTS_BUDGET_SECONDS", 0.3)
+    saved: dict = {}
+    res = await asyncio.wait_for(_get_all_assignments(monkeypatch, one_stuck_fetch, saved), timeout=5)
+    data = res.json()["data"]
+    assert res.status_code == 200
+    assert len(data["failed_courses"]) >= 1
+    assert data["submissions"], "matkul lain tetap tampil"

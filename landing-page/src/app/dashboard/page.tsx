@@ -116,7 +116,11 @@ export default function DashboardOverviewPage() {
   const academicEvents = useApi<AcademicEventSummary[]>("/v1/academic/events", {
     persistMs: PERSIST_12H,
   });
-  const khs = useApi<KhsData>("/v1/studentv2/khs", { persistMs: PERSIST_12H });
+  // Belum pernah menautkan SIAKAD: tidak perlu meminta KHS. Status "needs_relink" tetap
+  // meminta supaya 409 menampilkan "Tautkan ulang".
+  const siakadStatus = me.data?.links?.siakad ? me.data.links.siakad.status ?? null : undefined;
+  const siakadUnlinked = siakadStatus !== undefined && siakadStatus !== "linked" && siakadStatus !== "needs_relink";
+  const khs = useApi<KhsData>(siakadUnlinked ? "" : "/v1/studentv2/khs", { persistMs: PERSIST_12H });
   const utsExams = useApi<{
     exams: { mata_kuliah: string; no_ruang?: string | null; tanggal_ujian?: string | null; waktu?: string | null }[];
   }>("/v1/elearning/exams/uts", { persistMs: PERSIST_12H });
@@ -217,7 +221,7 @@ export default function DashboardOverviewPage() {
     : null;
 
   const khsSiaKadRelink = khs.error?.status === 409;
-  const khsSiaKadMissing = khs.error?.status === 401 || khsSiaKadRelink;
+  const khsSiaKadMissing = siakadUnlinked || khs.error?.status === 401 || khsSiaKadRelink;
 
   const liveClass = todayClasses.find((c) => c.timing?.state === "live") ?? null;
   const nextClass =
