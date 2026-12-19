@@ -1,13 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ExternalLink, Github, History, Users } from "lucide-react";
-import {
-  getReleases,
-  getRepositoryContributors,
-  type RepositoryContributor,
-  type RepositoryRelease,
-} from "@/lib/github";
+import { useApi } from "@/lib/api";
 import { ContributorList } from "@/components/ContributorList";
 import { LoadingState, PageHeader } from "@/components/dashboard-ui";
 import pkg from "../../../../package.json";
@@ -46,23 +40,22 @@ function ReleaseNotes({ body }: { body: string }) {
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-// Diambil dari browser: tiap pengguna memakai kuota API publik GitHub (60/jam) dari IP-nya
-// sendiri, bukan kuota bersama server build Vercel yang sering habis.
+type GithubInfo = {
+  releases: { tag: string; name: string; url: string; published_at: string; body: string }[];
+  contributors: { login: string; avatar_url: string; profile_url: string; contributions: number }[];
+};
+
+// Dari backend Mira (/v1/github): server mengambil GitHub sekali, cache Redis 10 menit + data
+// terakhir bila GitHub gagal. Browser menyimpan salinan agar kunjungan ulang instan.
 export default function TentangPage() {
-  const [data, setData] = useState<{ releases: RepositoryRelease[]; contributors: RepositoryContributor[] } | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    Promise.all([getReleases(), getRepositoryContributors()]).then(([releases, contributors]) => {
-      if (alive) setData({ releases, contributors });
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const releases = data?.releases ?? [];
-  const contributors = data?.contributors ?? [];
+  const { data, loading } = useApi<GithubInfo>("/v1/github", { refreshMs: null, persistMs: 600_000 });
+  const releases = (data?.releases ?? []).map((r) => ({ ...r, publishedAt: r.published_at }));
+  const contributors = (data?.contributors ?? []).map((c) => ({
+    login: c.login,
+    avatarUrl: c.avatar_url,
+    profileUrl: c.profile_url,
+    contributions: c.contributions,
+  }));
 
   return (
     <div className="space-y-6">
@@ -93,7 +86,7 @@ export default function TentangPage() {
         <h2 id="top-kontributor" className="flex items-center gap-2 border-b border-stroke px-5 py-3 font-display text-sm font-bold text-foreground">
           <Users className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Top 3 Kontributor
         </h2>
-        {!data ? (
+        {loading && !data ? (
           <div className="px-4 py-2">
             <LoadingState label="Memuat kontributor" />
           </div>
@@ -108,7 +101,7 @@ export default function TentangPage() {
         <h2 id="changelog" className="flex items-center gap-2 px-1 font-display text-sm font-bold text-foreground">
           <History className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Changelog
         </h2>
-        {!data ? (
+        {loading && !data ? (
           <LoadingState label="Memuat catatan rilis" />
         ) : releases.length ? (
           releases.map((r, i) => (

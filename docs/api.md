@@ -269,6 +269,10 @@ Returns runtime status and Redis connectivity.
 Readiness: `200 {"status":"ready","redis":"up"}`, atau `503 {"status":"unavailable","redis":"down"}` saat Redis mati. `/health` tetap liveness (selalu 200 selama proses hidup).
 - **Access**: Public
 
+### `GET /v1/github`
+
+Publik (tanpa sesi/API key). Rilis (`releases`: `tag`, `name`, `url`, `published_at`, `body`) dan kontributor (`contributors`: `login`, `avatar_url`, `profile_url`, `contributions`, urut commit terbanyak) repo MuaraAI/Mira untuk halaman Tentang. Server mengambil GitHub API publik lalu menyimpannya di Redis 10 menit; bila GitHub gagal atau kena rate limit, data bagus terakhir dikirim dengan `stale: true`.
+
 ### `GET /v1/capabilities`
 Status fitur kampus yang aktif, dibaca frontend sebelum login.
 - **Access**: Public

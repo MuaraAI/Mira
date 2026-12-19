@@ -19,6 +19,7 @@ from app.docs import get_api_docs
 from app.router_helper import close_background_tasks
 from app.modules.studentv2 import router as studentv2_router, studentv2_client
 from app.modules.capabilities import router as capabilities_router
+from app.modules.github_info import router as github_router
 from app.deps import require_siakad_enabled
 from app.modules.elearning import router as elearning_router, pooled_elearning_client, ujian_router
 from app.modules.elibrary import router as elibrary_router, pooled_elibrary_client
@@ -216,6 +217,7 @@ app = FastAPI(
 
 app.include_router(studentv2_router, dependencies=[Depends(require_siakad_enabled)])
 app.include_router(capabilities_router)
+app.include_router(github_router)
 from app.maintenance import install as install_maintenance, is_whitelisted, maintenance_active, maintenance_response
 
 install_maintenance(app)
@@ -276,6 +278,7 @@ async def api_key_auth_middleware(request: Request, call_next):
         "/health",
         "/ready",
         "/v1/capabilities",
+        "/v1/github",
         "/v1/maintenance",
         "/v1/auth/login",
         "/v1/auth/forgot-password",
