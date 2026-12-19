@@ -9,6 +9,7 @@ Base URL: `https://api.muaraai.com/v1/mira` (semua endpoint memakai prefix `/v1/
 | `GET /health` | Status kesehatan server & koneksi Redis |
 | `GET /metrics` | Metrik pool sesi aktif & scraper |
 | `GET /v1/capabilities` | Flag fitur server aktif (mis. status `SIAKAD_ENABLED`) |
+| `GET /v1/github` | Rilis dan kontributor repo MuaraAI/Mira (publik, cache 10 menit + data terakhir bila GitHub gagal) |
 | `GET /v1/maintenance` | Status maintenance mode |
 | `GET /v1/stats` | Statistik penggunaan publik anonim (cabang kampus & prodi) |
 | `GET /v1/academic/events` | Kalender kegiatan akademik publik |

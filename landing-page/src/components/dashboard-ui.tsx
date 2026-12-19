@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { Loader2 } from "lucide-react";
 import { ApiError } from "@/lib/api";
 
 export const inputClass =
@@ -14,14 +13,20 @@ export const ghostButtonClass =
   "px-btn-ghost inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 text-[13px] font-normal";
 
 export function LoadingState({ label = "Memuat data" }: { label?: string }) {
+  const bar = "animate-pulse rounded-full bg-[#EAF3F9]";
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-4 py-16"
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2 className="h-7 w-7 animate-spin text-[#0369A1]" aria-hidden="true" />
-      <p className="font-mono text-xs text-secondary">{label}...</p>
+    <div role="status" aria-live="polite" aria-busy="true" className="min-w-0 space-y-3 py-2">
+      <span className="sr-only">{label}...</span>
+      {[78, 64, 70, 56].map((w) => (
+        <div key={w} className="flex items-center gap-3 rounded-[12px] border-[1px] border-stroke bg-white p-3.5 sm:p-4">
+          <div className={`${bar} h-9 w-9 shrink-0 rounded-[10px]`} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className={`${bar} h-3`} style={{ width: `${w}%` }} />
+            <div className={`${bar} h-2.5 w-1/3`} />
+          </div>
+          <div className={`${bar} hidden h-6 w-14 sm:block`} />
+        </div>
+      ))}
     </div>
   );
 }

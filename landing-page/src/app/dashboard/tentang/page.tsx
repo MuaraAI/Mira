@@ -1,7 +1,9 @@
+"use client";
+
 import { ExternalLink, Github, History, Users } from "lucide-react";
-import { getReleases, getRepositoryContributors } from "@/lib/github";
+import { useApi } from "@/lib/api";
 import { ContributorList } from "@/components/ContributorList";
-import { PageHeader } from "@/components/dashboard-ui";
+import { LoadingState, PageHeader } from "@/components/dashboard-ui";
 import pkg from "../../../../package.json";
 
 const REPO_URL = "https://github.com/MuaraAI/Mira";
@@ -38,8 +40,22 @@ function ReleaseNotes({ body }: { body: string }) {
 
 const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-export default async function TentangPage() {
-  const [releases, contributors] = await Promise.all([getReleases(), getRepositoryContributors()]);
+type GithubInfo = {
+  releases: { tag: string; name: string; url: string; published_at: string; body: string }[];
+  contributors: { login: string; avatar_url: string; profile_url: string; contributions: number }[];
+};
+
+// Dari backend Mira (/v1/github): server mengambil GitHub sekali, cache Redis 10 menit + data
+// terakhir bila GitHub gagal. Browser menyimpan salinan agar kunjungan ulang instan.
+export default function TentangPage() {
+  const { data, loading } = useApi<GithubInfo>("/v1/github", { refreshMs: null, persistMs: 600_000 });
+  const releases = (data?.releases ?? []).map((r) => ({ ...r, publishedAt: r.published_at }));
+  const contributors = (data?.contributors ?? []).map((c) => ({
+    login: c.login,
+    avatarUrl: c.avatar_url,
+    profileUrl: c.profile_url,
+    contributions: c.contributions,
+  }));
 
   return (
     <div className="space-y-6">
@@ -70,7 +86,11 @@ export default async function TentangPage() {
         <h2 id="top-kontributor" className="flex items-center gap-2 border-b border-stroke px-5 py-3 font-display text-sm font-bold text-foreground">
           <Users className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Top 3 Kontributor
         </h2>
-        {contributors.length ? (
+        {loading && !data ? (
+          <div className="px-4 py-2">
+            <LoadingState label="Memuat kontributor" />
+          </div>
+        ) : contributors.length ? (
           <ContributorList contributors={contributors} paginate={false} />
         ) : (
           <p className="px-5 py-6 text-center text-xs text-secondary">Daftar kontributor belum bisa dimuat dari GitHub.</p>
@@ -81,7 +101,9 @@ export default async function TentangPage() {
         <h2 id="changelog" className="flex items-center gap-2 px-1 font-display text-sm font-bold text-foreground">
           <History className="h-4 w-4 text-[#0369A1]" aria-hidden="true" /> Changelog
         </h2>
-        {releases.length ? (
+        {loading && !data ? (
+          <LoadingState label="Memuat catatan rilis" />
+        ) : releases.length ? (
           releases.map((r, i) => (
             <details key={r.tag} open={i === 0} className="glass-card group p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
