@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   BookOpen,
   Download,
@@ -74,7 +74,6 @@ type MateriView = "dosen" | "resmi" | "video" | "slide";
 
 export default function MateriPage() {
   const { notify } = useDialog();
-  useEffect(() => preloadPdfjs(), []);
   const coursesApi = useApi<CourseItem[]>("/v1/elearning/courses");
   // Jadwal MyBest dipakai untuk hari kuliah + cadangan kode dosen bila kartu mata kuliah tidak mencantumkannya.
   const scheduleApi = useApi<{ kode: string; nama: string; hari?: string; kode_dosen?: string }[]>("/v1/elearning/schedule");
@@ -424,6 +423,9 @@ export default function MateriPage() {
                       <button
                         type="button"
                         onClick={() => setPreview({ url: m.file_url!, title: m.judul, subtitle: m.kode || undefined })}
+                        onPointerEnter={preloadPdfjs}
+                        onFocus={preloadPdfjs}
+                        onTouchStart={preloadPdfjs}
                         aria-label={`Lihat dan ringkas ${m.judul}`}
                         className="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-[6px] border-[1px] border-[#072033] bg-[#072033] px-2.5 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#072033] sm:px-3"
                       >

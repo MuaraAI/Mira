@@ -204,6 +204,9 @@ function TaskCard({
           <button
             type="button"
             onClick={onPreview}
+            onPointerEnter={preloadPdfjs}
+            onFocus={preloadPdfjs}
+            onTouchStart={preloadPdfjs}
             className="px-btn-ghost inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-semibold"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,7 +229,6 @@ function TaskCard({
 }
 
 export default function TugasPage() {
-  useEffect(() => preloadPdfjs(), []);
   // Tugas dikumpulkan dari tiap mapel di MyBest (lambat saat pertama). Simpan di perangkat 6 jam agar
   // halaman langsung terisi, lalu perbarui diam-diam; cek ulang otomatis cukup tiap 5 menit.
   const { data, loading, error, reload, revalidating } = useApi<AssignmentsData>("/v1/elearning/assignments", {
