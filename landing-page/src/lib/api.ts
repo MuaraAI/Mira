@@ -252,8 +252,14 @@ const memoryCache = new Map<string, CacheEntry<unknown>>();
 const DEFAULT_TTL_MS = 3 * 60 * 1000; // 3 menit cache RAM di browser
 export const PERSIST_PREFIX = "mira_api_cache:";
 
+// Batas jumlah path: tiap halaman/filter (Berita, E-Journal, ...) membuat kunci baru.
+const MEMORY_CACHE_LIMIT = 120;
+
+/** Simpan ke cache RAM dengan urutan LRU (path terbaru dipindah ke belakang). */
 export function setApiCache<T>(path: string, data: T) {
+  memoryCache.delete(path);
   memoryCache.set(path, { data, timestamp: Date.now() });
+  while (memoryCache.size > MEMORY_CACHE_LIMIT) memoryCache.delete(memoryCache.keys().next().value as string);
 }
 
 /** Cache sesi di perangkat (sessionStorage): tampilan instan saat navigasi, dibersihkan saat sesi/tab ditutup. */
@@ -377,7 +383,7 @@ export function useApi<T>(
     apiFetch<T>(path)
       .then((data) => {
         if (!alive) return;
-        memoryCache.set(path, { data, timestamp: Date.now() });
+        setApiCache(path, data);
         if (persistMs) writePersisted(path, data);
         setUpdatedAt(new Date());
         setState((prev) =>
@@ -419,7 +425,7 @@ export function useApi<T>(
       apiFetch<T>(path)
         .then((data) => {
           if (!alive) return;
-          memoryCache.set(path, { data, timestamp: Date.now() });
+          setApiCache(path, data);
           if (persistMs) writePersisted(path, data);
           setUpdatedAt(new Date());
           // Data sama dengan sebelumnya: jangan render ulang halaman.

@@ -12,18 +12,21 @@ function pdfjs(): Promise<PdfJs> {
   return loader;
 }
 
-/** Panaskan pdf.js (modul + worker) saat browser menganggur, supaya pratinjau pertama langsung terbuka. */
+let warmed = false;
+
+/**
+ * Panaskan pdf.js (modul + worker ~375 KiB gzip) saat pengguna menunjukkan niat membuka
+ * pratinjau (hover/fokus/sentuh tombol), bukan saat halaman dibuka: daftar tugas yang hanya
+ * dilihat tidak perlu mengunduh worker PDF.
+ */
 export function preloadPdfjs() {
-  if (typeof window === "undefined") return;
-  const warm = () => {
-    void pdfjs().catch(() => {
-      loader = null;
-    });
-    void fetch("/pdfjs/pdf.worker.min.mjs", { priority: "low" } as RequestInit).catch(() => {});
-  };
-  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-  if (idle) idle(warm);
-  else window.setTimeout(warm, 1500);
+  if (typeof window === "undefined" || warmed) return;
+  warmed = true;
+  void pdfjs().catch(() => {
+    loader = null;
+    warmed = false;
+  });
+  void fetch("/pdfjs/pdf.worker.min.mjs", { priority: "low" } as RequestInit).catch(() => {});
 }
 
 /** Spesifikasi PDF mengizinkan "%PDF-" muncul di 1024 byte pertama (mis. setelah spasi atau BOM). */
@@ -39,7 +42,18 @@ export async function isPdfBlob(blob: Blob) {
 export async function openPdf(blob: Blob): Promise<PDFDocumentProxy> {
   const lib = await pdfjs();
   const data = new Uint8Array(await blob.arrayBuffer());
-  return lib.getDocument({ data }).promise;
+  const task = lib.getDocument({ data });
+  try {
+    return await task.promise;
+  } catch (err) {
+    void task.destroy().catch(() => {}); // PDF rusak/terkunci: worker jangan tertinggal
+    throw err;
+  }
+}
+
+/** Hentikan worker dan transport milik dokumen (pdf.js tidak membersihkannya sendiri). */
+export function closePdf(doc: PDFDocumentProxy | null | undefined) {
+  if (doc) void doc.loadingTask.destroy().catch(() => {});
 }
 
 async function pageText(doc: PDFDocumentProxy, n: number): Promise<string> {

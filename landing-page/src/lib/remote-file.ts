@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { apiBlob, ApiError } from "@/lib/api";
-import { extractPages, isPdfBlob, openPdf } from "@/lib/pdf";
+import { closePdf, extractPages, isPdfBlob, openPdf } from "@/lib/pdf";
 import { summarizePdfText, type PdfSummary } from "@/lib/summarize";
 
 export type Summary = PdfSummary | "scan";
@@ -27,13 +27,23 @@ interface Entry {
 // Salinan berkas di memori browser: buka-ulang langsung tampil, lalu dicek ke server di belakang layar.
 const store = new Map<string, Entry>();
 const STORE_LIMIT = 6;
+// Batas total ukuran, bukan cuma jumlah: enam PDF 20 MB = 120 MB tertahan di memori browser.
+const STORE_MAX_BYTES = 40 * 1024 * 1024;
+const STORE_MAX_ENTRY_BYTES = 15 * 1024 * 1024;
 const RECHECK_AFTER_MS = 4_000;
 const POLL_MS = 20_000;
 
 function remember(path: string, entry: Entry) {
   store.delete(path);
+  if (entry.blob.size > STORE_MAX_ENTRY_BYTES) return; // berkas besar: validasi ETag saja saat dibuka ulang
   store.set(path, entry);
-  while (store.size > STORE_LIMIT) store.delete(store.keys().next().value as string);
+  let total = 0;
+  for (const e of store.values()) total += e.blob.size;
+  while (store.size > STORE_LIMIT || total > STORE_MAX_BYTES) {
+    const oldest = store.keys().next().value as string;
+    total -= store.get(oldest)?.blob.size ?? 0;
+    store.delete(oldest);
+  }
 }
 
 /** Isi dua berkas sama persis? (dipakai bila server tidak mengirim ETag yang terbaca) */
@@ -64,7 +74,7 @@ export function useRemoteFile(path: string | null, defaultFilename: string) {
   const gen = useRef(0);
 
   const release = useCallback((previous = live.current) => {
-    // PDF.js v6: destroy() removed, cleanup is now automatic
+    closePdf(previous.doc);
     if (previous.url) URL.revokeObjectURL(previous.url);
   }, []);
 
@@ -103,7 +113,7 @@ export function useRemoteFile(path: string | null, defaultFilename: string) {
         return false;
       }
       if (token !== gen.current) {
-        // PDF.js v6: destroy() removed, cleanup is now automatic
+        closePdf(doc); // pratinjau sudah berganti saat dokumen ini selesai dimuat
         return false;
       }
       swap({ doc, url: null });
