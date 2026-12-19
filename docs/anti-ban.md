@@ -54,7 +54,7 @@ Multi-page crawler operations introduce random delays of 0.8–1.5 seconds betwe
 - **SIAKAD**: CAPTCHA gambar dibaca OCR (`app/captcha_autosolver.py` + `app/captcha_relay.py`), satu kode per POST, berhenti saat kampus menolak tanpa pesan.
 - **MyBest (2026-11-20)**: kampus mengganti CAPTCHA teks-gambar dengan puzzle geser. `app/elearning_captcha.py` memuat `/reload-captcha`, mencari posisi kepingan dengan template matching OpenCV (masked, sepanjang band baris `y`), mengirim `POST /verify-captcha {x, trail}`, lalu memakai token hasilnya sebagai `captcha_token` pada POST login. Token terikat cookie sesi pembuatnya, jadi tantangan baru dibuat untuk setiap percobaan. `ElearningClient._puzzle_login` menjalankan alurnya saat sesi kampus mati.
 - Worker notifikasi tetap default-deny: CAPTCHA gambar tidak pernah ditebak, tanpa jawaban relay tidak ada POST ke kampus.
-- Anti-bot form login: rate limit 10/menit/IP + login guard 10/menit/IP + limit per NIM 5/menit.
+- Anti-bot form login: rate limit 10/menit/IP + login guard 10/menit/IP + limit per (IP, NIM) 5/menit.
 
 ### H. SIAKAD Opsional (2026-11-19)
 Saklar `SIAKAD_ENABLED` kini `true` di produksi (sejak 2026-11-19). Login tetap **MyBest-only**: SIAKAD tidak disentuh sampai user menautkannya di Sesi & Keamanan dengan password SIAKAD-nya sendiri. Password SIAKAD **tidak diwarisi** dari MyBest, karena menebak dengan password yang sama menambah login gagal dan bisa mengunci akun SIAKAD. Saat saklar dimatikan, seluruh lalu lintas ke `students.bsi.ac.id` kembali diblokir dengan `503 SIAKAD_DISABLED`.

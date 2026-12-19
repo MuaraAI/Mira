@@ -205,6 +205,11 @@ async def test_ejournal_oai_routes(monkeypatch):
         },
     )
     monkeypatch.setattr(ej_mod.ejournal_client, "fetch_article_detail", lambda article_id, journal=None: first)
+    monkeypatch.setattr(
+        ej_mod.ejournal_client,
+        "fetch_catalog",
+        lambda: '<a href="https://ejournal.bsi.ac.id/ejurnal/index.php/ji">Jurnal Informatika</a>',
+    )
 
     with patch("redis.asyncio.from_url", return_value=mock_redis):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:

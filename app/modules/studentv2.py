@@ -28,7 +28,7 @@ from app.upstream_session import (
     is_logged_out_response,
 )
 from app.proxy import get_proxy
-from app.router_helper import cached_endpoint
+from app.router_helper import _upstream_message, cached_endpoint
 from app.ubsi_catalog import BRANCH_ALIASES as _BRANCH_ALIASES, BRANCH_NAMES
 
 router = APIRouter(prefix="/v1/studentv2", tags=["studentv2"])
@@ -1659,7 +1659,8 @@ class PooledStudentV2Client:
             return client.authed_request("POST", path, nim, password, data=data)
 
         try:
-            return await retry_async(_post_once, attempts=3, base_delay=1.0)
+            # POST mengubah state kampus (kuesioner): tanpa retry agar tidak submit ganda.
+            return await retry_async(_post_once, attempts=1, base_delay=1.0)
         except HTTPException as exc:
             detail = getattr(exc, "detail", None)
             if isinstance(detail, dict) and detail.get("code") == "AUTH_EXPIRED":
@@ -1949,7 +1950,7 @@ async def get_dashboard(creds: tuple[str, str] = Depends(require_studentv2_creds
                 raise e
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="UPSTREAM_ERROR", message=str(e), module="studentv2")
+                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message("studentv2", e), module="studentv2")
             )
 
     results = await asyncio.gather(
@@ -1965,7 +1966,11 @@ async def get_dashboard(creds: tuple[str, str] = Depends(require_studentv2_creds
     errors: list[str] = []
     for item in results:
         if isinstance(item, Exception):
-            errors.append(str(item))
+            errors.append(
+                item.detail["error"]["message"]
+                if isinstance(item, HTTPException) and isinstance(item.detail, dict) and "error" in item.detail
+                else _upstream_message("studentv2", item)
+            )
             continue
         name, response, _ = item
         dashboard[name] = response["data"]

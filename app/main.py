@@ -148,6 +148,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 file_cache.evict_expired()
             except Exception:
                 pass
+            try:
+                from app.social.service import collect_media_garbage
+
+                await asyncio.to_thread(collect_media_garbage)
+            except Exception:
+                logger.exception("GC media social gagal")
 
     eviction_task = None
     news_task = None
@@ -306,6 +312,8 @@ async def api_key_auth_middleware(request: Request, call_next):
 
         key_data = await resolve_api_key(candidate_api_key)
         if key_data:
+            if maintenance_active() and not is_whitelisted(key_data["nim"]):
+                return maintenance_response()
             request.state.is_master = False
             request.state.key_id = f"apikey:{key_data['nim']}"
             request.state.nim = key_data["nim"]

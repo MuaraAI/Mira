@@ -219,7 +219,9 @@ async def update_my_media(request: Request, body: MediaPatch):
 async def upload_media(request: Request, file: UploadFile = File(...), kind: Literal["avatar", "banner"] = Form(...)):
     """Unggah avatar/banner (klien sudah mengompres ke WebP). Kembalikan id untuk dipasang via PATCH .../media."""
     nim = _session_nim(request)
-    if not await limiter.is_allowed(f"social_media:{nim}", limit=10):
+    if not await limiter.is_allowed(f"social_media:{nim}", limit=10) or not await limiter.is_allowed(
+        f"social_media_day:{nim}", limit=media.MAX_UPLOADS_PER_DAY, window_seconds=86400
+    ):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=error_response(code="RATE_LIMIT_EXCEEDED", message="Terlalu banyak unggahan, tunggu sebentar", module="social"),

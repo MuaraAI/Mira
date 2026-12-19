@@ -968,7 +968,7 @@ API_DOCS_DATA: dict[str, Any] = {
                 "method": "GET | POST",
                 "auth": "Session Token",
                 "description": "Riwayat obrolan bercursor dan kirim pesan baru (mendukung teks biasa atau kartu akademik 'card_type' jadwal/nilai/tugas).",
-                "payload": {"body": "string maks 2000 karakter", "reply_to_id": "int opsional", "card_type": "none | jadwal | nilai | tugas", "card_payload": "object opsional"},
+                "payload": {"body": "string maks 2000 karakter", "reply_to_id": "int opsional", "card_type": "none | jadwal | nilai | tugas", "card_payload": "object opsional, maks 2048 byte JSON"},
             },
             {
                 "path": "/v1/social/conversations/{conversation_id}/read",

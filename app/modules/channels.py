@@ -46,6 +46,21 @@ def _require_session_nim(request: Request) -> str:
     return str(nim)
 
 
+def _require_dashboard_nim(request: Request) -> str:
+    """Daftarkan/aktifkan tujuan notifikasi: wajib session dashboard, bukan Personal API Key."""
+    nim = _require_session_nim(request)
+    if getattr(request.state, "auth_type", None) != "session":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=error_response(
+                code="FORBIDDEN",
+                message="Mengubah channel notifikasi hanya lewat session login dashboard",
+                module="channels",
+            ),
+        )
+    return nim
+
+
 @router.get("")
 async def list_my_channels(request: Request):
     nim = _require_session_nim(request)
@@ -55,7 +70,7 @@ async def list_my_channels(request: Request):
 
 @router.post("")
 async def create_channel(request: Request, body: ChannelRequest):
-    nim = _require_session_nim(request)
+    nim = _require_dashboard_nim(request)
     channel_type = body.type
     categories = body.categories
     config = body.config
@@ -95,7 +110,7 @@ async def create_channel(request: Request, body: ChannelRequest):
 async def edit_channel_categories(
     channel_id: int, request: Request, body: ChannelCategoriesRequest
 ):
-    nim = _require_session_nim(request)
+    nim = _require_dashboard_nim(request)
     if not body.categories:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -137,7 +152,7 @@ async def remove_channel(channel_id: int, request: Request):
 @router.post("/{channel_id}/test")
 async def test_channel(channel_id: int, request: Request):
     """Kirim pesan tes ke channel; sukses mengaktifkan channel."""
-    nim = _require_session_nim(request)
+    nim = _require_dashboard_nim(request)
     channel = await get_channel(nim, channel_id)
     if not channel:
         raise HTTPException(

@@ -269,7 +269,8 @@ async def login(req_body: LoginRequest, request: Request):
             content=body,
         )
 
-    rate_key = f"login:{req_body.nim.strip()}"
+    # Per (IP, NIM): orang lain dari IP berbeda tidak bisa mengunci login NIM korban.
+    rate_key = f"login:{client_ip}:{req_body.nim.strip()}"
     if not await limiter.is_allowed(rate_key, limit=5):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
