@@ -95,11 +95,17 @@ async def test_f04_auth_failure_rate_limit_and_stats_module_allowlist():
     """F-04: Failed auth attempts are rate-limited and stats module names are allowlisted."""
     from app.stats import record_request
 
-    fake_redis = AsyncMock()
+    from unittest.mock import MagicMock
+
+    pipe = MagicMock()
+    pipe.execute = AsyncMock()
+    fake_redis = MagicMock()
+    fake_redis.pipeline.return_value = pipe
     with patch("app.stats.cache.get_client", AsyncMock(return_value=fake_redis)):
         await record_request("random_unbounded_path_12345", None)
 
-    incr_keys = [call.args[0] for call in fake_redis.incr.await_args_list]
+    pipe.execute.assert_awaited_once()  # satu round-trip Redis per request
+    incr_keys = [call.args[0] for call in pipe.incr.call_args_list]
     assert any(":requests:other:" in k for k in incr_keys)
     assert not any("random_unbounded_path_12345" in k for k in incr_keys)
 

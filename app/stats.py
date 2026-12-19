@@ -66,22 +66,26 @@ async def record_request(module: str, nim: str | None = None) -> None:
     day = _day()
     try:
         client = await cache.get_client()
+        # Satu round-trip: dulu 5-9 perintah ditunggu berurutan sebelum handler jalan,
+        # termasuk untuk respons yang sudah ada di cache.
+        pipe = client.pipeline(transaction=False)
         request_key = f"{_PREFIX}requests:{day}"
-        await client.incr(request_key)
-        await client.expire(request_key, _RETENTION_SECONDS)
+        pipe.incr(request_key)
+        pipe.expire(request_key, _RETENTION_SECONDS)
         module_key = f"{_PREFIX}requests:{safe_module}:{day}"
-        await client.incr(module_key)
-        await client.expire(module_key, _RETENTION_SECONDS)
+        pipe.incr(module_key)
+        pipe.expire(module_key, _RETENTION_SECONDS)
         # Counter all-time permanen (tanpa expire): untuk total kumulatif publik.
-        await client.incr(f"{_PREFIX}requests:all")
+        pipe.incr(f"{_PREFIX}requests:all")
         if nim:
             user_id = _identity(nim)
             user_key = f"{_PREFIX}users:{day}"
-            await client.sadd(user_key, user_id)
-            await client.expire(user_key, _RETENTION_SECONDS)
+            pipe.sadd(user_key, user_id)
+            pipe.expire(user_key, _RETENTION_SECONDS)
             # Set unik all-time permanen (isi HMAC, bukan NIM mentah).
-            await client.sadd(f"{_PREFIX}users:all", user_id)
-            await client.zadd(f"{_PREFIX}online", {user_id: time.time()})
+            pipe.sadd(f"{_PREFIX}users:all", user_id)
+            pipe.zadd(f"{_PREFIX}online", {user_id: time.time()})
+        await pipe.execute()
     except Exception:
         pass
 
