@@ -32,6 +32,10 @@ Panduan pengembangan antarmuka Next.js 15 App Router, token desain **Semi Pixel-
 - **Crawlability & Sitemap:** Pertahankan `Disallow: ["/dashboard", "/api/"]` di `robots.ts`, header `X-Robots-Tag: noindex, nofollow, noarchive` untuk `/dashboard` & `/dashboard/:path*` di `next.config.ts`, serta tanggal `lastModified` statis di `sitemap.ts`. Tambahkan rute publik baru ke `sitemap.ts` dan `public/llms.txt`.
 - **Kebersihan `public/`:** Jangan simpan aset mentah ukuran besar (`.jpeg`/`.png` raw mentah) di folder `public/`.
 
+## Rilis Versi Baru
+
+- Naikkan `version` di `landing-page/package.json` dan tambahkan entri `RELEASE_NOTES["x.y.z"]` (4-6 poin singkat) di `src/components/WhatsNewModal.tsx`. Popup "Versi baru" tampil sekali per versi per perangkat (`localStorage` `mira:seen-version`); versi tanpa entri dicatat diam-diam tanpa popup.
+
 ## Gerbang Verifikasi Wajib
 
 ```bash

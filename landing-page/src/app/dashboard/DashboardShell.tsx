@@ -14,6 +14,7 @@ import PwaPushBanner from "@/components/PwaPushBanner";
 import { DefaultPasswordBanner } from "@/components/SecurityWidgets";
 import { DashboardHeaderActions } from "@/components/DashboardHeaderActions";
 import { DialogProvider } from "@/components/ConfirmDialog";
+import { WhatsNewModal } from "@/components/WhatsNewModal";
 import { MaintenanceContent } from "@/components/MaintenanceContent";
 import { useMaintenance } from "@/lib/maintenance";
 import { useLogout } from "@/lib/logout";
@@ -108,6 +109,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mira-portal relative flex min-h-screen flex-col bg-background text-foreground lg:flex-row">
       {!chatRoute && <MuaraBackdrop />}
+      <WhatsNewModal />
 
       {/* Desktop Sidebar (lg breakpoint >= 1024px) */}
       <div
