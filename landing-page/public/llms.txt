@@ -8,7 +8,7 @@ Nama resmi: Mira. Alias sebelumnya: UBSI API, UBSI-API, API UBSI, API SIAKAD UBS
 
 - Dashboard mahasiswa: jadwal kuliah, tugas dan deadline, presensi kehadiran mandiri, bahan ajar dosen, kuis & ujian online, nilai dan KHS, KRS, kartu ujian, berita resmi kampus, pencarian buku perpustakaan OPAC, dan repositori skripsi.
 - REST API publik dengan Personal API Key (header Authorization: Bearer).
-- Server MCP (Model Context Protocol) dengan 46 tools satu namespace mira_* supaya AI agent seperti Claude, ChatGPT, Codex, dan Cursor bisa mengakses data akademik mahasiswa. Alias lama ubsi_* sudah dihapus.
+- Server MCP (Model Context Protocol) dengan 47 tools satu namespace mira_* supaya AI agent seperti Claude, ChatGPT, Codex, dan Cursor bisa mengakses data akademik mahasiswa. Alias lama ubsi_* sudah dihapus.
 - Pengingat kelas, presensi, dan tugas lewat notifikasi PWA (Android/iOS/Desktop), Discord, atau Telegram. Pengecek link tugas (Google Drive/Docs) memberi tahu bila link belum publik.
 - Login ulang otomatis ke SIAKAD dan MyBest saat sesi kampus habis.
 
@@ -17,7 +17,7 @@ Nama resmi: Mira. Alias sebelumnya: UBSI API, UBSI-API, API UBSI, API SIAKAD UBS
 - [Beranda](https://mira.muaraai.com/): penjelasan singkat, cara pakai, fitur dashboard, dan FAQ
 - [Demo interaktif](https://mira.muaraai.com/demo): simulasi dashboard akademik mahasiswa UBSI tanpa login
 - [Panduan mahasiswa UBSI](https://mira.muaraai.com/panduan): panduan login MyBest, tautkan SIAKAD, presensi, KHS/KRS, unduh bahan ajar, dan solusi gagal login
-- [Dokumentasi REST API, MCP & Skills](https://mira.muaraai.com/developers): panduan pengembang, prompt siap pakai untuk AI agent, contoh curl/Python/JS, setup MCP, dan katalog 46 tools
+- [Dokumentasi REST API, MCP & Skills](https://mira.muaraai.com/developers): panduan pengembang, prompt siap pakai untuk AI agent, contoh curl/Python/JS, setup MCP, dan katalog 47 tools
 - [Agent Skills di skills.sh](https://skills.sh/muaraai/mira): pasang 5 skill resmi dengan `npx skills add MuaraAI/Mira` (`mira`, `mira-mcp`, `mira-api`, `mira-backend`, dan `mira-web`)
 - [Panduan Kontribusi GitHub](https://github.com/MuaraAI/Mira/blob/main/CONTRIBUTING.md): aturan kontributor dan workflow skill `mira-backend` & `mira-web`
 - [Login mahasiswa](https://mira.muaraai.com/login): masuk dengan NIM dan password akun kampus

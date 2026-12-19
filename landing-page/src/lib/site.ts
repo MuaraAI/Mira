@@ -86,7 +86,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Gimana cara pakai REST API, MCP, dan Agent Skills?",
-    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 46 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
+    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 47 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
   },
   {
     q: "Bisa dipakai di HP?",

@@ -76,7 +76,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │   ├── public/fonts/          # Self-hosted woff2 Google Fonts (Space Grotesk, Inter, JetBrains Mono, Pixelify Sans)
 │   └── DESIGN.md              # Token desain resmi Semi Pixel-Art Light (canvas terang, tinta riverbed, accent biru arus)
 │
-├── tests/                     # [TEST SUITE] Pytest 100% Offline (845+ Passing Tests)
+├── tests/                     # [TEST SUITE] Pytest 100% Offline (846+ Passing Tests)
 │   ├── fixtures/              # Snapshot HTML statis kampus anonim (sv2_*.html, el_*.html)
 │   └── test_*.py              # Unit, parser, router, auth/device, MCP, social, dan integration tests
 │

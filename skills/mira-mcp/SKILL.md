@@ -1,12 +1,12 @@
 ---
 name: mira-mcp
-description: Use when connecting an AI agent to the Mira MCP server or calling mira_* academic tools for UBSI MyBest, SIAKAD, exams, library, repository, news, or reminders.
+description: Use when connecting an AI agent to the Mira MCP server or calling mira_* academic tools for UBSI MyBest, SIAKAD, exams, library, repository, e-journal, news, or reminders.
 license: AGPL-3.0
 ---
 
 # Mira MCP Server (`mira_*`)
 
-Server Model Context Protocol (MCP) Mira menyediakan **46 tools akademik** terisolasi per mahasiswa melalui namespace tunggal `mira_*` (transport Streamable HTTP; alias lama `ubsi_*` sudah dihapus).
+Server Model Context Protocol (MCP) Mira menyediakan **47 tools akademik** terisolasi per mahasiswa melalui namespace tunggal `mira_*` (transport Streamable HTTP; alias lama `ubsi_*` sudah dihapus).
 
 ## Endpoint & Autentikasi
 
@@ -38,4 +38,4 @@ Server Model Context Protocol (MCP) Mira menyediakan **46 tools akademik** teris
 
 ## Referensi Lengkap
 
-Baca [references/tools.md](references/tools.md) untuk daftar lengkap 46 tools `mira_*` beserta parameter dan snippet konfigurasi **Claude Code**, **Cursor**, **Codex CLI**, **Hermes Agent**, serta **Claude Desktop**.
+Baca [references/tools.md](references/tools.md) untuk daftar lengkap 47 tools `mira_*` beserta parameter dan snippet konfigurasi **Claude Code**, **Cursor**, **Codex CLI**, **Hermes Agent**, serta **Claude Desktop**.
