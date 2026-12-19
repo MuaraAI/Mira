@@ -1253,7 +1253,7 @@ export function DemoKeysView() {
 
       <div className="rounded-[10px] border-[1px] border-stroke bg-[#F0F7FB] p-4 space-y-2.5">
         <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0369A1]">
-          Integrasi MCP (42 Tools mira_*) &amp; Agent Skills
+          Integrasi MCP (46 Tools mira_*) &amp; Agent Skills
         </p>
         <p className="text-xs leading-relaxed text-secondary">
           Di dashboard asli, satu Personal API Key langsung terhubung ke REST API dan Server MCP

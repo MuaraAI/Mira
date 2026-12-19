@@ -26,7 +26,7 @@ export const MIRA_SKILLS: MiraSkillSummary[] = [
     id: "mira-mcp",
     audience: "AI Agent",
     url: `${SKILLS_URL}/mira-mcp`,
-    desc: "Panduan 42 tools MCP mira_*, chaining token kursus eyJ..., dan gerbang persetujuan [WRITE].",
+    desc: "Panduan 46 tools MCP mira_*, chaining token kursus eyJ..., dan gerbang persetujuan [WRITE].",
   },
   {
     id: "mira-api",
@@ -61,7 +61,7 @@ export function buildMcpAgentPrompt(apiKey?: string | null): string {
   return `Tolong hubungkan workspace ini ke Mira Academic MCP Server (UBSI) menggunakan detail resmi berikut.
 
 1. Pasang Agent Skill Resmi Mira (disarankan):
-Jalankan perintah berikut agar kamu memuat aturan 42 tools, token kursus, dan keamanan [WRITE]:
+Jalankan perintah berikut agar kamu memuat aturan 46 tools, token kursus, dan keamanan [WRITE]:
 npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api
 Katalog: ${SKILLS_URL}
 
@@ -89,7 +89,7 @@ Pasang konfigurasi ke klien agent yang sedang kamu pakai:
 * Claude Desktop (claude_desktop_config.json):
   Gunakan npx -y mcp-remote ${MCP_URL} --header "Authorization: Bearer ${key}"
 
-3. Aturan Wajib 42 Tools mira_*:
+3. Aturan Wajib 46 Tools mira_*:
 - Gunakan namespace tunggal mira_* (alias lama ubsi_* sudah dihapus).
 - Untuk fitur MyBest (tugas, presensi, materi, diskusi), panggil mira_get_courses terlebih dahulu untuk memperoleh token terenkripsi Laravel (eyJ...).
 - 12 tool SIAKAD bersifat opsional. Jika muncul error SIAKAD_RELINK_REQUIRED, arahkan saya menautkan ulang SIAKAD di https://mira.muaraai.com/dashboard/sesi.
