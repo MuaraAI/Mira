@@ -1121,7 +1121,7 @@ API_DOCS_DATA: dict[str, Any] = {
     "mcp": {
         "server_url": "https://api.muaraai.com/v1/mira/mcp",
         "transport": "streamable-http",
-        "total_tools": 46,
+        "total_tools": 47,
         "tools_note": "Tersedia 46 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
         "tools": [
             # SIAKAD
@@ -1169,6 +1169,7 @@ API_DOCS_DATA: dict[str, Any] = {
             {"name": "mira_search_library", "category": "library", "description": "Pencarian katalog OPAC semua koleksi, detail item, dan daftar file panduan perpustakaan UBSI."},
             {"name": "mira_get_news", "category": "news", "description": "Berita resmi kampus, kategori/tag, pagination, dan filter WordPress REST API."},
             {"name": "mira_get_repository", "category": "repository", "description": "Publikasi karya ilmiah dan skripsi EPrints UBSI."},
+            {"name": "mira_get_ejournal", "category": "ejournal", "description": "Daftar 23 jurnal UBSI, artikel per jurnal dengan pencarian, dan detail artikel."},
             # NOTIFIKASI & SISTEM
             {"name": "mira_list_channels", "category": "channels", "description": "Daftar channel webhook notifikasi Discord/Telegram."},
             {"name": "mira_trigger_reminder", "category": "channels", "description": "Trigger pengingat jadwal kuliah atau tugas instan."},

@@ -98,7 +98,7 @@ http_headers = { "Authorization" = "Bearer muara_mira_YOUR_KEY" }
 
 ### 6. Agent Skills (`skills.sh`)
 
-Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 46 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
+Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 47 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
 
 ```bash
 # Pasang skill MCP & REST API (rekomendasi pengguna agent)
@@ -180,6 +180,7 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 | `mira_search_library` | `query?`, `category?`, `page?`, `item_id?`, `kind?`, `downloads?`, `filter_kind?`, `library?`, `year_from?`, `year_to?`, `publisher?` | Cari koleksi OPAC, filter katalog, detail item, atau daftar file panduan perpustakaan. |
 | `mira_get_news` | `search?`, `page?`, `per_page?`, `category_id?`, `tag_id?`, `resource?` | Berita resmi kampus, daftar kategori/tag, pagination, dan filter WordPress REST API. |
 | `mira_get_repository` | `query?`, `item_id?`, `type?`, `page?`, `browse?`, `value?` | Riset, skripsi, dan publikasi ilmiah repository UBSI; `type` `item` atau `file`, detail via `item_id`, atau browse facet (`years`, `fields`, `categories`, `units`, `authors`) dengan `value`. |
+| `mira_get_ejournal` | `journal?`, `article_id?`, `search?`, `page?`, `per_page?` | E-Journal UBSI: tanpa argumen daftar 23 jurnal (slug); `journal` = artikel terbaru (filter `search`); `article_id` (+`journal`) = detail artikel, abstrak, DOI, PDF |
 
 ---
 
@@ -202,7 +203,7 @@ Salin prompt siap pakai berikut (atau dari [mira.muaraai.com/developers](https:/
 Tolong hubungkan workspace ini ke Mira Academic MCP Server (UBSI) menggunakan detail resmi berikut.
 
 1. Pasang Agent Skill Resmi Mira (disarankan):
-Jalankan perintah berikut agar kamu memuat aturan 46 tools, token kursus, dan keamanan [WRITE]:
+Jalankan perintah berikut agar kamu memuat aturan 47 tools, token kursus, dan keamanan [WRITE]:
 npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api
 Katalog: https://skills.sh/muaraai/mira
 

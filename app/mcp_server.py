@@ -857,6 +857,39 @@ async def mira_get_repository(
     return _json_dumps(res)
 
 
+@server.tool(
+    name="mira_get_ejournal",
+    description=(
+        "Jelajahi E-Journal UBSI (23 jurnal ilmiah). Tanpa argumen: daftar jurnal beserta slug. "
+        "Dengan journal (slug): daftar artikel terbaru, bisa difilter search (judul/penulis/abstrak/kata kunci). "
+        "Dengan article_id (+ journal agar host OJS tepat): detail artikel, abstrak, DOI, dan PDF."
+    ),
+)
+async def mira_get_ejournal(
+    journal: Optional[str] = None,
+    article_id: Optional[str] = None,
+    search: Optional[str] = None,
+    page: int = 1,
+    per_page: int = 10,
+    api_key: Optional[str] = None,
+) -> str:
+    if article_id:
+        params = {"journal": journal} if journal else None
+        res = await _api_get(
+            f"/v1/ejournal/articles/{urllib.parse.quote(article_id, safe='')}", params=params, api_key=api_key
+        )
+    elif journal:
+        params: dict[str, Any] = {"page": page, "per_page": per_page}
+        if search:
+            params["search"] = search
+        res = await _api_get(
+            f"/v1/ejournal/journals/{urllib.parse.quote(journal, safe='')}/articles", params=params, api_key=api_key
+        )
+    else:
+        res = await _api_get("/v1/ejournal/journals", api_key=api_key)
+    return _json_dumps(res)
+
+
 # Tools: Webhook Notifikasi & Pengingat Kuliah
 
 @server.tool(

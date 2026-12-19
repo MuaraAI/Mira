@@ -14,8 +14,8 @@ from app.mcp_server import (
 async def test_mcp_tool_listing():
     tools = await server.list_tools()
     tool_names = {t.name for t in tools}
-    # Satu namespace: 46 tool akademik tanpa alias lama
-    assert len(tool_names) == 46
+    # Satu namespace: 47 tool akademik tanpa alias lama
+    assert len(tool_names) == 47
     assert not any(n.startswith("ubsi_") for n in tool_names)
 
     # Pastikan seluruh tool mira_* terdaftar lengkap
@@ -30,7 +30,7 @@ async def test_mcp_tool_listing():
         "get_api_docs", "get_materials", "get_learning_media", "submit_teaching_feedback",
         "get_presence_questionnaire", "submit_presence_questionnaire",
         "get_assignments", "search_library", "get_news",
-        "get_repository", "get_dashboard", "get_grades_recap", "get_exams", "get_exam_schedule",
+        "get_repository", "get_ejournal", "get_dashboard", "get_grades_recap", "get_exams", "get_exam_schedule",
     ]
     for s in core_suffixes:
         assert f"mira_{s}" in tool_names, f"mira_{s} harus terdaftar di MCP server"
@@ -389,7 +389,7 @@ async def test_mcp_presence_and_quiz_write_tools():
     assert parsed_docs["success"] is True
     assert "endpoints" in parsed_docs["data"]
     assert "mcp" in parsed_docs["data"]
-    assert parsed_docs["data"]["mcp"]["total_tools"] == 46
+    assert parsed_docs["data"]["mcp"]["total_tools"] == 47
 
     res_docs_cat = await mira_get_api_docs(category="elearning")
     parsed_docs_cat = json.loads(res_docs_cat)
@@ -399,7 +399,7 @@ async def test_mcp_presence_and_quiz_write_tools():
 
 @pytest.mark.asyncio
 async def test_mcp_dual_execution_all_80_tools():
-    """Memverifikasi seluruh 46 tool `mira_*` dapat dieksekusi tanpa error."""
+    """Memverifikasi seluruh 47 tool `mira_*` dapat dieksekusi tanpa error."""
     dummy_args = {
         "upload_assignment": {"token_tugas": "tok", "filename": "tugas.pdf", "file_base64": "YQ=="},
         "submit_assignment": {"token_send": "tok", "link_tugas": "https://github.com/test"},
@@ -427,7 +427,7 @@ async def test_mcp_dual_execution_all_80_tools():
     with patch("httpx.AsyncClient.get", return_value=mock_resp), \
          patch("httpx.AsyncClient.post", return_value=mock_resp):
         tools = await server.list_tools()
-        assert len(tools) == 46
+        assert len(tools) == 47
         for t in tools:
             args = {}
             for k, v in dummy_args.items():
@@ -438,3 +438,23 @@ async def test_mcp_dual_execution_all_80_tools():
             data = json.loads(res)
             assert data["success"] is True, f"Tool {t.name} gagal dieksekusi: {res}"
 
+
+
+@pytest.mark.asyncio
+async def test_mira_get_ejournal_routes_each_mode_to_rest_endpoint():
+    from app.mcp_server import mira_get_ejournal
+
+    calls = []
+
+    async def fake_get(path, params=None, **kwargs):
+        calls.append((path, params))
+        return {"success": True, "data": {}}
+
+    with patch("app.mcp_server._api_get", side_effect=fake_get):
+        await mira_get_ejournal()
+        await mira_get_ejournal(journal="ji", search="machine learning", page=2)
+        await mira_get_ejournal(journal="ji", article_id="123")
+
+    assert calls[0] == ("/v1/ejournal/journals", None)
+    assert calls[1] == ("/v1/ejournal/journals/ji/articles", {"page": 2, "per_page": 10, "search": "machine learning"})
+    assert calls[2] == ("/v1/ejournal/articles/123", {"journal": "ji"})
