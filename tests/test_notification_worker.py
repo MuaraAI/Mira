@@ -805,3 +805,68 @@ async def test_task_category_first_does_not_lose_new_quiz():
     assert payload["category"] == "quiz-tugas"
     assert "Kuis Baru" in payload["title"], "kuis baru tidak boleh hilang karena tugas sudah diklaim"
 
+
+
+@pytest.mark.asyncio
+async def test_second_task_batch_same_day_is_not_blocked():
+    """Regresi audit: kunci harian per kategori menahan batch tugas kedua di hari yang sama."""
+    from app.modules.news import _produce_user_category
+
+    redis = _NxRedis()
+
+    from app.modules import elearning
+
+    real_parse = elearning.parse_assignments
+    suffix = {"v": ""}
+
+    def parse_with_new_ids(html):
+        data = real_parse(html)
+        for t in data.get("tasks", []):
+            t["id"] = f"{t.get('id') or t.get('judul')}{suffix['v']}"
+        return data
+
+    async def run():
+        with (
+            patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[TASK_CATEGORY])),
+            patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+            patch("app.modules.elearning.pooled_elearning_client.fetch_page", side_effect=_quiz_and_task_fetch_factory()),
+            patch("app.modules.elearning.parse_assignments", side_effect=parse_with_new_ids),
+            patch("app.modules.news.dispatch_webhook_notification", new=AsyncMock(return_value=True)),
+            patch("app.modules.news.cache.get_client", return_value=redis),
+        ):
+            return await _produce_user_category("tugas-baru")
+
+    assert await run() == 1
+    assert await run() == 0  # tugas yang sama tidak dikirim ulang
+    suffix["v"] = "-batch2"  # batch tugas baru (ID belum pernah dilihat) di tanggal WIB yang sama
+    assert await run() == 1
+
+
+@pytest.mark.asyncio
+async def test_simultaneous_announcements_are_all_delivered_over_cycles():
+    """Regresi audit: dua pengumuman serentak, yang kedua dulu diklaim tanpa pernah dikirim."""
+    from app.modules.news import _produce_user_category
+
+    channel = {"id": 14, "nim": "12345678", "type": "custom", "categories": ["pengumuman-siakad"], "config": {"url": "https://example.com/w"}}
+    claims = _FakeClaims(seen={"ubsi:notify:baseline:12345678:pengumuman-siakad", "ubsi:notify:annseen:12345678:a1"})
+    announcements = [{"id": "c3", "title": "C", "pdf_url": None}, {"id": "b2", "title": "B", "pdf_url": None}, {"id": "a1", "title": "A", "pdf_url": None}]
+    sent_titles: list[str] = []
+
+    async def fake_dispatch(payload, *args, **kwargs):
+        sent_titles.append(payload["title"])
+        return True
+
+    async def run():
+        with (
+            patch("app.modules.news.list_active_by_category", new=AsyncMock(return_value=[channel])),
+            patch("app.modules.news.session_store.get_credentials_for_nim", new=AsyncMock(return_value=("12345678", "sv", "el"))),
+            patch("app.modules.news.studentv2_client.fetch_page", new=AsyncMock(return_value="<html/>")),
+            patch("app.modules.news.parse_announcements", return_value=list(announcements)),
+            patch("app.modules.news.dispatch_webhook_notification", new=fake_dispatch),
+            patch("app.modules.news.cache.get_client", return_value=AsyncMock()),
+            patch("app.notifier._claim", new=claims),
+        ):
+            return await _produce_user_category("pengumuman-siakad")
+
+    assert [await run(), await run(), await run()] == [1, 1, 0]
+    assert sent_titles == ["Pengumuman SIAKAD: C", "Pengumuman SIAKAD: B"]

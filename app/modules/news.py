@@ -657,11 +657,15 @@ async def _produce_user_category(
                 # Kirim sekali per pengumuman. Siklus pertama per NIM hanya mencatat
                 # pengumuman yang sudah ada (baseline) supaya tidak mengirim yang basi.
                 baseline = await _claim_ann(f"ubsi:notify:baseline:{nim}:{category}", 365 * 24 * 3600)
+                # Setelah baseline: klaim satu pengumuman per siklus. Dulu semua yang
+                # baru diklaim padahal hanya yang pertama dikirim, sisanya hilang.
                 fresh: list[tuple[dict[str, Any], str]] = []
                 for ann in announcements:
                     ann_key = f"ubsi:notify:annseen:{nim}:{ann.get('id') or ann.get('title')}"
                     if await _claim_ann(ann_key, 90 * 24 * 3600):
                         fresh.append((ann, ann_key))
+                        if not baseline:
+                            break
                 if fresh and not baseline:
                     latest, ann_key = fresh[0]
                     claimed_keys.append(ann_key)
@@ -780,6 +784,11 @@ async def _produce_user_category(
                     new_tasks = await _new_tasks()
                     if new_tasks:
                         payload = _task_payload(new_tasks)
+                if claimed_quiz_ids or claimed_task_ids:
+                    import hashlib as _hl
+
+                    batch = ",".join(sorted(claimed_quiz_ids + claimed_task_ids))
+                    slot_suffix = ":items:" + _hl.sha1(batch.encode(), usedforsecurity=False).hexdigest()[:12]
             elif category == "nilai-keluar":
                 if not student_password:
                     continue
