@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useRequireSession } from "@/lib/api";
-import { ErrorState, LoadingState } from "@/components/dashboard-ui";
+import { ErrorState } from "@/components/dashboard-ui";
+import DashboardLoading from "./loading";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { DashboardMobileNav } from "@/components/DashboardMobileNav";
 import { MuaraBackdrop } from "@/components/MuaraBackdrop";
@@ -218,7 +219,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
           }
         >
           {checking ? (
-            <LoadingState label="Memeriksa sesi mahasiswa" />
+            <DashboardLoading />
           ) : error?.code === "MAINTENANCE" ? (
             <MaintenanceScreen
               message={maintenance?.message ?? "Mira sedang maintenance."}

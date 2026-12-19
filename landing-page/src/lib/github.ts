@@ -15,9 +15,12 @@ export interface RepositoryStats {
   pushedAt: string | null;
 }
 
-const GITHUB_HEADERS = {
+// Token opsional (server-only, read-only repo publik): tanpa token, build Vercel memakai
+// kuota anonim 60 request/jam per IP bersama dan Tentang bisa kosong karena rate limit.
+const GITHUB_HEADERS: Record<string, string> = {
   Accept: "application/vnd.github+json",
   "User-Agent": "mira-web",
+  ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
 };
 
 export async function getRepositoryStats(): Promise<RepositoryStats | null> {

@@ -45,6 +45,7 @@ cp .env.example .env.local
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Required | Active Mira backend URL (e.g. `http://127.0.0.1:8300` or `https://api.muaraai.com/v1/mira`). |
+| `GITHUB_TOKEN` | Optional (recommended on Vercel) | Server-only read-only GitHub token for the About page (releases, contributors). Without it, builds use the shared anonymous quota (60 req/hour) and the changelog can come back empty. |
 
 ## Deployment on Vercel
 
