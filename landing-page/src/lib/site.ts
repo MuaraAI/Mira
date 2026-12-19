@@ -7,7 +7,7 @@ export const SITE_NAME = "Mira";
 export const SITE_TAGLINE = "Dashboard Mahasiswa untuk MyBest & SIAKAD UBSI";
 export const SITE_TITLE = "Mira UBSI: Dashboard Mahasiswa untuk MyBest & SIAKAD";
 export const SITE_DESCRIPTION =
-  "Akses SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita, dan Repository UBSI dalam satu dashboard mahasiswa. Cek jadwal, absen, tugas, dan nilai.";
+  "Akses SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita, Repository, dan E-Journal UBSI dalam satu dashboard mahasiswa. Cek jadwal, absen, tugas, ujian, dan nilai.";
 
 export function buildPageMetadata({
   title,
@@ -74,7 +74,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Bisa dipakai buat apa aja?",
-    a: "Lihat jadwal kuliah, presensi kehadiran, tugas dan deadline, kuis dan ujian online, bahan ajar dosen, unduh 5 paket bahan ajar resmi (Slide, Modul, Silabus, RPS, RTM), nilai dan KHS/KRS, berita kampus, cari buku fisik di perpustakaan, hingga eksplorasi repositori skripsi. Ada juga pengingat otomatis ke notifikasi HP, Discord, atau Telegram.",
+    a: "Lihat jadwal kuliah, presensi dan kuesioner presensi, tugas dan deadline, kuis (termasuk essay) dan ujian online, forum diskusi, unduh 5 paket bahan ajar resmi (Slide, Modul, Silabus, RPS, RTM), nilai UTS/UAS/HER, KHS/KRS, berita kampus, cari buku di perpustakaan, repository skripsi, hingga artikel 23 jurnal ilmiah UBSI. Ada juga ruang Komunitas antarmahasiswa dan pengingat otomatis ke notifikasi HP, Discord, atau Telegram.",
   },
   {
     q: "Gratis nggak?",
