@@ -13,7 +13,7 @@ Universal Model Context Protocol (MCP) Server untuk ekosistem akademik Universit
   https://api.muaraai.com/v1/mira/mcp
   ```
 - **Port Produksi Lokal (VPS)**: `127.0.0.1:8350/mcp`
-- **Total Tools Aktif**: **42 Tools** (semua akademik, satu namespace `mira_*`).
+- **Total Tools Aktif**: **46 Tools** (semua akademik, satu namespace `mira_*`).
 - **Keamanan & Isolasi**:
   - Multi-tenant berbasis **Personal API Key** (`muara_mira_<hex>` atau legacy `muara_ubsi_<hex>`) atau **Session Token** (Redis AES-256-GCM).
   - Setiap agent hanya memiliki akses ke akun mahasiswa yang sesuai dengan key-nya.
@@ -112,7 +112,7 @@ Detail referensi agent tersedia di [`skills/mira-mcp/SKILL.md`](../skills/mira-m
 
 ---
 
-## 4. Katalog 42 Tool Akademik
+## 4. Katalog 46 Tool Akademik
 
 Setiap tool akademik terdaftar sekali dengan nama `mira_*`. Alias lama sudah dihapus; klien yang masih memakai nama lama akan mendapat error tool tidak dikenal dan perlu mengganti namanya.
 
@@ -213,7 +213,7 @@ Katalog: https://skills.sh/muaraai/mira
 - Endpoint URL: https://api.muaraai.com/v1/mira/mcp
 - Header HTTP: Authorization: Bearer muara_mira_YOUR_KEY
 
-3. Aturan Wajib 42 Tools `mira_*`:
+3. Aturan Wajib 46 Tools `mira_*`:
 - Gunakan namespace tunggal `mira_*` (alias lama `ubsi_*` sudah dihapus).
 - Untuk fitur MyBest (tugas, presensi, materi, diskusi), panggil `mira_get_courses` terlebih dahulu untuk memperoleh token terenkripsi Laravel (`eyJ...`).
 - 14 tool SIAKAD bersifat opsional. Jika muncul error `SIAKAD_RELINK_REQUIRED`, arahkan saya menautkan ulang SIAKAD di https://mira.muaraai.com/dashboard/sesi.

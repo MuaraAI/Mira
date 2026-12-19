@@ -43,6 +43,11 @@ const PORTALS: PortalSummary[] = [
     host: "repository.bsi.ac.id",
     scope: "Publikasi riset dan skripsi",
   },
+  {
+    name: "E-Journal",
+    host: "ejournal.bsi.ac.id",
+    scope: "Artikel 23 jurnal ilmiah UBSI",
+  },
 ];
 
 interface FlowStep {
@@ -109,10 +114,10 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
                 id="cara-pakai-title"
                 className="mt-2.5 text-[clamp(1.5rem,3.2vw,2.2rem)] leading-[1.18] tracking-[-0.005em] text-foreground"
               >
-                Bagaimana Mira menyatukan enam portal kampus
+                Bagaimana Mira menyatukan tujuh portal kampus
               </h2>
               <p className="mt-3.5 text-[13.5px] leading-[1.7] tracking-[0.012em] text-secondary sm:mt-4 sm:text-[14.5px]">
-                Layanan kuliah UBSI (BSI) tersebar di enam alamat berbeda. Mira dari Muara AI
+                Layanan kuliah UBSI (BSI) tersebar di tujuh alamat berbeda. Mira dari Muara AI
                 (sebelumnya dikenal sebagai UBSI API / Mira API) menggabungkannya ke dalam satu sesi
                 7 hari, memperbarui login kampus secara otomatis saat kedaluwarsa, dan menyimpan
                 cadangan data ketika server kampus sedang sibuk.

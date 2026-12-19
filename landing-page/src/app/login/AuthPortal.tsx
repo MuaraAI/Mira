@@ -691,7 +691,7 @@ export function AuthPortal({ initialView = "login" }: { initialView?: AuthView }
 
         <div className="relative z-10 flex items-center justify-between border-t-[1px] border-white/15 pt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-[#CBE0EE]">
           <span>Mira · Muara AI · UBSI</span>
-          <span className="text-white/60">Satu Login · 6 Layanan</span>
+          <span className="text-white/60">Satu Login · 7 Layanan</span>
         </div>
       </aside>
 

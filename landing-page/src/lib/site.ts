@@ -70,7 +70,7 @@ export function buildBreadcrumbJsonLd(items: { name: string; path: string }[]) {
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "Ini apa sih?",
-    a: "Mira (sebelumnya dikenal sebagai UBSI API / Mira API) adalah platform terpadu untuk mengakses 6 layanan kampus Universitas Bina Sarana Informatika / UBSI (BSI) sekaligus: SIAKAD (students.bsi.ac.id), MyBest Elearning (elearning.bsi.ac.id), Ujian Online (ujiankampusa.bsi.ac.id), Perpustakaan OPAC (elibrary.bsi.ac.id), Berita Resmi (news.bsi.ac.id), dan Repository Skripsi/Riset (repository.bsi.ac.id) di satu tempat. Proyek independen non-komersial dari komunitas Muara AI, bukan aplikasi resmi UBSI.",
+    a: "Mira (sebelumnya dikenal sebagai UBSI API / Mira API) adalah platform terpadu untuk mengakses 7 layanan kampus Universitas Bina Sarana Informatika / UBSI (BSI) sekaligus: SIAKAD (students.bsi.ac.id), MyBest Elearning (elearning.bsi.ac.id), Ujian Online (ujiankampusa.bsi.ac.id), Perpustakaan OPAC (elibrary.bsi.ac.id), Berita Resmi (news.bsi.ac.id), Repository Skripsi/Riset (repository.bsi.ac.id), dan E-Journal (ejournal.bsi.ac.id) di satu tempat. Proyek independen non-komersial dari komunitas Muara AI, bukan aplikasi resmi UBSI.",
   },
   {
     q: "Bisa dipakai buat apa aja?",
@@ -86,7 +86,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Gimana cara pakai REST API, MCP, dan Agent Skills?",
-    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 42 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
+    a: `Masuk ke dashboard, buat Personal API Key, lalu kirim lewat header Authorization: Bearer. Panduan pengembang, prompt siap pakai, dan contoh kode ada di ${SITE_URL}/developers, katalog endpoint JSON ada di ${API_DOCS_URL}, server MCP 46 tools tersedia di ${MCP_URL}, dan Agent Skills resmi bisa dipasang dengan "npx skills add MuaraAI/Mira" (https://skills.sh/muaraai/mira).`,
   },
   {
     q: "Bisa dipakai di HP?",

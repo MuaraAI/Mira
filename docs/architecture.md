@@ -198,7 +198,7 @@ UBSI-API/ (Repo: MuaraAI/Mira)
 │   └── smoke.py               # Live verification CLI tool (auth-aware)
 ├── skills/
 │   ├── mira/SKILL.md          # Router Agent Skill utama
-│   ├── mira-mcp/              # Playbook 42 MCP tools mira_* + references/tools.md
+│   ├── mira-mcp/              # Playbook 46 MCP tools mira_* + references/tools.md
 │   ├── mira-api/              # Integrasi REST API + references/endpoints.md
 │   ├── mira-backend/          # Playbook kontributor FastAPI, scraper & dual-DB
 │   └── mira-web/              # Playbook kontributor Next.js 15, desain & SEO

@@ -6,7 +6,7 @@ license: AGPL-3.0
 
 # Mira MCP Server (`mira_*`)
 
-Server Model Context Protocol (MCP) Mira menyediakan **42 tools akademik** terisolasi per mahasiswa melalui namespace tunggal `mira_*` (transport Streamable HTTP; alias lama `ubsi_*` sudah dihapus).
+Server Model Context Protocol (MCP) Mira menyediakan **46 tools akademik** terisolasi per mahasiswa melalui namespace tunggal `mira_*` (transport Streamable HTTP; alias lama `ubsi_*` sudah dihapus).
 
 ## Endpoint & Autentikasi
 
@@ -17,7 +17,7 @@ Server Model Context Protocol (MCP) Mira menyediakan **42 tools akademik** teris
 ## Aturan Wajib Pemanggilan Tools
 
 1. **Selalu mulai dari `mira_get_courses` untuk fitur MyBest:** modul tugas, presensi, materi, dan forum diskusi memakai token Laravel terenkripsi (`eyJ...`: `token_absen`, `token_assignment`, `token_diskusi`, `token_learning`). Ambil token dari `mira_get_courses` sebelum memanggil tool turunan.
-2. **SIAKAD bersifat opsional:** 12 tool `mira_*` SIAKAD (seperti `mira_get_profile`, `mira_get_khs`, `mira_get_krs`) hanya aktif bila pengguna sudah menautkan akun `students.bsi.ac.id` di menu **Sesi & Keamanan**.
+2. **SIAKAD bersifat opsional:** 14 tool `mira_*` SIAKAD (seperti `mira_get_profile`, `mira_get_khs`, `mira_get_krs`) hanya aktif bila pengguna sudah menautkan akun `students.bsi.ac.id` di menu **Sesi & Keamanan**.
 3. **Gerbang Keamanan `[WRITE]` (WAJIB):** Jangan pernah memanggil tool mutasi berikut tanpa persetujuan eksplisit mahasiswa pada percakapan berjalan:
    - `mira_submit_presence`
    - `mira_submit_assignment` & `mira_upload_assignment`
@@ -38,4 +38,4 @@ Server Model Context Protocol (MCP) Mira menyediakan **42 tools akademik** teris
 
 ## Referensi Lengkap
 
-Baca [references/tools.md](references/tools.md) untuk daftar lengkap 42 tools `mira_*` beserta parameter dan snippet konfigurasi **Claude Code**, **Cursor**, **Codex CLI**, **Hermes Agent**, serta **Claude Desktop**.
+Baca [references/tools.md](references/tools.md) untuk daftar lengkap 46 tools `mira_*` beserta parameter dan snippet konfigurasi **Claude Code**, **Cursor**, **Codex CLI**, **Hermes Agent**, serta **Claude Desktop**.

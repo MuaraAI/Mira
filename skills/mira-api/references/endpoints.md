@@ -95,7 +95,7 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 
 | Method & Path | Fungsi |
 |---|---|
-| `GET/POST /v1/channels` · `DELETE /v1/channels/{channel_id}` | CRUD webhook notifikasi personal (Discord / Telegram / Custom, maks 5) |
+| `GET/POST /v1/channels` · `PATCH`/`DELETE /v1/channels/{channel_id}` | CRUD webhook notifikasi personal (Discord / Telegram / Custom, maks 5). `POST`, `PATCH`, dan `/test` wajib sesi dashboard; Personal API Key dibalas `403` |
 | `POST /v1/channels/{channel_id}/test` · `POST /v1/channels/trigger-reminder` | Uji kirim webhook · picu pengingat kelas/tugas |
-| `/v1/notifications/pwa/vapid-key` · `/subscribe` · `/categories` | Langganan Web Push RFC 8291 VAPID & preferensi kategori |
+| `/v1/notifications/pwa/vapid-key` · `/subscribe` · `/categories` | Langganan Web Push RFC 8291 VAPID & preferensi kategori (`/subscribe` wajib sesi dashboard) |
 | `/v1/social/me` · `/inbox` · `/spaces` · `/dms` · `/stream` | Ruang komunitas, DM, profil komunitas, & SSE realtime (khusus Session Token) |
