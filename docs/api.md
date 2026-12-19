@@ -1301,7 +1301,7 @@ Tipe event: `message.created` (dengan flag `mentioned`), `message.updated` (fiel
 
 ## 10. Model Context Protocol (MCP) Server
 
-Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **46 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
+Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **47 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
 - Endpoint: `https://api.muaraai.com/v1/mira/mcp`
 - Authentication: `Authorization: Bearer muara_mira_<key>` (prefix lama `muara_ubsi_<key>` masih diterima agar key yang sudah beredar tetap berlaku)
 - Agent Skills (`skills.sh`): `npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api` ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira))

@@ -13,9 +13,9 @@ import { API_BASE_URL, API_DOCS_URL, GITHUB_URL, MCP_URL, SKILLS_URL } from "@/l
 import { buildBreadcrumbJsonLd, buildPageMetadata, SITE_URL } from "@/lib/site";
 
 export const metadata = buildPageMetadata({
-  title: "REST API, MCP Server & Agent Skills UBSI (46 Tools)",
+  title: "REST API, MCP Server & Agent Skills UBSI (47 Tools)",
   description:
-    "Dokumentasi pengembang Mira UBSI: integrasikan REST API akademik, server MCP 46 tools mira_*, dan Agent Skills resmi (npx skills add MuaraAI/Mira) untuk AI agent serta bot mahasiswa.",
+    "Dokumentasi pengembang Mira UBSI: integrasikan REST API akademik, server MCP 47 tools mira_*, dan Agent Skills resmi (npx skills add MuaraAI/Mira) untuk AI agent serta bot mahasiswa.",
   path: "/developers",
 });
 
@@ -27,9 +27,9 @@ const breadcrumbJsonLd = buildBreadcrumbJsonLd([
 const techArticleJsonLd = {
   "@context": "https://schema.org",
   "@type": "TechArticle",
-  headline: "REST API, MCP Server & Agent Skills Mira UBSI (46 Tools)",
+  headline: "REST API, MCP Server & Agent Skills Mira UBSI (47 Tools)",
   description:
-    "Panduan autentikasi Personal API Key, contoh pemanggilan REST API, konfigurasi MCP Streamable HTTP untuk AI agent, instalasi Agent Skills di skills.sh, serta katalog 46 tools mira_*.",
+    "Panduan autentikasi Personal API Key, contoh pemanggilan REST API, konfigurasi MCP Streamable HTTP untuk AI agent, instalasi Agent Skills di skills.sh, serta katalog 47 tools mira_*.",
   url: `${SITE_URL}/developers`,
   inLanguage: "id-ID",
   author: { "@id": `${SITE_URL}/#organization` },
@@ -101,6 +101,7 @@ const TOOL_GROUPS = [
       { id: "mira_search_library", desc: "Cari stok buku fisik dan nomor rak di katalog OPAC perpustakaan UBSI." },
       { id: "mira_get_news", desc: "Berita resmi kampus terbaru dari news.bsi.ac.id." },
       { id: "mira_get_repository", desc: "Pencarian riset, skripsi, dan publikasi ilmiah EPrints repository.bsi.ac.id." },
+      { id: "mira_get_ejournal", desc: "Daftar 23 jurnal ilmiah UBSI, artikel per jurnal dengan pencarian, dan detail artikel (abstrak, DOI, PDF)." },
     ],
   },
   {
@@ -145,7 +146,7 @@ export default function DevelopersPage() {
         <p className="mt-3 text-sm leading-relaxed text-secondary sm:text-base">
           Mira API (sebelumnya dikenal sebagai UBSI API / BSI API dari Muara AI) memudahkan Anda
           menghubungkan bot mahasiswa, skrip pengingat, atau AI agent seperti Claude Code, Cursor,
-          Codex, dan Hermes ke ekosistem akademik UBSI (BSI) melalui REST API dan 46 tools MCP dalam
+          Codex, dan Hermes ke ekosistem akademik UBSI (BSI) melalui REST API dan 47 tools MCP dalam
           satu namespace <code className="font-mono text-xs text-foreground">mira_*</code>.
         </p>
 
@@ -250,7 +251,7 @@ export default function DevelopersPage() {
               2. Hubungkan Server MCP ke AI Agent
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              Server MCP berjalan di port Streamable HTTP dan mengekspos 46 tools terisolasi per
+              Server MCP berjalan di port Streamable HTTP dan mengekspos 47 tools terisolasi per
               akun. Password kampus tetap terenkripsi di server dan tidak pernah dikirim ke model AI.
             </p>
             <div className="mt-4 space-y-4">
@@ -280,7 +281,7 @@ export default function DevelopersPage() {
               id="dev-tools"
               className="font-display text-xl font-bold tracking-tight text-foreground"
             >
-              3. Katalog 46 Tools MCP Akademik (mira_*)
+              3. Katalog 47 Tools MCP Akademik (mira_*)
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
               Seluruh fungsi read dan write memakai namespace tunggal <code className="font-mono text-xs">mira_*</code>.
