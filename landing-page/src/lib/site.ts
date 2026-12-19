@@ -4,8 +4,8 @@ import { API_DOCS_URL, GITHUB_URL, MCP_URL } from "@/lib/public-links";
 /** Identitas situs: satu sumber untuk metadata, JSON-LD, robots, sitemap, dan llms.txt. */
 export const SITE_URL = "https://mira.muaraai.com";
 export const SITE_NAME = "Mira";
-export const SITE_TAGLINE = "Dashboard Mahasiswa untuk MyBest & SIAKAD UBSI";
-export const SITE_TITLE = "Mira UBSI: Dashboard Mahasiswa untuk MyBest & SIAKAD";
+export const SITE_TAGLINE = "Dashboard Mahasiswa untuk MyBest, SIAKAD & Semua Layanan Kampus UBSI";
+export const SITE_TITLE = "Mira UBSI: Dashboard Mahasiswa untuk Semua Layanan Kampus";
 export const SITE_DESCRIPTION =
   "Akses SIAKAD, MyBest, Ujian Online, Perpustakaan OPAC, Berita, Repository, dan E-Journal UBSI dalam satu dashboard mahasiswa. Cek jadwal, absen, tugas, ujian, dan nilai.";
 

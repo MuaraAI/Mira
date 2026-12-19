@@ -20,7 +20,10 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "NIM (ID mahasiswa): untuk mengidentifikasi sesi dan data akademik Anda. Disimpan di Redis (sesi) dan SQLite (API key, tautan kanonis SIAKAD, channel notifikasi, langganan PWA push).",
       "Password kampus (SIAKAD dan MyBest): dipakai untuk verifikasi saat login atau saat menautkan SIAKAD, lalu disimpan terenkripsi agar server bisa login ulang ke portal kampus: salinan sesi di Redis (AES-256-GCM) dan tautan kanonis SIAKAD di SQLite (Fernet, satu baris per NIM). Tidak pernah dikirim kembali ke browser dan tidak pernah ditulis sebagai teks biasa.",
-      "Data akademik (jadwal, nilai, KHS, KRS, kartu ujian, presensi, tugas, bahan ajar): ditampilkan hanya kepada Anda dan disimpan sementara di cache Redis dengan TTL berjenjang (10 menit sampai 2 jam). Tidak pernah ditulis ke disk.",
+      "Data akademik (jadwal, nilai, KHS, KRS, ujian, presensi, tugas, bahan ajar): ditampilkan hanya kepada Anda dan disimpan sementara di cache Redis. Salinan segar berlaku 10 menit sampai 2 jam; salinan cadangan terakhir disimpan hingga 7 hari agar dashboard tetap bisa tampil saat portal kampus sedang gangguan. Berkas unduhan (PDF soal, materi) hanya ditahan di memori server paling lama 90 detik. Data akademik tidak disimpan ke database permanen.",
+      "Data Komunitas (username, nama tampilan, bio, foto profil dan banner, ruang, pesan, reaksi, status online): disimpan di database Komunitas (Supabase Postgres) dan gambar di disk server, karena memang untuk dilihat anggota percakapan atau ruang yang Anda ikuti.",
+      "Log keamanan login: waktu login berhasil terakhir dan alamat IP yang disamarkan, disimpan 3 hari untuk mendeteksi penyalahgunaan.",
+      "Statistik penggunaan anonim: NIM diubah menjadi hash HMAC sebelum dihitung, lalu hanya jumlah pengguna, permintaan, cabang kampus, dan program studi yang ditampilkan secara agregat.",
       "Konfigurasi webhook (Discord/Telegram): Anda yang isi sendiri di dashboard, disimpan terenkripsi (Fernet) di SQLite untuk fitur notifikasi yang Anda aktifkan. Nilai rahasia seperti token bot hanya ditampilkan tersamarkan di dashboard.",
       "Metadata Personal API Key: hanya hash-nya yang disimpan. Key utuh ditampilkan tepat satu kali saat dibuat.",
     ],
@@ -31,13 +34,13 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Enkripsi AES-256-GCM: seluruh payload sesi (termasuk password kampus) dienkripsi dengan kunci 256-bit turunan dari master key server. Dump Redis hanya menghasilkan ciphertext, dan perubahan sembarang langsung ditolak oleh auth tag.",
       "Zero plaintext: password tidak pernah muncul di log, respons API, atau browser Anda setelah login.",
       "Cookie aman: sesi browser memakai cookie HttpOnly, Secure, SameSite=Lax yang tidak bisa dibaca JavaScript halaman.",
-      "Rate limiting: login dibatasi 5 percobaan per menit per NIM; API dibatasi 60 permintaan per menit per klien.",
+      "Rate limiting: login dibatasi 10 percobaan per menit per IP dan 5 per menit per kombinasi IP + NIM; API dibatasi 60 permintaan per menit per klien.",
     ],
   },
   {
     title: "3. Yang Terjadi di Browser Anda",
     body: [
-      "Dashboard menyimpan cache kecil di memori tab (3 menit) agar perpindahan halaman instan dan server kampus tidak dilewati berulang kali.",
+      "Dashboard menyimpan cache data di memori tab (3 menit) dan di penyimpanan browser (hingga 12 jam untuk data yang jarang berubah) agar halaman langsung tampil dan server kampus tidak dibebani berulang kali. Pratinjau berkas ditahan di memori tab, maksimal 40 MB.",
       "Logout (perangkat ini atau semua perangkat) langsung membersihkan cache tersebut, jadi pengguna berikutnya di browser yang sama tidak bisa melihat data Anda.",
       "Token fallback untuk skrip bisa tersimpan di localStorage browser Anda; logout atau bersih-bersih data browser menghapusnya.",
     ],
@@ -57,6 +60,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Kadaluarsa otomatis: sesi mati setelah 7 hari tanpa aktivitas (sliding, diperpanjang selama akun dipakai).",
       "Cache akademik: transien, habis dalam 10 menit sampai 2 jam, tidak pernah disimpan permanen.",
       "API key: mencabut key menghapusnya dari database seketika.",
+      "Komunitas: pesan tersimpan sampai dihapus. Foto yang diunggah tetapi tidak dipasang ke profil atau ruang dihapus otomatis setelah 24 jam.",
+      "Backup: database SQLite (akun, tautan SIAKAD terenkripsi, API key, channel) dan gambar Komunitas dicadangkan 4 kali sehari, disimpan 14 hari di server dan 30 hari di Google Drive. Data yang sudah Anda hapus ikut hilang dari backup setelah masa simpan tersebut.",
     ],
   },
   {
@@ -99,8 +104,8 @@ export default function PrivacyPage() {
           Kebijakan Privasi
         </h1>
         <p className="mt-2 text-sm text-secondary">
-          Berlaku sejak 18 Oktober 2026. Mencakup Mira, dashboard di
-          mira.muaraai.com, dan gateway API di api.muaraai.com.
+          Berlaku sejak 18 Oktober 2026, diperbarui 19 Desember 2026. Mencakup
+          Mira, dashboard di mira.muaraai.com, dan gateway API di api.muaraai.com.
         </p>
 
         <div className="mt-8 space-y-8">
@@ -154,7 +159,11 @@ export default function PrivacyPage() {
               >
                 github.com/MuaraAI/Mira
               </a>
-              .
+              . Celah keamanan dilaporkan secara privat lewat{" "}
+              <Link href="/security" className="text-[#0369A1] font-semibold hover:underline">
+                mira.muaraai.com/security
+              </Link>
+              , jangan lewat issue publik.
             </p>
           </section>
         </div>

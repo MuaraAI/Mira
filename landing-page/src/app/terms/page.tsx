@@ -25,7 +25,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "2. Layanan yang Kami Sediakan",
     body: [
-      "Dashboard mahasiswa: ringkasan akademik, jadwal, tugas, presensi, bahan ajar, nilai dan KHS, KRS, kartu ujian, berita kampus, dan pencarian perpustakaan.",
+      "Dashboard mahasiswa untuk 7 layanan kampus: jadwal, tugas, kuis, presensi, bahan ajar, diskusi, nilai, KHS, KRS, ujian online, berita kampus, perpustakaan, repository, dan E-Journal.",
+      "Komunitas: ruang obrolan antarmahasiswa, pesan langsung, dan profil publik.",
       "REST API dan MCP Server untuk otomasi pribadi (bot, skrip, AI agent) memakai Personal API Key milik Anda.",
       "Notifikasi webhook opsional ke Discord, Telegram, atau endpoint pribadi yang Anda daftarkan.",
     ],
@@ -37,14 +38,16 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Larangan otomasi akademik terlarang: fitur tulis hanya boleh dipakai untuk akun Anda sendiri dan tetap mengikuti alur resmi kampus. Memakai API untuk memanipulasi presensi, mengerjakan atau mengumpulkan kuis dan tugas secara otomatis tanpa Anda yang benar-benar mengerjakannya, atau aktivitas lain yang melanggar regulasi akademik kampus dilarang keras dan berakibat pemblokiran permanen.",
       "Dilarang menyalahgunakan infrastruktur: tidak boleh melakukan scraping massal, menjual kembali akses API, mencoba menembus rate limit, menyerang endpoint, atau membebani server kampus melalui layanan ini.",
       "Dilarang menyebarkan malware, konten ilegal, atau memanfaatkan webhook untuk spam.",
+      "Di Komunitas: dilarang melecehkan, mengancam, menyebarkan data pribadi orang lain, menyamar sebagai orang lain, atau spam. Pemilik dan admin ruang bertanggung jawab atas pengelolaan ruangnya.",
     ],
   },
   {
     title: "4. Batas Layanan",
     body: [
-      "Login: maksimum 5 percobaan per menit per NIM.",
+      "Login: maksimum 10 percobaan per menit per IP dan 5 per menit per kombinasi IP + NIM.",
       "API: maksimum 60 permintaan per menit per klien (Master Key internal dikecualikan).",
-      "Personal API Key: maksimum 5 key aktif per akun; webhook: maksimum 5 channel aktif per akun.",
+      "Personal API Key: maksimum 5 key aktif per akun; webhook: maksimum 5 channel aktif per akun. Mendaftarkan channel notifikasi dan perangkat push hanya bisa dari dashboard, bukan lewat API Key.",
+      "Komunitas: unggah foto maksimum 10 per menit dan 30 per hari.",
       "Sesi aktif 7 hari dengan perpanjangan otomatis selama akun digunakan.",
     ],
   },
@@ -97,8 +100,8 @@ export default function TermsPage() {
           Syarat dan Ketentuan Layanan
         </h1>
         <p className="mt-2 text-sm text-secondary">
-          Berlaku sejak 18 Oktober 2026. Dibuat untuk melindungi Anda, sesama
-          mahasiswa, dan server kampus.
+          Berlaku sejak 18 Oktober 2026, diperbarui 19 Desember 2026. Dibuat untuk
+          melindungi Anda, sesama mahasiswa, dan server kampus.
         </p>
 
         <div className="mt-8 space-y-8">
@@ -142,6 +145,10 @@ export default function TermsPage() {
               >
                 admin@muaraai.com
               </a>
+              . Temukan celah keamanan? Laporkan secara privat lewat{" "}
+              <Link href="/security" className="text-[#0369A1] font-semibold hover:underline">
+                mira.muaraai.com/security
+              </Link>
               .
             </p>
           </section>

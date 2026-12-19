@@ -172,6 +172,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/security" className={LINK_CLASS}>
+                  Lapor Celah Keamanan
+                </Link>
+              </li>
+              <li>
                 <a href="mailto:admin@muaraai.com" className={`${LINK_CLASS} break-all`}>
                   <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   admin@muaraai.com

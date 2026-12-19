@@ -55,6 +55,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        // Lapor celah keamanan secara privat lewat GitHub Security Advisories.
+        source: "/security",
+        destination: "https://github.com/MuaraAI/Mira/security/advisories/new",
+        permanent: false,
+      },
+      {
         source: "/:path*",
         has: [
           {
