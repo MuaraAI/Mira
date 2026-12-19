@@ -493,7 +493,6 @@ def test_migration_adds_columns_to_legacy_db(tmp_path, monkeypatch):
     init_social_db()
     init_social_db()  # idempoten
     conn = sqlite3.connect(legacy)
-    cols = {r[1] for r in conn.execute("PRAGMA table_info(social_profiles)")}
     assert {r[1] for r in conn.execute("PRAGMA table_info(social_profiles)")} >= {"avatar", "banner", "is_online"}
     assert "last_opened_at" in {r[1] for r in conn.execute("PRAGMA table_info(social_participants)")}
     conn.close()
@@ -544,3 +543,21 @@ async def test_private_spaces_hidden_from_discover_and_public_join_blocked():
     # Privat hanya lewat link undangan.
     assert (await budi.post(f"/v1/social/spaces/{private['id']}/join")).status_code == 404
     assert (await budi.post("/v1/social/spaces/join", json={"invite_code": private["invite_code"]})).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_only_owner_can_make_space_public():
+    ayu, budi = await _user("ayu"), await _user("budi")
+    space = (await ayu.post("/v1/social/spaces", json={"name": "Kelas Privat"})).json()["data"]["space"]
+    await budi.post("/v1/social/spaces/join", json={"invite_code": space["invite_code"]})
+    await ayu.patch(f"/v1/social/spaces/{space['id']}/members/budi", json={"role": "admin"})
+    url = f"/v1/social/spaces/{space['id']}"
+
+    # Admin tidak bisa membuka ruang privat (riwayat jadi terbaca siapa saja).
+    denied = await budi.patch(url, json={"is_public": True})
+    assert denied.status_code == 403
+    # Admin tetap bisa edit biasa, termasuk form yang mengirim ulang is_public saat ini.
+    assert (await budi.patch(url, json={"name": "Kelas Baru", "is_public": False})).status_code == 200
+    # Owner boleh membuka; setelah publik, admin mengirim ulang is_public=true tetap lolos.
+    assert (await ayu.patch(url, json={"is_public": True})).status_code == 200
+    assert (await budi.patch(url, json={"name": "Kelas Publik", "is_public": True})).status_code == 200

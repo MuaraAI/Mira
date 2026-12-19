@@ -33,6 +33,7 @@ ROLES = ("owner", "admin", "member")
 ROLE_RANK = {"owner": 3, "admin": 2, "member": 1}
 
 MAX_BODY = 2000
+MAX_CARD_PAYLOAD = 2048
 MAX_OWNED_SPACES = 10
 MAX_JOINED_SPACES = 50
 MAX_CHANNELS = 20
@@ -516,8 +517,7 @@ def _require_media(media_id: Optional[str]) -> Optional[str]:
         return None
     # Preset maskot resmi Mura (disajikan langsung oleh landing page publik).
     if media_id.startswith("/avatars/mura/"):
-        filename = media_id.split("/")[-1]
-        if filename in MURA_AVATAR_FILES:
+        if media_id.removeprefix("/avatars/mura/") in MURA_AVATAR_FILES:
             return media_id
         raise SocialError("MEDIA_NOT_FOUND", "Preset maskot tidak dikenali", 404)
     if media.path_for(media_id) is None:
@@ -535,9 +535,9 @@ def set_profile_media(nim: str, changes: dict[str, Optional[str]]) -> Outcome:
     """`changes` hanya berisi field yang dikirim klien: {"avatar": id|None, "banner": id|None}."""
     with transaction() as conn:
         me = _require_profile(conn, nim)
-        for field, sql in _PROFILE_MEDIA_SQL.items():
-            if field in changes:
-                conn.execute(sql, (_require_media(changes[field]), nim))
+        for key, sql in _PROFILE_MEDIA_SQL.items():
+            if key in changes:
+                conn.execute(sql, (_require_media(changes[key]), nim))
         row = conn.execute("SELECT * FROM social_profiles WHERE nim = ?", (nim,)).fetchone()
         profile = _public_profile(row)
         audience = _presence_audience(conn, nim)
@@ -825,6 +825,10 @@ def update_space(
                 (_clean(description, 200, "Deskripsi"), space_id),
             )
         if is_public is not None:
+            # Membuka ruang membuat seluruh riwayat terbaca siapa saja: khusus owner.
+            was_public = conn.execute("SELECT is_public FROM social_spaces WHERE id = ?", (space_id,)).fetchone()["is_public"]
+            if is_public and not was_public and ROLE_RANK.get(role or "member", 1) < ROLE_RANK["owner"]:
+                raise SocialError("FORBIDDEN", "Hanya owner yang bisa menjadikan ruang publik", 403)
             conn.execute("UPDATE social_spaces SET is_public = ? WHERE id = ?", (bool(is_public), space_id))
         if campus_branch is not None:
             branch = _clean(campus_branch, 80, "Cabang kampus") if campus_branch else None
@@ -960,9 +964,9 @@ _SPACE_MEDIA_SQL = {
 def set_space_media(nim: str, space_id: int, changes: dict[str, Optional[str]]) -> Outcome:
     with transaction() as conn:
         role = _require_space_role(conn, space_id, nim, "admin")
-        for field, sql in _SPACE_MEDIA_SQL.items():
-            if field in changes:
-                conn.execute(sql, (_require_media(changes[field]), space_id))
+        for key, sql in _SPACE_MEDIA_SQL.items():
+            if key in changes:
+                conn.execute(sql, (_require_media(changes[key]), space_id))
         detail = _space_detail(conn, space_id, role)
         return Outcome(detail, [Event("space.updated", _space_members(conn, space_id), {"space_id": space_id})])
 
@@ -1264,6 +1268,8 @@ def send_message(
     text = _clean_body(body)
     c_type = card_type if card_type in ("none", "nilai", "jadwal", "tugas") else "none"
     c_json = json.dumps(card_payload or {}, separators=(",", ":"))
+    if len(c_json) > MAX_CARD_PAYLOAD:
+        raise SocialError("VALIDATION_ERROR", f"Data kartu maksimal {MAX_CARD_PAYLOAD} byte")
     nonce = _clean(encryption_nonce, 128, "Nonce") if is_encrypted and encryption_nonce else None
     with transaction() as conn:
         _require_profile(conn, nim)
@@ -1433,3 +1439,18 @@ def typing(nim: str, conversation_id: int) -> Outcome:
             "user": {"username": me["username"], "display_name": me["display_name"]},
         }
         return Outcome({"ok": True}, [Event("typing", recipients, payload)])
+
+
+def collect_media_garbage() -> int:
+    """GC berkas upload yatim: hanya avatar/banner profil dan ruang yang mereferensikan media."""
+    from app.social import media
+
+    with transaction() as conn:
+        referenced = {
+            r[col]
+            for sql in ("SELECT avatar, banner FROM social_profiles", "SELECT avatar, banner FROM social_spaces")
+            for r in conn.execute(sql).fetchall()
+            for col in ("avatar", "banner")
+            if r[col]
+        }
+    return media.collect_garbage(referenced)

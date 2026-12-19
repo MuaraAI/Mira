@@ -63,13 +63,34 @@ interface StandardQuestion {
   placeholder?: boolean;
 }
 
+// Ambil token kuis yang dititipkan halaman daftar kuis. Pindah ke sessionStorage tab ini
+// supaya reload tetap jalan, lalu hapus dari localStorage.
+function readQuizHandoff(ref: string): { token: string; quizUrl: string } {
+  const empty = { token: "", quizUrl: "" };
+  if (!ref || typeof window === "undefined") return empty;
+  const key = `mira:quiz:${ref}`;
+  const raw = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+  if (!raw) return empty;
+  sessionStorage.setItem(key, raw);
+  localStorage.removeItem(key);
+  try {
+    const parsed = JSON.parse(raw) as { token?: unknown; quizUrl?: unknown };
+    return {
+      token: typeof parsed.token === "string" ? parsed.token : "",
+      quizUrl: typeof parsed.quizUrl === "string" ? parsed.quizUrl : "",
+    };
+  } catch {
+    return empty;
+  }
+}
+
 function QuizRoomContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const mode = (searchParams.get("mode") || "simulasi") as "live" | "simulasi";
-  const token = searchParams.get("token") || "";
-  const quizUrl = searchParams.get("quiz_url") || "";
+  const quizRef = searchParams.get("ref") || "";
+  const { token, quizUrl } = useMemo(() => readQuizHandoff(quizRef), [quizRef]);
   const paketId = searchParams.get("paket_id") || DEFAULT_QUIZ_PACKAGE_ID;
   const simMeta = findQuizPackage(paketId);
   const paketTitle =
@@ -147,7 +168,7 @@ function QuizRoomContent() {
       } else {
         // Mode Live MyBest
         if (!token && !quizUrl) {
-          throw new Error("Token kuis tidak ditemukan dalam URL parameter.");
+          throw new Error("Token kuis tidak ditemukan. Buka ulang kuis dari halaman Kuis.");
         }
 
         const params = new URLSearchParams();

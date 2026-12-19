@@ -1148,9 +1148,9 @@ class PooledElibraryClient:
             ttl_seconds=ttl_seconds,
         )
 
-    async def _run(self, nim: str, fn):
+    async def _run(self, nim: str, fn, attempts: int = 3):
         try:
-            return await retry_async(fn, attempts=3, base_delay=1.0)
+            return await retry_async(fn, attempts=attempts, base_delay=1.0)
         except HTTPException as exc:
             detail = getattr(exc, "detail", None)
             if isinstance(detail, dict) and detail.get("code") in ("AUTH_EXPIRED", "AUTH_FAILED"):
@@ -1175,7 +1175,8 @@ class PooledElibraryClient:
     async def post_action(self, path: str, nim: str, password: str, data: Optional[dict[str, Any]] = None) -> Any:
         def _call():
             return self._pool.get(nim).post_action(path, nim, password, data=data)
-        return await self._run(nim, _call)
+        # Mutasi (booking/usulan/hapus): tanpa retry agar timeout tidak bikin submit ganda.
+        return await self._run(nim, _call, attempts=1)
 
     async def evict_idle(self) -> int:
         return await self._pool.evict_idle()

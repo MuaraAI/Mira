@@ -258,8 +258,12 @@ export default function KuisPage() {
   ) {
     const params = new URLSearchParams();
     params.set("mode", mode);
-    if (token) params.set("token", token);
-    if (quizUrl) params.set("quiz_url", quizUrl);
+    // Token kuis tidak ditaruh di URL (riwayat browser/log): titip ke storage, URL hanya membawa ref acak.
+    if (token || quizUrl) {
+      const ref = crypto.randomUUID();
+      localStorage.setItem(`mira:quiz:${ref}`, JSON.stringify({ token: token || "", quizUrl: quizUrl || "" }));
+      params.set("ref", ref);
+    }
     if (title) params.set("paket", title);
     if (paketId) params.set("paket_id", paketId);
     const url = `/dashboard/kuis/room?${params.toString()}`;

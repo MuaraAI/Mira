@@ -802,7 +802,7 @@ async def mira_search_library(
         if publisher:
             params["publisher"] = publisher
         res = await _api_get(
-            f"/v1/elibrary/filter/{filter_kind}",
+            f"/v1/elibrary/filter/{urllib.parse.quote(filter_kind, safe='')}",
             params=params,
             api_key=api_key,
             timeout=60.0,
@@ -810,7 +810,7 @@ async def mira_search_library(
         return _json_dumps(res)
     if item_id:
         res = await _api_get(
-            f"/v1/elibrary/item/{kind}/{item_id}",
+            f"/v1/elibrary/item/{urllib.parse.quote(kind, safe='')}/{urllib.parse.quote(item_id, safe='')}",
             api_key=api_key,
             timeout=60.0,
         )
@@ -842,10 +842,10 @@ async def mira_get_repository(
     api_key: Optional[str] = None,
 ) -> str:
     if item_id:
-        res = await _api_get(f"/v1/repository/item/{item_id}", api_key=api_key)
+        res = await _api_get(f"/v1/repository/item/{urllib.parse.quote(item_id, safe='')}", api_key=api_key)
         return _json_dumps(res)
     if browse:
-        path = f"/v1/repository/browse/{browse}"
+        path = f"/v1/repository/browse/{urllib.parse.quote(browse, safe='')}"
         params: dict[str, Any] = {"page": page}
         if value:
             params["id"] = value

@@ -9,12 +9,15 @@ dan isinya tidak pernah berubah untuk nama yang sama.
 import hashlib
 import os
 import re
+import time
 from pathlib import Path
-from typing import Optional
+from typing import Iterable, Optional
 
 from app.config import settings
 
 MAX_BYTES = {"avatar": 300_000, "banner": 800_000}
+MAX_UPLOADS_PER_DAY = 30
+GC_MIN_AGE_SECONDS = 24 * 3600
 MEDIA_ID_RE = re.compile(r"^[0-9a-f]{32}\.(webp|png|jpg)$")
 _CONTENT_TYPES = {"webp": "image/webp", "png": "image/png", "jpg": "image/jpeg"}
 
@@ -68,3 +71,19 @@ def path_for(media_id: str) -> Optional[Path]:
 
 def content_type(media_id: str) -> str:
     return _CONTENT_TYPES[media_id.rsplit(".", 1)[-1]]
+
+
+def collect_garbage(referenced: Iterable[str], min_age: int = GC_MIN_AGE_SECONDS) -> int:
+    """Hapus berkas yang tidak dipakai profil/ruang mana pun dan sudah lebih tua dari min_age."""
+    folder = media_dir()
+    if not folder.is_dir():
+        return 0
+    keep = set(referenced)
+    cutoff = time.time() - min_age
+    removed = 0
+    for path in folder.iterdir():
+        if path.name in keep or not path.is_file() or path.stat().st_mtime > cutoff:
+            continue
+        path.unlink(missing_ok=True)
+        removed += 1
+    return removed

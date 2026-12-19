@@ -29,7 +29,7 @@ ALLOWED_PUSH_HOST_SUFFIXES = (
     "fcm.googleapis.com",  # Android/Chrome
     "push.apple.com",  # Safari/iOS
     "notify.windows.com",  # Edge
-    "mozilla.com",  # Firefox (autopush)
+    "push.services.mozilla.com",  # Firefox (autopush)
 )
 
 
@@ -89,6 +89,15 @@ async def get_vapid_public_key():
 @router.post("/subscribe")
 async def subscribe_device(request: Request, body: SubscribeRequest):
     nim = _require_session_nim(request)
+    if getattr(request.state, "auth_type", None) != "session":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=error_response(
+                code="FORBIDDEN",
+                message="Daftar perangkat push hanya lewat session login dashboard",
+                module="pwa-push",
+            ),
+        )
     # Anti-SSRF: host wajib push service resmi (anti DNS-rebinding + anti internal host).
     # getaddrinfo blocking dijalankan di threadpool agar tidak membekukan event loop.
     if not _endpoint_allowed(body.endpoint) or not await asyncio.to_thread(

@@ -453,6 +453,25 @@ async def get_journals():
     )
 
 
+async def _require_known_journal(slug: str) -> None:
+    """Tolak slug di luar katalog agar slug acak tidak memicu crawl OAI ke kampus."""
+    if slug in EJournalClient.OAI_URL_BY_SLUG:
+        return
+    try:
+        catalog = (await get_journals())["data"]
+    except HTTPException:
+        return  # katalog gagal diambil: jangan blokir slug yang mungkin valid
+    if catalog and slug not in {j.get("slug") for j in catalog}:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=error_response(
+                code="JOURNAL_NOT_FOUND",
+                message="Jurnal tidak ditemukan atau tidak memiliki artikel.",
+                module="ejournal",
+            ),
+        )
+
+
 @router.get("/journals/{slug}/articles")
 async def get_journal_articles(
     slug: str = Path(..., pattern=r"^[A-Za-z0-9_-]+$"),
@@ -462,6 +481,7 @@ async def get_journal_articles(
 ):
     loop = asyncio.get_running_loop()
     normalized_slug = slug.lower()
+    await _require_known_journal(normalized_slug)
     response = await cached_endpoint(
         module="ejournal",
         name="journal-articles",

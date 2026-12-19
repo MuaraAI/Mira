@@ -83,7 +83,7 @@ Endpoint khusus Master Key untuk memvalidasi kredensial kampus secara langsung. 
 ### `POST /v1/auth/login`
 Login utama memvalidasi NIM dan password MyBest, membuat sesi Redis (sliding TTL 7 hari), lalu menerbitkan cookie `ubsi_session` dan bearer token.
 - **Access**: Public
-- **Rate Limit**: Maksimal 10 percobaan per menit per IP dan 5 per menit per NIM.
+- **Rate Limit**: Maksimal 10 percobaan per menit per IP dan 5 per menit per kombinasi IP + NIM (orang dari IP lain tidak bisa mengunci login NIM kamu).
 - **SIAKAD**: Login utama tidak menebak atau mewarisi password SIAKAD dari password MyBest. Hubungkan SIAKAD setelah login melalui `POST /v1/auth/credentials`.
 - **IP blacklist**: Pelanggaran batas per-IP memblokir endpoint selama 15 menit, lalu meningkat menjadi 1 jam dan 24 jam untuk pelanggaran berulang dalam 24 jam. Respons: `429 IP_BLACKLISTED`, `error.retry_after`, dan header `Retry-After`.
 - **CAPTCHA**: Puzzle geser MyBest diselesaikan server (template matching OpenCV + POST /verify-captcha, menghasilkan captcha_token) tanpa input pengguna. Setiap percobaan memakai tantangan baru, maksimal 3 kali; berhenti bila kampus menolak karena alasan selain CAPTCHA. Setelah seluruh percobaan gagal, endpoint membalas `401 CAPTCHA_INVALID`. (CAPTCHA gambar SIAKAD diselesaikan OCR ddddocr.)
@@ -1123,7 +1123,7 @@ Lists articles for one journal through the OJS OAI-PMH endpoint (`/index.php/ind
 - Item memuat `id`, `identifier`, `datestamp`, `journal_slug`, `set_spec`, `title`, `authors`, `subjects`, `keywords`, `abstract`, `publisher`, `date`, `types`, `formats`, `language`, `url`, `doi`, `pdf_url`, `sources`, `journal_name`, `issue`, `pages`, `issns`, `rights`.
 - Record `deleted` dari OAI dan metadata kosong dilewati; mojibake encoding diperbaiki; hasil diurutkan dari tanggal terbaru.
 - Jurnal `paradigma`, `insantek`, dan `justian` otomatis memakai OAI `jurnal.bsi.ac.id`.
-- **Error**: `404 JOURNAL_NOT_FOUND` bila set jurnal tidak ada atau tidak memiliki artikel.
+- **Error**: `404 JOURNAL_NOT_FOUND` bila slug tidak ada di katalog `GET /v1/ejournal/journals`, atau set jurnal tidak memiliki artikel.
 - **Cache TTL**: 1 jam (3600 detik).
 
 ### `GET /v1/ejournal/articles/{article_id}`
@@ -1137,7 +1137,7 @@ Retrieves one article metadata record via OAI `GetRecord` (`oai_dc`).
 
 ## 6. Webhook Notification Channels
 
-Manage personal student notification endpoints persisted in local SQLite WAL (`data/ubsi.db`). Seluruh konfigurasi channel (`url`, `bot_token`) dienkripsi **Fernet** at-rest dan di-mask pada respons dashboard (`GET /v1/channels`). Jalur mutasi (`POST`/`DELETE`) mewajibkan Session Token dashboard aktif.
+Manage personal student notification endpoints persisted in local SQLite WAL (`data/ubsi.db`). Seluruh konfigurasi channel (`url`, `bot_token`) dienkripsi **Fernet** at-rest dan di-mask pada respons dashboard (`GET /v1/channels`). Mendaftarkan, mengubah kategori, dan mengaktifkan channel (`POST`, `PATCH`, `POST /{id}/test`) wajib Session Token dashboard, bukan Personal API Key, agar key yang bocor tidak bisa memasang tujuan notifikasi permanen.
 
 ### `GET /v1/channels`
 Lists all active and inactive notification channels registered by the authenticated student (maximum 5 channels per NIM).
@@ -1272,7 +1272,7 @@ Chat ringan gabungan Discord (ruang + channel, role, @mention, reaksi) dan Teleg
 | `GET` | `/v1/social/spaces/discover?q=` | Jelajahi ruang publik |
 | `POST` | `/v1/social/spaces/join` | Gabung via kode atau link undangan |
 | `POST` | `/v1/social/spaces/{id}/join` · `/leave` · `/invite/reset` | Gabung publik, keluar, ganti link undangan (admin) |
-| `GET` / `PATCH` / `DELETE` | `/v1/social/spaces/{id}` | Detail, ubah (admin), hapus (owner) |
+| `GET` / `PATCH` / `DELETE` | `/v1/social/spaces/{id}` | Detail, ubah (admin; mengubah ruang privat jadi publik khusus owner), hapus (owner) |
 | `GET` | `/v1/social/spaces/{id}/members` | Anggota + role + status online |
 | `PATCH` / `DELETE` | `/v1/social/spaces/{id}/members/{username}` | Ubah role (owner, termasuk transfer kepemilikan) / keluarkan (admin) |
 | `POST` | `/v1/social/spaces/{id}/channels` | Tambah channel (admin, maks 20) |
@@ -1286,7 +1286,7 @@ Chat ringan gabungan Discord (ruang + channel, role, @mention, reaksi) dan Teleg
 | `POST` | `/v1/social/messages/{id}/reactions/{key}` | Toggle reaksi (22 key, mis. `heart`, `haha`, `fire`, `up`, `pray`, `party`; daftar lengkap di `app/social/service.py`) |
 | `POST` / `DELETE` | `/v1/social/messages/{id}/pin` | Sematkan / lepas (admin di channel, kedua pihak di DM) |
 | `GET` | `/v1/social/stream` | SSE realtime |
-| `POST` | `/v1/social/media` | Unggah avatar/banner (multipart `file` + `kind=avatar|banner`, WebP/PNG/JPEG, maks 300/800 KB) |
+| `POST` | `/v1/social/media` | Unggah avatar/banner (multipart `file` + `kind=avatar|banner`, WebP/PNG/JPEG, maks 300/800 KB, 10/menit dan 30/hari per NIM; berkas yang tidak dipasang ke profil/ruang dihapus otomatis setelah 24 jam) |
 | `GET` | `/v1/social/media/{id}` | Sajikan gambar (publik, nama = hash isi, cache immutable) |
 | `PATCH` | `/v1/social/me/media` · `/v1/social/spaces/{id}/media` | Pasang/hapus `avatar` & `banner` profil atau grup (admin); kirim hanya field yang diubah, `null` = hapus |
 | `GET` | `/v1/social/invites/{code}` | Preview link undangan (nama, foto, banner, jumlah anggota & online, sudah gabung atau belum) |
@@ -1329,4 +1329,4 @@ Status maintenance publik untuk frontend (tanpa data pribadi).
   ```json
   { "success": false, "error": { "code": "MAINTENANCE", "message": "...", "module": "maintenance", "reason": "..." } }
   ```
-  Pengecualian: NIM di `MAINTENANCE_WHITELIST_NIMS` (dipisah koma) tetap boleh login dan memakai dashboard. `/health`, `/v1/capabilities`, dan `/v1/maintenance` tetap terbuka.
+  Pengecualian: NIM di `MAINTENANCE_WHITELIST_NIMS` (dipisah koma) tetap boleh login dan memakai dashboard. Aturan yang sama berlaku untuk Personal API Key (termasuk MCP): key milik NIM di luar whitelist ikut dibalas `503`. `/health`, `/v1/capabilities`, dan `/v1/maintenance` tetap terbuka.

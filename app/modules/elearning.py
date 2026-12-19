@@ -39,7 +39,7 @@ from app.retry import retry_async
 from app.proxy import get_proxy
 from app.cache import WIB, cache
 from app.file_cache import serve_cached
-from app.router_helper import cached_endpoint
+from app.router_helper import _upstream_message, cached_endpoint
 
 router = APIRouter(prefix="/v1/elearning", tags=["elearning"])
 
@@ -3624,6 +3624,11 @@ async def download_exam_proof(
 ):
     """Download PDF bukti ujian resmi dari ujiankampusa.bsi.ac.id/cetak-ujian-pdf/{token}."""
     clean_token = extract_clean_token(token) or token.strip("/")
+    if not re.fullmatch(r"[A-Za-z0-9+/=_-]+", clean_token or ""):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_response(code="VALIDATION_ERROR", message="Token bukti ujian tidak valid", module="elearning"),
+        )
     nim, password = creds
     target_url = f"https://ujiankampusa.bsi.ac.id/cetak-ujian-pdf/{clean_token}"
 
@@ -4411,7 +4416,7 @@ async def submit_quiz_answer(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=error_response(
                 code="UPSTREAM_ERROR",
-                message=f"Gagal mengirim jawaban ke MyBest: {exc}",
+                message=f"Gagal mengirim jawaban ke MyBest: {_upstream_message('elearning', exc)}",
                 module="elearning",
             ),
         )
@@ -4485,7 +4490,7 @@ async def submit_quiz_essay_answer(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=error_response(
                 code="UPSTREAM_ERROR",
-                message=f"Gagal mengirim jawaban essay ke MyBest: {exc}",
+                message=f"Gagal mengirim jawaban essay ke MyBest: {_upstream_message('elearning', exc)}",
                 module="elearning",
             ),
         )
@@ -5548,7 +5553,7 @@ async def get_elearning_dashboard(creds: tuple[str, str] = Depends(require_elear
                 raise e
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=error_response(code="UPSTREAM_ERROR", message=str(e), module="elearning")
+                detail=error_response(code="UPSTREAM_ERROR", message=_upstream_message("elearning", e), module="elearning")
             )
 
     results = await asyncio.gather(
@@ -5565,7 +5570,11 @@ async def get_elearning_dashboard(creds: tuple[str, str] = Depends(require_elear
     errors: list[str] = []
     for item in results:
         if isinstance(item, Exception):
-            errors.append(str(item))
+            errors.append(
+                item.detail["error"]["message"]
+                if isinstance(item, HTTPException) and isinstance(item.detail, dict) and "error" in item.detail
+                else _upstream_message("elearning", item)
+            )
             continue
         name, response = item
         out_name = "courses" if name == "courses-v3" else name
