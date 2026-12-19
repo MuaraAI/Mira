@@ -2413,7 +2413,7 @@ class ElearningClient(UpstreamSession):
         return self.get_client().post(self.resolve_url(path), data=data, files=files, headers=req_headers)
 
     def download_file(self, url: str, nim: str, password: str) -> httpx.Response:
-        return self.authed_request("GET", url, nim, password)
+        return self.authed_request("GET", url, nim, password, max_bytes=_MAX_DOWNLOAD_BYTES)
 
     def _csrf_from_sch(self, nim: str, password: str) -> str:
         sch_res = self.authed_request("GET", "/sch", nim, password)
@@ -2426,11 +2426,12 @@ class ElearningClient(UpstreamSession):
             "id": token_id,
             "file": filename,
         }
-        resp = self.get_client().post(f"{self.BASE_URL}{endpoint}", data=post_data)
+        url = f"{self.BASE_URL}{endpoint}"
+        resp = self.capped_request("POST", url, _MAX_DOWNLOAD_BYTES, data=post_data)
         if is_logged_out_response(resp):
             # Sesi habis di antara ambil CSRF dan download: login ulang + CSRF baru.
             post_data["_token"] = self._csrf_from_sch(nim, password)
-            resp = self.get_client().post(f"{self.BASE_URL}{endpoint}", data=post_data)
+            resp = self.capped_request("POST", url, _MAX_DOWNLOAD_BYTES, data=post_data)
         return resp
 
     def download_assignment_post(self, token_id: str, filename: str, nim: str, password: str) -> httpx.Response:
@@ -2710,7 +2711,7 @@ class ElearningClient(UpstreamSession):
         payload.setdefault("id_chat", id_chat)
         if filename:
             payload.setdefault("file", filename)
-        return self.get_client().post(f"{self.BASE_URL}/download-file-diskusimhs", data=payload)
+        return self.capped_request("POST", f"{self.BASE_URL}/download-file-diskusimhs", _MAX_DOWNLOAD_BYTES, data=payload)
 
     def fetch_toefl_question(self, id_soal: str, no_urut: int, nim: str, password: str) -> dict[str, Any]:
         res = self.authed_request(

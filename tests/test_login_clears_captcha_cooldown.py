@@ -131,3 +131,20 @@ async def test_mybest_only_failure_reports_captcha_invalid(monkeypatch, tmp_path
     detail = res.json()["error"]
     assert detail["code"] == "CAPTCHA_INVALID"
     assert "captcha_hosts" not in detail
+
+
+def test_expired_login_cooldowns_are_swept(monkeypatch):
+    """Regresi audit memori: cooldown kedaluwarsa dulu menumpuk selama proses hidup."""
+    from app import upstream_session as us
+
+    us.reset_blocks()
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(us, "_monotonic", lambda: clock["t"])
+    for i in range(10_000):
+        us.mark_login_blocked("elearning", f"{i:08d}", "captcha", 60)
+    clock["t"] += 61
+    us.mark_login_blocked("elearning", "99999999", "captcha", 60)
+
+    assert len(us._login_blocks) == 1  # hanya blok aktif yang tersisa
+    assert us.block_reason("elearning", "99999999") == "captcha"
+    us.reset_blocks()

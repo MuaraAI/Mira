@@ -27,7 +27,6 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import HTTPException, status
 
-from app.config import settings
 from app.envelope import error_response
 
 logger = logging.getLogger("app.upstream_session")
@@ -158,8 +157,13 @@ def block_reason(module: str, nim: str = "") -> Optional[str]:
 
 
 def mark_login_blocked(module: str, nim: str, reason: str, seconds: int) -> None:
+    now = _monotonic()
     with _block_lock:
-        _login_blocks[(module, nim)] = (_monotonic() + seconds, reason)
+        # Sapu cooldown basi: dulu entri kedaluwarsa tidak pernah dihapus, jadi
+        # tabel tumbuh selama proses hidup untuk setiap NIM yang pernah gagal.
+        for key in [k for k, (until, _) in _login_blocks.items() if until <= now]:
+            del _login_blocks[key]
+        _login_blocks[(module, nim)] = (now + seconds, reason)
 
 
 def mark_host_blocked(module: str, reason: str, seconds: int) -> None:
@@ -361,13 +365,47 @@ class UpstreamSession:
         mark_host_blocked(self.MODULE, "throttled", seconds)
         raise self._blocked_error("throttled")
 
-    def authed_request(self, method: str, path: str, nim: str, password: str, **kwargs: Any) -> httpx.Response:
+    def capped_request(self, method: str, url: str, max_bytes: Optional[int] = None, **kwargs: Any) -> httpx.Response:
+        """Request biasa, atau baca per chunk dan berhenti begitu body melewati `max_bytes`.
+
+        Dulu berkas besar dibaca penuh ke RAM baru ukurannya dicek; sekarang
+        pembacaan dihentikan di chunk pelanggar dan dibalas 413.
+        """
+        if max_bytes is None:
+            return self.get_client().request(method, url, **kwargs)
+
+        def too_large() -> HTTPException:
+            return HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=error_response(
+                    code="FILE_TOO_LARGE",
+                    message=f"Ukuran berkas melampaui batas maksimum {max_bytes // (1024 * 1024)} MB",
+                    module=self.MODULE,
+                ),
+            )
+
+        with self.get_client().stream(method, url, **kwargs) as r:
+            declared = r.headers.get("content-length", "")
+            if declared.isdigit() and int(declared) > max_bytes:
+                raise too_large()
+            buf = bytearray()
+            for chunk in r.iter_bytes():  # sudah didekompresi
+                buf += chunk
+                if len(buf) > max_bytes:
+                    raise too_large()
+            # Body sudah didekompresi: buang header encoding/panjang agar tidak didekode ulang.
+            headers = [(k, v) for k, v in r.headers.multi_items() if k.lower() not in ("content-encoding", "content-length")]
+            return httpx.Response(r.status_code, headers=headers, content=bytes(buf), request=r.request)
+
+    def authed_request(
+        self, method: str, path: str, nim: str, password: str, max_bytes: Optional[int] = None, **kwargs: Any
+    ) -> httpx.Response:
         """Kirim request dengan sesi yang dijamin hidup, login ulang otomatis sekali bila kedaluwarsa."""
         if not self.ensure_session(nim, password):
             raise self._blocked_error(self._login_failure or "unknown")
         url = self.resolve_url(path)
         sent_at = time.monotonic()
-        resp = self.get_client().request(method, url, **kwargs)
+        resp = self.capped_request(method, url, max_bytes, **kwargs)
         self._handle_throttle(resp)
         if not is_logged_out_response(resp):
             return resp
@@ -378,6 +416,6 @@ class UpstreamSession:
             raise self._auth_error(
                 "AUTH_EXPIRED", f"Sesi {self.HOST_LABEL} kedaluwarsa dan gagal login ulang otomatis"
             )
-        resp = self.get_client().request(method, url, **kwargs)
+        resp = self.capped_request(method, url, max_bytes, **kwargs)
         self._handle_throttle(resp)
         return resp

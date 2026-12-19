@@ -80,3 +80,67 @@ def test_content_disposition_is_header_safe():
     value = content_disposition('Tugas "Kantin"\r\nX: y é.pdf')
     assert "\r" not in value and "\n" not in value and '"Kantin"' not in value
     assert "filename*=UTF-8''" in value
+
+
+def _capped_client(handler):
+    import httpx
+
+    from app.modules.elearning import ElearningClient
+
+    client = ElearningClient()
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    client.get_client = lambda: http
+    return client
+
+
+def test_capped_request_stops_reading_past_limit():
+    """Regresi audit memori: batas unduhan dulu dicek setelah seluruh body ada di RAM."""
+    import httpx
+    import pytest
+    from fastapi import HTTPException
+
+    served = {"chunks": 0}
+
+    def stream_body():
+        for _ in range(100):
+            served["chunks"] += 1
+            yield b"x" * 10
+
+    def handler(request):
+        return httpx.Response(200, content=stream_body())  # tanpa Content-Length
+
+    with pytest.raises(HTTPException) as exc:
+        _capped_client(handler).capped_request("GET", "https://elearning.bsi.ac.id/f", max_bytes=25)
+    assert exc.value.status_code == 413
+    assert served["chunks"] < 100  # berhenti di chunk pelanggar, bukan membaca semuanya
+
+
+def test_capped_request_limits_and_declared_length():
+    import httpx
+    import pytest
+    from fastapi import HTTPException
+
+    ok = _capped_client(lambda r: httpx.Response(200, content=b"a" * 25))
+    assert ok.capped_request("GET", "https://elearning.bsi.ac.id/f", max_bytes=25).content == b"a" * 25
+
+    over = _capped_client(lambda r: httpx.Response(200, content=b"a" * 26))
+    with pytest.raises(HTTPException):
+        over.capped_request("GET", "https://elearning.bsi.ac.id/f", max_bytes=25)
+
+    declared = _capped_client(lambda r: httpx.Response(200, headers={"content-length": "999"}, content=b"a"))
+    with pytest.raises(HTTPException):
+        declared.capped_request("GET", "https://elearning.bsi.ac.id/f", max_bytes=25)
+
+
+def test_capped_request_returns_decoded_gzip_once():
+    import gzip
+
+    import httpx
+
+    body = b"%PDF-1.4 dummy"
+    client = _capped_client(
+        lambda r: httpx.Response(200, headers={"content-encoding": "gzip"}, content=gzip.compress(body))
+    )
+    resp = client.capped_request("GET", "https://elearning.bsi.ac.id/f", max_bytes=1024)
+    assert resp.content == body
+    assert "content-encoding" not in resp.headers
