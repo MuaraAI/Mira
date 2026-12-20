@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { ApiError } from "@/lib/api";
 
@@ -104,15 +105,20 @@ export function EmptyState({
 export function PageHeader({
   title,
   description,
+  action,
 }: {
   title: string;
   description?: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="mb-4 border-b-[1px] border-stroke pb-3.5 sm:mb-6 sm:pb-5">
-      <h1 className="text-xl font-semibold tracking-[-0.015em] text-foreground sm:text-[28px] sm:font-normal">
-        {title}
-      </h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-[-0.015em] text-foreground sm:text-[28px] sm:font-normal">
+          {title}
+        </h1>
+        {action}
+      </div>
       {description && (
         <p className="mt-1 max-w-3xl text-xs leading-relaxed text-secondary sm:mt-2 sm:text-[13.5px]">
           {description}
