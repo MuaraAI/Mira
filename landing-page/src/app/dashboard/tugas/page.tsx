@@ -9,6 +9,7 @@ import {
   Edit3,
   ExternalLink,
   Filter as FilterIcon,
+  HelpCircle,
   Link as LinkIcon,
   Send,
   TriangleAlert,
@@ -241,6 +242,7 @@ export default function TugasPage() {
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [previewTask, setPreviewTask] = useState<TaskItem | null>(null);
   const [now, setNow] = useState<Date | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
 
   // State Modal Kumpulkan Tugas
   const [activeTaskForSubmit, setActiveTaskForSubmit] = useState<TaskItem | null>(null);
@@ -400,7 +402,31 @@ export default function TugasPage() {
       <PageHeader
         title="Tugas Kuliah & Deadline"
         description={`${allRows.length} tugas semester ini, langsung dari MyBest.`}
+        action={
+          <button
+            type="button"
+            onClick={() => setShowHelp((v) => !v)}
+            aria-expanded={showHelp}
+            aria-controls="tugas-help"
+            aria-label="Apakah tugas terhubung ke MyBest?"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border-[1px] border-stroke bg-white text-secondary hover:text-foreground"
+          >
+            <HelpCircle className="h-5 w-5" aria-hidden="true" />
+          </button>
+        }
       />
+      {showHelp && (
+        <div id="tugas-help" className="-mt-3 mb-4 rounded-[8px] border-[1px] border-stroke bg-[#F7FAFC] p-4 text-sm leading-relaxed text-secondary">
+          <p className="font-semibold text-foreground">Apakah ini terhubung langsung ke MyBest?</p>
+          <p className="mt-1.5">
+            Ya. Saat kamu mengumpulkan tugas atau mengubah link, Mira langsung mengirimnya ke MyBest saat itu juga, sama seperti
+            kamu mengumpulkan lewat web MyBest. Hasilnya bisa kamu cek sendiri di MyBest.
+          </p>
+          <p className="mt-1.5">
+            Daftar tugas diperbarui otomatis tiap beberapa menit, jadi tugas baru dari dosen bisa muncul dengan jeda hingga sekitar 10 menit.
+          </p>
+        </div>
+      )}
       {revalidating && (
         <p className="-mt-3 mb-4 flex items-center gap-2 text-xs text-secondary" role="status">
           <span className="px-cursor h-1.5 w-1.5 bg-[#0369A1]" aria-hidden="true" />
