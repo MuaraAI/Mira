@@ -12,5 +12,5 @@ mcp>=2.3.0
 # CAPTCHA kampus: OCR gambar SIAKAD (model ONNX ddddocr) + template matching
 # puzzle geser MyBest (OpenCV headless, tanpa GUI deps)
 ddddocr>=1.6.1
-opencv-python-headless>=4.10
+opencv-python-headless>=5.1.0.95
 numpy>=2.5.5
