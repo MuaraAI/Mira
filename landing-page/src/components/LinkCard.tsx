@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, FolderOpen, Github, Link2, Loader2, RefreshCw, Youtube } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, FolderOpen, Link2, Loader2, RefreshCw } from "lucide-react";
+import { GithubGlyph, YoutubeGlyph } from "@/components/SocialIcons";
 import { parseShareLink, safeExternalHref, type LinkCheck } from "@/lib/links";
 import { LinkAccessWarning } from "@/components/LinkAccessWarning";
 import { LinkPreviewSheet } from "@/components/LinkPreviewSheet";
 
 function ProviderIcon({ provider, label }: { provider: string; label: string }) {
   const cls = "h-5 w-5";
-  if (provider === "youtube") return <Youtube className={`${cls} text-[#BE123C]`} aria-hidden="true" />;
-  if (provider === "github") return <Github className={cls} aria-hidden="true" />;
+  if (provider === "youtube") return <YoutubeGlyph className={`${cls} text-[#BE123C]`} />;
+  if (provider === "github") return <GithubGlyph className={cls} />;
   if (/folder/i.test(label)) return <FolderOpen className={cls} aria-hidden="true" />;
   if (provider === "google_drive" || provider === "google_docs") return <FileText className={cls} aria-hidden="true" />;
   return <Link2 className={cls} aria-hidden="true" />;

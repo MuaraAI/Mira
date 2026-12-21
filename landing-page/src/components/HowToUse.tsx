@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Github } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { GithubGlyph } from "./SocialIcons";
 import { ParallaxFrame, RevealOnScroll } from "./HomeParallax";
 import type { RepositoryContributor } from "@/lib/github";
 import { ContributorList } from "./ContributorList";
@@ -271,7 +272,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-[6px] border-[1px] border-[#072033] bg-[#072033] px-4 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-white hover:text-[#072033] sm:text-[13px]"
                 >
-                  <Github className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <GithubGlyph className="h-4 w-4 shrink-0" />
                   <span>Buka GitHub</span>
                 </a>
                 <a
@@ -303,7 +304,7 @@ export function HowToUse({ contributors = [] }: { contributors?: RepositoryContr
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1px] border-stroke bg-[#FAFDFE] px-4 py-3 sm:px-5">
                   <div className="flex items-center gap-2">
-                    <Github className="h-4 w-4 shrink-0 text-[#072033]" aria-hidden="true" />
+                    <GithubGlyph className="h-4 w-4 shrink-0 text-[#072033]" />
                     <span className="text-[13.5px] font-medium text-foreground">
                       Kontributor GitHub
                     </span>

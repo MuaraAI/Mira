@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Github, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
+import { GithubGlyph, SOCIAL_PROFILES } from "./SocialIcons";
 import { ParallaxLayer } from "./HomeParallax";
-import { SOCIAL_PROFILES } from "./SocialIcons";
 import { API_DOCS_URL, DONATE_URL, GITHUB_URL, MCP_URL, SKILLS_URL } from "@/lib/public-links";
 
 const LINK_CLASS =
@@ -136,7 +136,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className={LINK_CLASS}
                 >
-                  <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                  <GithubGlyph className="h-3.5 w-3.5" />
                   GitHub
                 </a>
               </li>
