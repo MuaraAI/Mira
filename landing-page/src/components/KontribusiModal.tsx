@@ -3,9 +3,9 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ArrowUpRight, Check, Github, X } from "lucide-react";
+import { ArrowUpRight, Check, X } from "lucide-react";
+import { GithubGlyph, WhatsAppGlyph } from "@/components/SocialIcons";
 import { FocusDialog } from "@/components/FocusDialog";
-import { WhatsAppGlyph } from "@/components/SocialIcons";
 import { FOUNDER_WA_URL, GITHUB_URL } from "@/lib/public-links";
 import { lockScroll } from "@/lib/scroll-lock";
 
@@ -99,7 +99,7 @@ export function KontribusiModal({ open, onClose }: { open: boolean; onClose: () 
               rel="noopener noreferrer"
               className="group inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[6px] border-[1px] border-[#072033] bg-white px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-[#F0F7FB]"
             >
-              <Github className="h-4 w-4 shrink-0 text-[#0369A1]" aria-hidden="true" />
+              <GithubGlyph className="h-4 w-4 shrink-0 text-[#0369A1]" />
               Lihat Repo GitHub
               <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-secondary" aria-hidden="true" />
             </a>

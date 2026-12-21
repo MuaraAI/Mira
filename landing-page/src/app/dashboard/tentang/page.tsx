@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Github, History, Users } from "lucide-react";
+import { ExternalLink, History, Users } from "lucide-react";
+import { GithubGlyph } from "@/components/SocialIcons";
 import { useApi } from "@/lib/api";
 import { ContributorList } from "@/components/ContributorList";
 import { LoadingState, PageHeader } from "@/components/dashboard-ui";
@@ -78,7 +79,7 @@ export default function TentangPage() {
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-stroke bg-white px-4 text-xs font-semibold text-foreground hover:border-[#0369A1]/40"
         >
-          <Github className="h-4 w-4" aria-hidden="true" /> MuaraAI/Mira
+          <GithubGlyph className="h-4 w-4" /> MuaraAI/Mira
         </a>
       </div>
 
