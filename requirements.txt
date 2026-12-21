@@ -1,6 +1,6 @@
 fastapi>=0.168.2
 uvicorn[standard]>=0.57.0
-pydantic-settings>=2.4.0
+pydantic-settings>=2.16.4
 redis>=5.0.0
 scrapling[fetchers]>=0.4.15
 curl-cffi>=0.16.0
