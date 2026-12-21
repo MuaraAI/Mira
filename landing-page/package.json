@@ -15,7 +15,7 @@
     "@vercel/analytics": "^2.0.1",
     "html-to-image": "^1.11.13",
     "lucide-react": "^0.475.0",
-    "next": "^15.5.28",
+    "next": "^15.5.31",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
