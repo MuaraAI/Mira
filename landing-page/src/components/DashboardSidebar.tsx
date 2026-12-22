@@ -115,6 +115,7 @@ function SidebarNavItem({
   icon: Icon,
   active,
   isLocked,
+  badge,
   compact,
   onItemClick,
 }: {
@@ -123,6 +124,7 @@ function SidebarNavItem({
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   active: boolean;
   isLocked: boolean;
+  badge?: string;
   compact: boolean;
   onItemClick?: () => void;
 }) {
@@ -163,6 +165,17 @@ function SidebarNavItem({
       )}
       {isLocked && !pending && !compact && (
         <span className="ml-auto font-mono text-[10px] text-amber-700">Kunci</span>
+      )}
+      {badge && !isLocked && !pending && !compact && (
+        <span
+          className={`ml-auto px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${
+            badge.toLowerCase() === "beta"
+              ? "border border-amber-300 bg-amber-100 text-amber-800"
+              : "bg-[#F0F7FB] text-[#075985]"
+          }`}
+        >
+          {badge}
+        </span>
       )}
     </Link>
   );
@@ -251,7 +264,7 @@ export function DashboardSidebar({
               </p>
             )}
             <ul className="space-y-0.5">
-              {group.items.map(({ href, label, icon: Icon, exact }) => {
+              {group.items.map(({ href, label, icon: Icon, exact, badge }) => {
                 const active = exact ? pathname === href : pathname.startsWith(href);
                 const isLocked = !hasSiakad && SIAKAD_REQUIRED_PATHS.has(href);
                 return (
@@ -262,6 +275,7 @@ export function DashboardSidebar({
                       icon={Icon}
                       active={active}
                       isLocked={isLocked}
+                      badge={badge}
                       compact={compact}
                       onItemClick={onItemClick}
                     />

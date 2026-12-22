@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { AlertTriangle, CreditCard, Link2Off, ReceiptText, Wallet } from "lucide-react";
-import { useApi, type ApiError } from "@/lib/api";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, CreditCard, Loader2, Lock, ReceiptText, Wallet } from "lucide-react";
+import { apiFetch, ApiError, clearApiCache, notifyAuthChanged, useApi, type ApiError as ApiErrorType } from "@/lib/api";
 import { useCapabilities } from "@/lib/capabilities";
 import type { MeLinks } from "@/components/CampusSystemsCard";
 import {
@@ -11,7 +11,8 @@ import {
   ErrorState,
   LoadingState,
   PageHeader,
-  ghostButtonClass,
+  inputClass,
+  primaryButtonClass,
 } from "@/components/dashboard-ui";
 
 interface ProfileData {
@@ -103,7 +104,7 @@ function Panel({
 }: {
   title: string;
   loading: boolean;
-  error: ApiError | null;
+  error: ApiErrorType | null;
   onRetry?: () => void;
   children: ReactNode;
   icon?: ReactNode;
@@ -146,6 +147,38 @@ export default function BiayaPage() {
   const needsRelink = meApi.data?.links?.bsiid?.status === "needs_relink";
   const active = enabled && linked;
 
+  const [linkPassword, setLinkPassword] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkFeedback, setLinkFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function submitBsiidLink(event: FormEvent) {
+    event.preventDefault();
+    if (!linkPassword.trim() || linking) return;
+    setLinking(true);
+    setLinkFeedback(null);
+    try {
+      await apiFetch("/v1/auth/credentials", {
+        method: "POST",
+        json: { system: "bsiid", password: linkPassword.trim() },
+      });
+      setLinkPassword("");
+      setLinkFeedback({ ok: true, message: "BSI.ID berhasil ditautkan. Memuat data pembayaran..." });
+      clearApiCache("/v1/auth/me");
+      clearApiCache("/v1/auth/security");
+      clearApiCache("/v1/bsiid/");
+      notifyAuthChanged();
+      meApi.reload();
+    } catch (err) {
+      const apiErr = err instanceof ApiError ? err : null;
+      setLinkFeedback({
+        ok: false,
+        message: apiErr?.message ?? "Gagal menautkan BSI.ID. Coba lagi.",
+      });
+    } finally {
+      setLinking(false);
+    }
+  }
+
   const profileApi = useApi<ProfileData>(active ? "/v1/bsiid/profile" : "");
   const billingApi = useApi<BillingData>(active ? "/v1/bsiid/billing" : "");
   const paymentsApi = useApi<{ items: PaymentItem[] }>(active ? "/v1/bsiid/payments" : "");
@@ -160,7 +193,7 @@ export default function BiayaPage() {
         title="Biaya Kuliah"
         description="Tagihan, angsuran, riwayat pembayaran, saldo BSI Pay, dan info biaya dari BSI.ID E-KTM."
         action={
-          <span className="shrink-0 bg-[#F0F7FB] px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#075985]">
+          <span className="shrink-0 border border-amber-300 bg-amber-100 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800">
             Beta
           </span>
         }
@@ -176,23 +209,85 @@ export default function BiayaPage() {
       ) : meApi.error ? (
         <ErrorState error={meApi.error} onRetry={meApi.reload} />
       ) : !linked ? (
-        <div className="glass-card space-y-4 border-l-4 border-l-[#0369A1] p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <Link2Off className="mt-0.5 h-5 w-5 shrink-0 text-[#0369A1]" aria-hidden="true" />
-            <div className="space-y-1.5">
-              <h2 className="font-display text-base font-bold text-foreground">
-                {needsRelink ? "Tautkan ulang BSI.ID" : "BSI.ID belum tertaut"}
+        <div className="glass-card overflow-hidden border-2 border-amber-300">
+          <div className="flex items-start gap-4 border-b-2 border-dashed border-amber-200 bg-amber-50 p-5 sm:p-6">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-amber-300 bg-white text-amber-700">
+              <Lock className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-amber-200 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  Beta
+                </span>
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                  Mode baca saja
+                </span>
+              </div>
+              <h2 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                {needsRelink ? "Tautkan ulang BSI.ID" : "Biaya Kuliah masih terkunci"}
               </h2>
-              <p className="text-sm leading-relaxed text-secondary">
+              <p className="text-sm leading-relaxed text-amber-900">
                 {needsRelink
-                  ? "Sesi atau password BSI.ID tersimpan sudah tidak berlaku. Tautkan ulang untuk melihat tagihan dan riwayat pembayaran."
-                  : "Tautkan akun BSI.ID di Sesi & Keamanan untuk melihat tagihan, angsuran, riwayat bayar, dan saldo BSI Pay."}
+                  ? "Sesi atau password BSI.ID tersimpan sudah tidak berlaku. Masukkan password BSI.ID terbaru untuk membuka lagi."
+                  : "Tautkan akun BSI.ID supaya tagihan, angsuran, riwayat bayar, dan saldo BSI Pay muncul di Mira."}
               </p>
             </div>
           </div>
-          <Link href="/dashboard/sesi" className={`${ghostButtonClass} text-xs`}>
-            Buka Sesi & Keamanan
-          </Link>
+          <div className="space-y-4 p-5 sm:p-6">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {[
+                "Tagihan biaya kuliah dan angsuran",
+                "Riwayat pembayaran beserta detailnya",
+                "Info kategori biaya (seminar, wisuda, cuti)",
+                "Saldo BSI Pay dan inbox",
+              ].map((feature) => (
+                <li key={feature} className="flex items-start gap-2 text-xs leading-relaxed text-secondary">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={submitBsiidLink} className="space-y-2">
+              <label htmlFor="biaya-bsiid-password" className="block text-xs font-bold uppercase tracking-wider text-secondary">
+                Password BSI.ID
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="biaya-bsiid-password"
+                  type="password"
+                  value={linkPassword}
+                  onChange={(e) => setLinkPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="Biasanya sama dengan password MyBest"
+                  className={`${inputClass} min-w-0 flex-1`}
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={linking}
+                  className={`${primaryButtonClass} shrink-0 text-xs`}
+                >
+                  {linking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                  {linking ? "Memeriksa..." : "Tautkan BSI.ID"}
+                </button>
+              </div>
+            </form>
+            {linkFeedback && (
+              <p
+                role="status"
+                className={`text-xs leading-relaxed ${linkFeedback.ok ? "text-[#0F766E]" : "text-[#BE123C]"}`}
+              >
+                {linkFeedback.message}
+              </p>
+            )}
+            <p className="border-t border-stroke/60 pt-3 text-[11px] leading-relaxed text-secondary">
+              Password disimpan terenkripsi dan hanya dipakai untuk membaca BSI.ID. Bisa juga ditautkan atau dilepas lewat{" "}
+              <Link href="/dashboard/sesi" className="font-medium text-[#0369A1] hover:underline">
+                Sesi & Keamanan
+              </Link>
+              .
+            </p>
+          </div>
         </div>
       ) : (
         <>

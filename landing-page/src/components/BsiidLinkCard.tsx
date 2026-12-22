@@ -75,7 +75,9 @@ export function BsiidLinkCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-wider text-secondary">
           Tautan BSI.ID (E-KTM)
-          <span className="ml-2 bg-[#F0F7FB] px-1.5 py-0.5 font-mono text-[10px] text-[#075985]">BETA</span>
+          <span className="ml-2 border border-amber-300 bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800">
+            BETA
+          </span>
         </p>
         <span
           className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
