@@ -113,7 +113,8 @@ Login utama memvalidasi NIM dan password MyBest, membuat sesi Redis (sliding TTL
   `systems.siakad` bernilai `false` sampai pengguna menautkan SIAKAD dengan password miliknya melalui `/v1/auth/credentials`.
 
 ### `POST /v1/auth/credentials`
-Connects an optional campus system (such as SIAKAD) to the account. Verifies credentials against the upstream campus portal, lalu menulis store kanonis `account_links` (SQLite, terenkripsi Fernet) sebagai sumber kebenaran per NIM; salinan di sesi aktif ikut disegarkan. Personal API Key membaca store kanonis sehingga tidak perlu dimutasi. Bila password tersimpan ditolak kampus, status menjadi `409 SIAKAD_RELINK_REQUIRED`.
+Connects an optional campus system to the account. Verifies credentials against the upstream campus portal, lalu menulis store kanonis `account_links` (SQLite, terenkripsi Fernet) sebagai sumber kebenaran per NIM; salinan di sesi aktif ikut disegarkan. Personal API Key membaca store kanonis sehingga tidak perlu dimutasi. Bila password tersimpan ditolak kampus, status menjadi `409 SIAKAD_RELINK_REQUIRED` (atau `BSIID_RELINK_REQUIRED` untuk BSI.ID).
+- **`system`**: `"siakad"` atau `"bsiid"`. Untuk `"bsiid"` diperlukan `BSIID_ENABLED=true`; verifikasi live lewat login BSI.ID dan kredensial disimpan terpisah dari password MyBest. Lepas tautan lewat `DELETE /v1/auth/credentials/siakad` atau `DELETE /v1/auth/credentials/bsiid`.
 - **Access**: Dashboard Session Token only.
 - **Rate Limit**: Max 5 attempts/minute per NIM.
 - **CAPTCHA**: diselesaikan OCR di server dengan tantangan baru per percobaan (maksimal 3). Bila semuanya gagal, endpoint membalas `400 INVALID_CREDENTIALS`.
@@ -196,12 +197,14 @@ Retrieves authentication state for the calling client: NIM, remaining session li
       "systems": { "siakad": true, "mybest": true },
       "links": {
         "mybest": { "linked": true, "required": true, "linked_password": "mybest" },
-        "siakad": { "linked": true, "required": false, "linked_password": "separate", "status": "linked" }
+        "siakad": { "linked": true, "required": false, "linked_password": "separate", "status": "linked" },
+        "bsiid": { "linked": false, "required": false, "status": "unlinked" }
       }
     }
   }
   ```
 - `systems` tetap boolean (`siakad`, `mybest`) untuk gerbang UI.
+- `links.bsiid` (`linked`, `required: false`, `status`: `"linked"` | `"needs_relink"` | `"unlinked"`) untuk layanan BSI.ID beta; `systems` sengaja tidak diubah.
 - `session` dihitung dari TTL Redis. Sesi Mira **7 hari sliding**: setiap request sukses memperpanjang, jadi angkanya berarti "kalau kamu berhenti membuka Mira", bukan "sejak login".
 - `links.<system>.linked_password`: `"mybest"` bila SIAKAD memakai password MyBest yang sama, `"separate"` bila password berbeda, `null` bila belum tertaut. `links.siakad.status`: `"linked"` | `"needs_relink"` | `"unlinked"`. Master Key mengembalikan `"request"` dan `session: null`.
 
@@ -278,8 +281,12 @@ Status fitur kampus yang aktif, dibaca frontend sebelum login.
 - **Access**: Public
 - **Response**:
   ```json
-  { "success": true, "data": { "siakad": { "enabled": false, "cta_url": "https://students.bsi.ac.id" } } }
+  { "success": true, "data": {
+    "siakad": { "enabled": false, "cta_url": "https://students.bsi.ac.id" },
+    "bsiid": { "enabled": false, "beta": true }
+  } }
   ```
+- `bsiid.enabled` mengikuti env `BSIID_ENABLED` (default `false`). Saat mati, seluruh `/v1/bsiid/*` dan `POST /v1/auth/credentials` dengan `system=bsiid` membalas `503 FEATURE_DISABLED`.
 - Produksi kini menjalankan `SIAKAD_ENABLED=true`.
 - Saat `SIAKAD_ENABLED=false`, endpoint `/v1/studentv2/*`, `POST /v1/auth/forgot-password` dengan `system=siakad`, `POST /v1/auth/verify` dengan `studentv2_pass` terisi, `POST /v1/auth/credentials`, dan ganti password SIAKAD membalas `503`:
   ```json
@@ -1008,6 +1015,15 @@ Fetches the live official academic calendar events schedule directly from `staff
   - `countdown`: Human-readable countdown string (e.g. `4 hari lagi`).
   - `days_left`: Integer days remaining until event start (`null` if already concluded).
   - `kategori`: Categorized event kind (`ujian`, `nilai`, `wisuda`, `libur`, `registrasi`, `akademik`).
+
+### BSI.ID E-KTM (beta, read-only)
+Sumber `https://ektm.my.id/ubsi/` dengan login otomatis dan cookie terenkripsi; hanya baca, tidak ada endpoint pembayaran/write. Semua endpoint butuh sesi dashboard atau Personal API Key milik NIM yang sudah menautkan BSI.ID (`409 BSIID_LINK_REQUIRED` / `BSIID_RELINK_REQUIRED`), dan hanya aktif bila `BSIID_ENABLED=true`. Cache 10 menit per NIM (`BSIID_TTL`).
+- `GET /v1/bsiid/profile`: profil E-KTM (NIM, nama, tahun masuk, kelas, fakultas, prodi, kampus, email, telepon), `tagihan_belum_terbayar`, `pengumuman`.
+- `GET /v1/bsiid/billing`: `saldo_ubsi`, `semester`, `bayar_lunas`, `angsuran[]` (`ke`, `status` `LUNAS`/`BELUM_LUNAS`, `nominal`, `jatuh_tempo`), `kip` (atau `null`).
+- `GET /v1/bsiid/payments`: `items[]` riwayat pembayaran + detail (order id, periode, nominal, tanggal, bank/merchant, virtual account, tipe, status).
+- `GET /v1/bsiid/fees`: `saldo_ubsi`, `kategori[]` (Biaya Kuliah, Cuti Akademik, Mutasi, Kegiatan, Seminar SWE, Ujian HER, Skripsi/TA, Skripsi/TA Perbaikan, Wisuda, Admin Jaket KIP) berisi `status` `BUKA`/`DITUTUP`, `tgl_buka`, `tgl_tutup`, `nominal`, `deskripsi`, `perhatian`.
+- `GET /v1/bsiid/wallet`: `saldo_ubsi`, `motionpay` (`registered`, `saldo`), `inbox[]` (atau `null` bila gagal).
+- Notifikasi PWA/webhook kategori baru: `bsiid-tagihan` (jatuh tempo H-7/H-3/H-1/H-0), `bsiid-pembayaran` (transaksi baru / angsuran lunas), `bsiid-biaya` (kategori DITUTUP ke BUKA). Worker berkala `BSIID_NOTIFY_INTERVAL` (default 6 jam); cek pertama hanya baseline.
 
 ### `GET /v1/news`
 Mengambil artikel dari WordPress REST API (`news.bsi.ac.id`).

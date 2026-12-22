@@ -92,6 +92,18 @@ Memerlukan akun SIAKAD tertaut (`POST /v1/auth/credentials`).
 | `GET /v1/elearning/toefl/question` · `POST /v1/elearning/toefl/answer` | Ambil soal TOEFL · **[WRITE]** simpan jawaban |
 | `GET /v1/elearning/chat/users` · `/chat/messages/{user_id}` · `POST /chat/messages` | Chat MyBest: user online, riwayat pesan, **[WRITE]** kirim pesan |
 
+## BSI.ID E-KTM (Beta, Read-Only)
+
+Aktif hanya bila `BSIID_ENABLED=true`; butuh tautan BSI.ID per NIM di `/dashboard/sesi`. Tidak ada endpoint write.
+
+| Method & Path | Fungsi |
+|---|---|
+| `GET /v1/bsiid/profile` | Profil E-KTM + pengumuman pembayaran |
+| `GET /v1/bsiid/billing` | Tagihan, saldo UBSI, angsuran & jatuh tempo, KIP |
+| `GET /v1/bsiid/payments` | Riwayat pembayaran + detail transaksi |
+| `GET /v1/bsiid/fees` | 10 kategori biaya + status BUKA/DITUTUP |
+| `GET /v1/bsiid/wallet` | Saldo BSI Pay/MotionPay + inbox |
+
 ## Webhook Notifikasi, PWA Push & Mira Komunitas
 
 | Method & Path | Fungsi |

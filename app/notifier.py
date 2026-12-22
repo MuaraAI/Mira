@@ -505,3 +505,266 @@ async def realtime_notification_worker() -> None:
         except Exception:
             logger.exception("Realtime notification cycle failed")
         await asyncio.sleep(interval)
+
+
+# ---------------------------------------------------------------------------
+# BSI.ID (E-KTM): pengingat jatuh tempo, pembayaran masuk, kategori biaya buka
+# ---------------------------------------------------------------------------
+
+CATEGORY_BSIID_TAGIHAN = "bsiid-tagihan"
+CATEGORY_BSIID_PEMBAYARAN = "bsiid-pembayaran"
+CATEGORY_BSIID_BIAYA = "bsiid-biaya"
+_BSIID_CATEGORIES = (CATEGORY_BSIID_TAGIHAN, CATEGORY_BSIID_PEMBAYARAN, CATEGORY_BSIID_BIAYA)
+BSIID_DUE_OFFSETS = (0, 1, 3, 7)
+BSIID_STATE_TTL = 30 * 24 * 3600
+
+
+def _rupiah(value: Any) -> str:
+    if value is None:
+        return "-"
+    try:
+        return "Rp " + f"{int(value):,}".replace(",", ".")
+    except (TypeError, ValueError):
+        return "-"
+
+
+def _parse_iso_date(value: Any):
+    if not value:
+        return None
+    try:
+        return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _bsiid_snapshot(
+    billing: dict[str, Any], payments: list[dict[str, Any]], fees: dict[str, Any]
+) -> dict[str, Any]:
+    return {
+        "orders": sorted({str(p["order_id"]) for p in payments if p.get("order_id")}),
+        "installments": {
+            str(a.get("ke")): str(a.get("status") or "BELUM_LUNAS")
+            for a in (billing.get("angsuran") or [])
+            if a.get("ke") is not None
+        },
+        "fee_status": {
+            str(k.get("slug")): str(k.get("status") or "DITUTUP")
+            for k in (fees.get("kategori") or [])
+            if k.get("slug")
+        },
+    }
+
+
+def plan_bsiid_events(
+    previous: Optional[dict[str, Any]],
+    billing: dict[str, Any],
+    payments: list[dict[str, Any]],
+    fees: dict[str, Any],
+    now: Optional[datetime] = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Bandingkan data BSI.ID sekarang dengan snapshot sebelumnya.
+
+    Pemeriksaan pertama (previous None) hanya baseline + pengingat jatuh tempo;
+    transaksi lama dan kategori yang sudah buka tidak dinotifikasikan mundur.
+    """
+    current = _bsiid_snapshot(billing, payments, fees)
+    events: list[dict[str, Any]] = []
+    today = _now_wib(now).date()
+    semester = billing.get("semester") or "Biaya kuliah"
+
+    for item in billing.get("angsuran") or []:
+        if str(item.get("status") or "").upper() == "LUNAS":
+            continue
+        ke = item.get("ke")
+        due = _parse_iso_date(item.get("jatuh_tempo"))
+        if ke is None or due is None:
+            continue
+        delta = (due - today).days
+        if delta not in BSIID_DUE_OFFSETS:
+            continue
+        when = "hari ini" if delta == 0 else f"dalam {delta} hari"
+        events.append({
+            "category": CATEGORY_BSIID_TAGIHAN,
+            "title": f"Angsuran {ke} BSI.ID jatuh tempo",
+            "body": (
+                f"{semester} angsuran ke-{ke} sebesar {_rupiah(item.get('nominal'))} belum lunas, "
+                f"jatuh tempo {when} ({due.strftime('%d-%m-%Y')})."
+            ),
+            "dedupe": f"due:{ke}:{due.isoformat()}:{delta}",
+            "tag": f"bsiid-angsuran-{ke}",
+        })
+
+    if previous is not None:
+        prev_orders = (
+            set(previous.get("orders") or [])
+            if "orders" in previous
+            else set(current["orders"])
+        )
+        for payment in payments:
+            oid = str(payment.get("order_id") or "")
+            if not oid or oid in prev_orders:
+                continue
+            events.append({
+                "category": CATEGORY_BSIID_PEMBAYARAN,
+                "title": "Pembayaran BSI.ID masuk",
+                "body": (
+                    f"{payment.get('jenis') or 'Pembayaran'} sebesar "
+                    f"{_rupiah(payment.get('nominal'))} tercatat {payment.get('status') or '-'} "
+                    f"pada {payment.get('tanggal') or '-'}."
+                ),
+                "dedupe": f"order:{oid}",
+                "tag": "bsiid-bayar",
+            })
+
+        prev_inst = previous.get("installments") or {}
+        for ke, status in current["installments"].items():
+            if status == "LUNAS" and ke in prev_inst and prev_inst.get(ke) != "LUNAS":
+                events.append({
+                    "category": CATEGORY_BSIID_PEMBAYARAN,
+                    "title": f"Angsuran ke-{ke} lunas",
+                    "body": f"{semester} angsuran ke-{ke} sudah berstatus LUNAS di BSI.ID.",
+                    "dedupe": f"angsuran-lunas:{ke}",
+                    "tag": f"bsiid-lunas-{ke}",
+                })
+
+        prev_fees = previous.get("fee_status") or {}
+        for entry in fees.get("kategori") or []:
+            slug = str(entry.get("slug") or "")
+            if not slug or slug not in prev_fees:
+                continue
+            if prev_fees[slug] == "BUKA" or entry.get("status") != "BUKA":
+                continue
+            nominal = entry.get("nominal")
+            tail = ""
+            if nominal is not None:
+                tail += f" Nominal {_rupiah(nominal)}."
+            if entry.get("tgl_tutup"):
+                tail += f" Tutup {entry.get('tgl_tutup')}."
+            events.append({
+                "category": CATEGORY_BSIID_BIAYA,
+                "title": f"Biaya {entry.get('nama') or slug} dibuka",
+                "body": f"Kategori biaya {entry.get('nama') or slug} sekarang BUKA di BSI.ID.{tail}",
+                "dedupe": f"fee-open:{slug}",
+                "tag": f"bsiid-biaya-{slug}",
+            })
+
+    return events, current
+
+
+async def collect_bsiid_targets() -> set[str]:
+    from app.channels_db import list_active_by_category
+    from app.pwa_push_db import list_nims_with_category
+
+    targets: set[str] = set()
+    for category in _BSIID_CATEGORIES:
+        try:
+            targets |= {str(c["nim"]) for c in await list_active_by_category(category)}
+        except Exception:
+            logger.exception("Gagal membaca channel webhook untuk kategori %s", category)
+        try:
+            targets |= {str(n) for n in await list_nims_with_category(category)}
+        except Exception:
+            logger.exception("Gagal membaca pelanggan push PWA untuk kategori %s", category)
+    return targets
+
+
+async def process_bsiid_nim(
+    nim: str, password: str, current: Optional[datetime] = None
+) -> int:
+    from app.bsiid_client import bsiid_client
+    from app.bsiid_parser import parse_billing, parse_fees, parse_payments
+
+    try:
+        billing_html = await bsiid_client.fetch_page(
+            nim, password, "mahasiswa/bsipay_main/baku_kuliah_v2"
+        )
+        billing = parse_billing(billing_html)
+        payments = parse_payments(
+            await bsiid_client.fetch_page(nim, password, "mahasiswa/riwayat_bayar")
+        )
+        fees = parse_fees(
+            await bsiid_client.fetch_page(nim, password, "mahasiswa/bsipay/info_bayar")
+        )
+    except Exception as exc:
+        logger.warning("Notif BSI.ID gagal ambil data untuk NIM %s: %s", nim, exc)
+        return 0
+
+    redis = await _redis()
+    state_key = f"ubsi:bsiid:state:{nim}"
+    raw = await redis.get(state_key)
+    previous = None
+    if raw:
+        try:
+            previous = json.loads(raw)
+        except (TypeError, ValueError):
+            previous = None
+
+    events, snapshot = plan_bsiid_events(previous, billing, payments, fees, current)
+    sent = 0
+    failed = False
+    for event in events:
+        claim_key = f"ubsi:notify:bsiid:{nim}:{event['dedupe']}"
+        if not await _claim(claim_key, BSIID_STATE_TTL):
+            continue
+        try:
+            delivered = await deliver(
+                nim,
+                event["category"],
+                event["title"],
+                event["body"],
+                f"{settings.WEB_BASE_URL}/dashboard/biaya",
+                tag=event["tag"],
+                ttl=86400,
+            )
+        except BaseException:
+            await _release(claim_key)
+            raise
+        if delivered:
+            sent += 1
+        else:
+            await _release(claim_key)
+            failed = True
+
+    if not failed:
+        await redis.set(state_key, json.dumps(snapshot), ex=BSIID_STATE_TTL)
+    return sent
+
+
+async def run_bsiid_notify_cycle(current: Optional[datetime] = None) -> int:
+    interval = max(300, int(getattr(settings, "BSIID_NOTIFY_INTERVAL", 21600)))
+    cycle = int(time.time()) // interval
+    if not await _claim(f"ubsi:worker:bsiid:{cycle}", interval * 2):
+        return 0
+    targets = await collect_bsiid_targets()
+    if not targets:
+        return 0
+
+    from app.account_links import get_link_secret, get_link_status
+
+    semaphore = asyncio.Semaphore(3)
+
+    async def one(nim: str) -> int:
+        async with semaphore:
+            if await get_link_status(nim, "bsiid") != "linked":
+                return 0
+            password = await get_link_secret(nim, "bsiid")
+            if not password:
+                return 0
+            try:
+                return await asyncio.wait_for(process_bsiid_nim(nim, password, current), timeout=90)
+            except Exception:
+                logger.exception("Notif BSI.ID gagal untuk NIM %s", nim)
+                return 0
+
+    results = await asyncio.gather(*(one(nim) for nim in targets))
+    return sum(results)
+
+
+async def bsiid_notification_worker() -> None:
+    interval = max(300, int(getattr(settings, "BSIID_NOTIFY_INTERVAL", 21600)))
+    while True:
+        try:
+            await run_bsiid_notify_cycle()
+        except Exception:
+            logger.exception("BSI.ID notification cycle failed")
+        await asyncio.sleep(interval)

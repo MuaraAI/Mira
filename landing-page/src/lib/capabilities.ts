@@ -8,6 +8,10 @@ export interface Capabilities {
     enabled: boolean;
     cta_url: string;
   };
+  bsiid?: {
+    enabled: boolean;
+    beta: boolean;
+  };
 }
 
 export const SIAKAD_CTA_FALLBACK = "https://students.bsi.ac.id";

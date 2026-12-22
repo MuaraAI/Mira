@@ -14,6 +14,9 @@ ALLOWED_CATEGORIES = (
     "kelas-mulai",
     "nilai-keluar",
     "jadwal-ujian",
+    "bsiid-tagihan",
+    "bsiid-pembayaran",
+    "bsiid-biaya",
 )
 
 

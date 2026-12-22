@@ -18,6 +18,10 @@ async def get_capabilities():
             "siakad": {
                 "enabled": settings.SIAKAD_ENABLED,
                 "cta_url": settings.SIAKAD_CTA_URL,
-            }
+            },
+            "bsiid": {
+                "enabled": settings.BSIID_ENABLED,
+                "beta": True,
+            },
         }
     )

@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { apiFetch, ApiError, useApi, clearApiCache } from "@/lib/api";
 import PwaPushDeviceSection from "@/components/PwaPushDeviceSection";
-import { availableCategories, SIAKAD_ONLY_CATEGORIES, type NotificationCategoryId } from "@/lib/notification-categories";
+import {
+  availableCategories,
+  BSIID_ONLY_CATEGORIES,
+  SIAKAD_ONLY_CATEGORIES,
+  type NotificationCategoryId,
+} from "@/lib/notification-categories";
 import { useCapabilities } from "@/lib/capabilities";
 import {
   ChannelActiveBadge,
@@ -55,6 +60,9 @@ const CATEGORY_ICONS: Record<NotificationCategoryId, typeof Clock> = {
   "pengumuman-siakad": GraduationCap,
   "nilai-keluar": Award,
   "jadwal-ujian": FileText,
+  "bsiid-tagihan": Clock,
+  "bsiid-pembayaran": CheckCircle2,
+  "bsiid-biaya": Bell,
 };
 
 const withIcons = (categories: ReturnType<typeof availableCategories>) =>
@@ -81,9 +89,12 @@ export default function NotifikasiPage() {
   const { confirm } = useDialog();
   const { data: capabilities } = useCapabilities();
   const siakadEnabled = capabilities?.siakad.enabled ?? false;
-  const categories = withIcons(availableCategories(siakadEnabled));
+  const bsiidEnabled = capabilities?.bsiid?.enabled ?? false;
+  const categories = withIcons(availableCategories(siakadEnabled, bsiidEnabled));
   const simulations = SIMULATIONS.filter(
-    (sim) => siakadEnabled || !SIAKAD_ONLY_CATEGORIES.includes(sim.id)
+    (sim) =>
+      (siakadEnabled || !SIAKAD_ONLY_CATEGORIES.includes(sim.id)) &&
+      (bsiidEnabled || !BSIID_ONLY_CATEGORIES.includes(sim.id))
   );
   const { data, loading, error, reload } = useApi<{ channels: Channel[]; total: number }>(
     "/v1/channels"

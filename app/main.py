@@ -34,6 +34,7 @@ from app.modules.stats import router as stats_router
 from app.modules.social import router as social_router
 from app.modules.lecturers import router as lecturers_router
 from app.modules.academic_events import router as academic_events_router
+from app.modules.bsiid import router as bsiid_router
 from app.stats import record_request
 
 from app.account_links import import_legacy_siakad
@@ -159,12 +160,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     eviction_task = None
     news_task = None
     realtime_task = None
+    bsiid_task = None
     if not os.getenv("PYTEST_CURRENT_TEST"):
         eviction_task = asyncio.create_task(_eviction_worker())
         from app.modules.news import news_webhook_worker
         news_task = asyncio.create_task(news_webhook_worker())
-        from app.notifier import realtime_notification_worker
+        from app.notifier import bsiid_notification_worker, realtime_notification_worker
         realtime_task = asyncio.create_task(realtime_notification_worker())
+        if settings.BSIID_ENABLED:
+            bsiid_task = asyncio.create_task(bsiid_notification_worker())
 
     yield
 
@@ -172,6 +176,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         realtime_task.cancel()
         try:
             await realtime_task
+        except asyncio.CancelledError:
+            pass
+
+    if bsiid_task:
+        bsiid_task.cancel()
+        try:
+            await bsiid_task
         except asyncio.CancelledError:
             pass
 
@@ -234,6 +245,7 @@ app.include_router(stats_router)
 app.include_router(social_router)
 app.include_router(lecturers_router)
 app.include_router(academic_events_router)
+app.include_router(bsiid_router)
 app.include_router(ujian_router)
 
 async def _reject_auth_failure(

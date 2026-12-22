@@ -133,3 +133,61 @@ def require_siakad_enabled() -> None:
             extra={"cta_url": settings.SIAKAD_CTA_URL},
         ),
     )
+
+
+_BSIID_PROVIDER = "bsiid"
+
+
+def require_bsiid_enabled() -> None:
+    """Gerbang global beta BSI.ID: 503 bila BSIID_ENABLED mati."""
+    if settings.BSIID_ENABLED:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=error_response(
+            code="FEATURE_DISABLED",
+            message="Layanan BSI.ID (E-KTM) sedang tidak aktif di Mira.",
+            module="bsiid",
+        ),
+    )
+
+
+async def require_bsiid_creds(request: Request) -> tuple[str, str]:
+    """NIM + password BSI.ID dari store kanonis untuk session maupun API key."""
+    if request is None or not hasattr(request, "state"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=error_response(code="UNAUTHORIZED", message="Belum login", module="bsiid"),
+        )
+    nim = getattr(request.state, "nim", None)
+    auth_type = getattr(request.state, "auth_type", "session")
+    if not nim or auth_type not in ("session", "api_key"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=error_response(
+                code="UNAUTHORIZED",
+                message="Kredensial BSI.ID butuh sesi dashboard atau Personal API Key.",
+                module="bsiid",
+            ),
+        )
+    link_status = await get_link_status(str(nim), _BSIID_PROVIDER)
+    if link_status == "needs_relink":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=error_response(
+                code="BSIID_RELINK_REQUIRED",
+                message="Kredensial BSI.ID perlu ditautkan ulang di Sesi & Keamanan.",
+                module="bsiid",
+            ),
+        )
+    secret = await get_link_secret(str(nim), _BSIID_PROVIDER)
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=error_response(
+                code="BSIID_LINK_REQUIRED",
+                message="Tautkan akun BSI.ID dulu di Sesi & Keamanan.",
+                module="bsiid",
+            ),
+        )
+    return str(nim), secret

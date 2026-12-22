@@ -13,6 +13,7 @@ import {
   ScrollText,
   Newspaper,
   HelpCircle,
+  CreditCard,
 } from "lucide-react";
 import { useApi, AuthMeResponse } from "@/lib/api";
 import { findSubmission, formatShortDate, parseDeadline } from "@/lib/assignments";
@@ -565,6 +566,7 @@ export default function DashboardOverviewPage() {
           {[
             { href: "/dashboard/materi", title: "Bahan Ajar", desc: "Slide & Modul", icon: BookOpen },
             { href: "/dashboard/kuis", title: "Kuis Online", desc: "Jadwal & Latihan", icon: HelpCircle },
+            { href: "/dashboard/biaya", title: "Biaya Kuliah", desc: "Tagihan & BSI Pay", icon: CreditCard },
             { href: "/dashboard/nilai", title: "Nilai & KHS", desc: "Transkrip Nilai", icon: GraduationCap },
             { href: "/dashboard/ujian", title: "Kartu Ujian", desc: "Jadwal UTS & UAS", icon: Award },
             { href: "/dashboard/perpustakaan", title: "Perpustakaan", desc: "Katalog OPAC", icon: Library },

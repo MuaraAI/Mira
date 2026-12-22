@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     # Saklar SIAKAD: False = seluruh endpoint SIAKAD balas 503 + CTA ke situs kampus.
     SIAKAD_ENABLED: bool = False
     SIAKAD_CTA_URL: str = "https://students.bsi.ac.id"
+    # Saklar BSI.ID E-KTM (beta global, read-only). False = endpoint 503 + UI tersembunyi.
+    BSIID_ENABLED: bool = False
+    BSIID_BASE_URL: str = "https://ektm.my.id/ubsi/"
+    BSIID_WEBVIEW_UA: str = (
+        "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Version/4.0 Chrome/124.0.0.0 Mobile Safari/537.36"
+    )
+    BSIID_TTL: int = 600
+    BSIID_NOTIFY_INTERVAL: int = 21600
     # Maintenance mode: blokir semua API/dashboard kecuali NIM di whitelist.
     MAINTENANCE_MODE: bool = False
     MAINTENANCE_MESSAGE: str = "Mohon maaf, Mira untuk saat ini sedang maintenance."
