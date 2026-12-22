@@ -539,6 +539,11 @@ async def me(request: Request):
                         "linked_password": "request",
                         "status": "linked",
                     },
+                    "bsiid": {
+                        "linked": False,
+                        "required": False,
+                        "status": "unlinked",
+                    },
                 },
             }
         )
@@ -584,6 +589,7 @@ async def me(request: Request):
     else:
         linked_password = "separate"
 
+    bsiid_status = await get_link_status(nim, "bsiid") or "unlinked"
     data = {
         "nim": nim,
         "auth_type": auth_type,
@@ -602,6 +608,11 @@ async def me(request: Request):
                 "required": False,
                 "linked_password": linked_password,
                 "status": link_status,
+            },
+            "bsiid": {
+                "linked": bsiid_status == "linked",
+                "required": False,
+                "status": bsiid_status,
             },
         },
     }
@@ -743,7 +754,9 @@ async def security_status(request: Request):
 
 
 class ConnectCredentialsRequest(BaseModel):
-    system: str = Field(..., pattern="^(siakad)$", description="Sistem kampus yang ingin dihubungkan (saat ini: siakad)")
+    system: str = Field(
+        ..., pattern="^(siakad|bsiid)$", description="Sistem kampus: siakad atau bsiid"
+    )
     password: str = Field(..., min_length=1, max_length=128, description="Password akun kampus")
 
 
@@ -764,6 +777,52 @@ async def connect_credentials(body: ConnectCredentialsRequest, request: Request)
                 message="Terlalu banyak percobaan menghubungkan akun. Tunggu 1 menit.",
                 module="auth",
             ),
+        )
+
+    if body.system == "bsiid":
+        if not settings.BSIID_ENABLED:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=error_response(
+                    code="FEATURE_DISABLED",
+                    message="Layanan BSI.ID (E-KTM) sedang tidak aktif di Mira.",
+                    module="auth",
+                ),
+            )
+        from app.bsiid_client import BsiidAuthError, BsiidClient, BsiidError
+
+        pwd = body.password.strip()
+        try:
+            await BsiidClient().login(nim, pwd)
+        except BsiidAuthError as err:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=error_response(
+                    code="INVALID_CREDENTIALS",
+                    message="Password BSI.ID ditolak. Periksa NIM dan password BSI.ID lalu coba lagi.",
+                    module="auth",
+                ),
+            ) from err
+        except BsiidError as err:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=error_response(
+                    code="UPSTREAM_ERROR",
+                    message="BSI.ID sedang tidak bisa dihubungi. Coba lagi sebentar.",
+                    module="auth",
+                ),
+            ) from err
+
+        await set_link(nim, "bsiid", kind="password", secret=pwd, status="linked")
+        logger.info("BSI.ID dihubungkan untuk %s", nim)
+        return success_response(
+            data={
+                "system": "bsiid",
+                "connected": True,
+                "message": "Akun BSI.ID berhasil dihubungkan (beta, mode baca saja).",
+                "sessions_updated": 0,
+                "api_keys_updated": 0,
+            }
         )
 
     if not settings.SIAKAD_ENABLED:
@@ -882,6 +941,44 @@ async def disconnect_siakad(request: Request):
             "message": "Tautan SIAKAD dilepas. Fitur SIAKAD disembunyikan sampai kamu hubungkan lagi.",
             "sessions_updated": sessions,
             "api_keys_updated": keys,
+        }
+    )
+
+
+@router.delete("/credentials/bsiid")
+async def disconnect_bsiid(request: Request):
+    """Lepas tautan BSI.ID: tombstone kanonis, buang cookie sesi, idempoten."""
+    nim = _require_session_nim(request)
+    link_status = await get_link_status(nim, "bsiid")
+    if link_status not in ("linked", "needs_relink"):
+        return success_response(
+            data={
+                "system": "bsiid",
+                "connected": False,
+                "message": "BSI.ID memang belum tertaut.",
+                "sessions_updated": 0,
+                "api_keys_updated": 0,
+            }
+        )
+
+    changed = await unlink(nim, "bsiid")
+    if not changed:
+        logger.info("Tombstone BSI.ID untuk %s sudah ada sebelumnya", nim)
+    try:
+        from app.campus_session_store import drop_cookies
+
+        drop_cookies("bsiid", nim)
+    except Exception:
+        logger.debug("Gagal menghapus cookie sesi bsiid untuk %s", nim)
+
+    logger.info("BSI.ID dilepas untuk %s", nim)
+    return success_response(
+        data={
+            "system": "bsiid",
+            "connected": False,
+            "message": "Tautan BSI.ID dilepas.",
+            "sessions_updated": 0,
+            "api_keys_updated": 0,
         }
     )
 

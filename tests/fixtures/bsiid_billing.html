@@ -1,0 +1,447 @@
+<!DOCTYPE HTML>
+
+<html lang="en">
+<head>
+<meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="Bina Sarana Informatika Single Identity Card " name="description"/>
+<meta content="" name="keywords"/>
+<meta content="BSI.ID" name="author"/>
+<!--Judul-->
+<title>BSI.ID</title>
+<!--Favicon-->
+<link href="https://ektm.my.id/ubsi/uploads/images/thumbnail/6b6cc8e1f0b83fc89b3d42505b6fa455_thumb.png" rel="icon"/>
+<link href="https://ektm.my.id/ubsi/assets/themes/mobile/styles/bootstrap.css" rel="stylesheet" type="text/css"/>
+<link href="https://ektm.my.id/ubsi/assets/themes/mobile/styles/style.css" rel="stylesheet" type="text/css"/>
+<link href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,500,500i,700,700i,900,900i|Source+Sans+Pro:300,300i,400,400i,600,600i,700,700i,900,900i&amp;display=swap" rel="stylesheet"/>
+<link href="https://ektm.my.id/ubsi/assets/themes/mobile/fonts/css/fontawesome-all.min.css" rel="stylesheet" type="text/css"/>
+<link data-pwa-version="set_in_manifest_and_pwa_js" href="https://ektm.my.id/ubsi/assets/themes/mobile/_manifest.json" rel="manifest"/>
+<link href="https://ektm.my.id/ubsi/uploads/images/thumbnail/6b6cc8e1f0b83fc89b3d42505b6fa455_thumb.png" rel="apple-touch-icon" sizes="180x180"/>
+</head>
+<body class="theme-light" data-gradient="body-default" data-highlight="highlight-red">
+<div id="preloader"><div class="spinner-border color-highlight" role="status"></div></div>
+<div id="page">
+<!-- Proses Perhitungan Biaya
+	 Update: 01/01/2025 - Tnd
+-->
+<div class="header header-fixed header-logo-center">
+<a class="header-title font-18" href="#"><img src="https://ektm.my.id/ubsi/assets/gambar2025/bsipay_kop.png" width="100"/></a>
+<a class="header-icon header-icon-1 font-16" data-back-button="" href="#"><i class="fas fa-arrow-left"></i></a>
+<a class="header-icon header-icon-4" data-toggle-theme="" href="#"><i class="fas fa-lightbulb"></i></a>
+</div>
+<form accept-charset="utf-8" action="https://ektm.my.id/ubsi/bsipay/proses_va_kuliah_cicilan" class="form-horizontal" enctype="multipart/form-data" method="post">
+<input name="csrf_test_name" type="hidden" value="00000000000000000000000000000000"/>
+<div class="footer-bar1-1" id="footer-bar">
+<!-- Proses Bayar Dengan Saldo BSI dan Saldo MotionPay -->
+<div class="col-12 align-self-center text-center">
+<input name="orderid1" type="hidden" value="1111111111111111"/>
+<input name="orderid2" type="hidden" value="111111111111111111111"/>
+<input name="produk" type="hidden" value="Biaya Kuliah 12345678"/>
+<input name="jns_bayar" type="hidden" value="02"/>
+<input name="update_id" type="hidden" value="111111"/>
+<div class="row mx-0 mb-0 mt-0 me-3">
+<a class="btn btn-m btn-full rounded-xs text-uppercase font-900 bg-brown-dark ms-3 me-1" data-menu="menu-pembayaran-all" href="#">Pilih Metode Bayar</a>
+<!--
+					<input type="submit" name="submit" value="Bayar" class="btn btn-m btn-full rounded-xs text-uppercase font-900 bg-brown-dark me-3">
+					-->
+</div>
+</div>
+<!-- \. End Proses Bayar Dengan Saldo BSI dan Saldo MotionPay -->
+</div>
+<div class="page-content header-clear-medium">
+<!-- ini yang baru -->
+<div class="card card-style">
+<div class="content">
+<div class="d-flex mb-n1">
+<div>
+<p class="opacity-80 font-12 mt-n2">Saldo Anda Saat Ini</p>
+</div>
+</div>
+<!-- Saldo MotionPay -->
+<!-- Pesan jika Saldo MotionPay Kurang -->
+<!-- Saldo Sisa BSI -->
+<div class="divider mt-1 mb-2"></div>
+<div aria-controls="PakaiSaldo2" aria-expanded="false" class="d-flex no-effect" data-bs-toggle="collapse" data-trigger-switch="toggle-id-2" href="#PakaiSaldo2" role="button">
+<div class="align-self-center">
+<img src="https://ektm.my.id/ubsi/assets/gambar2025/ikon/g_saldo_ubsi.png" width="70"/>
+</div>
+<div class="align-self-center ps-3">
+<h5 class="mb-n2">SALDO UBSI</h5>
+<p class="mt-n1 mb-0 font-14 font-700 color-blue-light">Rp 1</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Invoice 1 -->
+<a class="no-effect card card-style mb-2" href="#">
+<div class="content">
+<div class="d-flex mb-n1">
+<div>
+<h3>Nama Mahasiswa</h3>
+<p class="opacity-80 font-14 mt-n2">12345678 | 080000000000</p>
+</div>
+<div class="ms-auto align-self-center text-center">
+<img src="https://ektm.my.id/ubsi/assets/gambar/logo-ubsi-142.png" width="52"/>
+</div>
+</div>
+</div>
+</a>
+<!-- End Rincian Cicilan -->
+<div class="card card-style">
+<div class="content">
+<h3>Ringkasan Pembayaran</h3>
+<h5 class="color-red-dark line-height-xs">Biaya Kuliah Smt-01</h5>
+<div class="divider mt-2 mb-2"></div>
+<p class="line-height-xs mb-1">Tentukan Pembayaran Kuliah Anda, sesuai pilihan dibawah ini:</p>
+<div class="divider mt-2 mb-2"></div>
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio1" name="jml_bayar" type="radio" value="6-111111"/>
+<label class="form-check-label font-14 font-500" for="radio1">Bayar Lunas Biaya Kuliah<br/> Rp 111.111</label>
+<!-- <label class="form-check-label font-14 font-500" for="radio">Cicilan ke- Rp </label> -->
+<i class="icon-check-1 fa fa-square color-gray-dark font-16"></i>
+<i class="icon-check-2 fa fa-check-square font-16 color-highlight"></i>
+</div>
+</div>
+</div>
+<!-- Rincian Cicilan-nya -->
+<div class="card card-style">
+<div class="content">
+<div class="d-flex">
+<div class="mt-1">
+<h2>Riwayat Bayar Angsuran</h2>
+</div>
+</div>
+<div class="divider"></div>
+<div class="d-flex mb-3">
+<!-- <div><h5 class="font-500">Angsuran Ke-</h5></div> -->
+<div>
+<!-- <p class="font-10 color-blue mb-0"></p> -->
+<h5 class="font-500 line-height-xs">Angsuran Ke-1 <span class="badge bg-green-dark scale-box color-white ms-1">LUNAS</span><br/><span class="font-12 color-blue-dark"></span></h5>
+</div>
+<div class="ms-auto"><h5 class="opacity-20">Rp 111.111 </h5></div>
+</div>
+<div class="d-flex mb-3">
+<!-- <div><h5 class="font-500">Angsuran Ke-</h5></div> -->
+<div>
+<!-- <p class="font-10 color-blue mb-0">s/d 10 Dec 2026</p> -->
+<h5 class="font-500 line-height-xs">Angsuran Ke-2 <span class="badge bg-green-dark scale-box color-white ms-1">LUNAS</span><br/><span class="font-12 color-blue-dark">s/d 10 Dec 2026</span></h5>
+</div>
+<div class="ms-auto"><h5 class="opacity-20">Rp 111.111 </h5></div>
+</div>
+<div class="d-flex mb-3">
+<!-- <div><h5 class="font-500">Angsuran Ke-</h5></div> -->
+<div>
+<!-- <p class="font-10 color-blue mb-0">s/d 10 Jan 2027</p> -->
+<h5 class="font-500 line-height-xs">Angsuran Ke-3 <br/><span class="font-12 color-blue-dark">s/d 10 Jan 2027</span></h5>
+</div>
+<div class="ms-auto"><h5 class="">Rp 111.111 </h5></div>
+</div>
+<!-- <a href="#" class="btn btn-full btn-l rounded-sm font-800 text-uppercase bg-highlight">Download Invoice in PDF</a> -->
+<div class="divider"></div>
+</div>
+</div>
+</div>
+<!-- Add funds Menu-->
+<!-- <div id="menu-tambah-saldo" class="menu menu-box-bottom menu-box-detached">
+        <div class="menu-title"><h1>Tambah Saldo</h1><p class="color-highlight">Top Up Saldo MotionPay</p><a href="#" class="close-menu"><i class="fa fa-times"></i></a></div>
+        <div class="divider divider-margins mb-1 mt-3"></div>
+        <div class="content px-1">
+			<p>
+				Saldo PAY BSI.ID (MotionPay) Anda tidak mencukupi untuk proses ini. Silahkan membatalkan dan 
+				TOP UP saldo MotionPay Anda terlebih dahulu untuk melanjutkan proses. Terima kasih.
+			</p>
+							<div class="row mx-0 mb-0 mt-0">
+					<input type="submit" name="submit" value="Batalkan Pendaftaran & Top Up Saldo" class="btn btn-full btn-m bg-highlight rounded-sm text-uppercase font-800 mb-4">
+				</div>
+			        </div>
+    </div> -->
+<div class="menu menu-box-bottom" data-menu-height="cover" data-menu-width="cover" id="menu-pembayaran-all">
+<div class="card bg-18 rounded-0" data-card-height="180">
+<div class="card-top">
+<a class="float-end close-menu icon icon-s color-black m-3 rounded-circle bg-white" href="#"><i class="fa fa-times"></i></a>
+</div>
+<div class="card-bottom m-3">
+<span class="mb-n1 bg-highlight px-2 py-1 rounded-xs font-10 font-700">BSI PAY</span>
+<h1 class="color-white font-30">Metode Pembayaran</h1>
+</div>
+<div class="card-overlay bg-gradient"></div>
+</div>
+<div class="content mt-n3 pb-4">
+<div class="d-flex">
+<div class="align-self-center">
+<img class="rounded-sm" src="https://ektm.my.id/ubsi/assets/gambar2026/bsipay_fav2026.png" width="60"/>
+</div>
+<div class="align-self-center">
+<h5 class="line-height-xs ps-2 mb-0">Pilih Metode Pembayaran yang sesuai dan klik <span class="color-blue-dark">Pilih Metode Bayar</span> untuk melanjutkan proses pembayaran.</h5>
+</div>
+</div>
+<div class="divider mt-3"></div>
+<!-- Invoice 1 -->
+<a aria-controls="invoice-one" aria-expanded="false" class="no-effect card card-style bg-gray-dark mb-2" data-bs-toggle="collapse" href="#invoice-one">
+<div class="content">
+<div class="d-flex mb-3">
+<div>
+<h3>Rekomendasi Pembayaran</h3>
+<p class="font-12 mt-n2">Pembayaran via BSI PAY</p>
+</div>
+<div class="ms-auto align-self-center text-center opacity-70">
+<i class="fa fa-check-circle color-white fa-2x mt-0"></i><br/>
+</div>
+</div>
+</div>
+</a>
+<div class="collapse" id="invoice-one">
+<div class="card card-style">
+<div class="content">
+</div>
+</div>
+</div>
+<!-- Invoice 2 -->
+<a aria-controls="invoice-two" aria-expanded="false" class="no-effect card card-style bg-gray-dark mb-2" data-bs-toggle="collapse" href="#invoice-two">
+<div class="content">
+<div class="d-flex mb-3">
+<div>
+<h3>Virtual Account</h3>
+<p class="font-12 mt-n2">Pilih Bank / Merchant</p>
+</div>
+<div class="ms-auto align-self-center text-center opacity-70">
+<i class="fa fa-exclamation-circle color-white fa-2x mt-1"></i><br/>
+</div>
+</div>
+</div>
+</a>
+<div class="collapse show" id="invoice-two">
+<div class="card card-style">
+<div class="content mb-3">
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_1" name="metode_bayar" type="radio" value="2"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_1">Indomaret Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_indomaret.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_2" name="metode_bayar" type="radio" value="3"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_2">Alfamart Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_alfamart.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_3" name="metode_bayar" type="radio" value="4"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_3">BCA Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_bca1.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_4" name="metode_bayar" type="radio" value="19"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_4">Permata Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_permata.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_5" name="metode_bayar" type="radio" value="16"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_5">Mandiri Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_mandiri.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_6" name="metode_bayar" type="radio" value="10"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_6">BNI Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_bni.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_7" name="metode_bayar" type="radio" value="18"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_7">BRI Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_bri.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_8" name="metode_bayar" type="radio" value="12"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_8">Bank BSI Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_bankbsi.png" width="50"/>
+</div>
+</div>
+<div class="d-flex mb-3">
+<div class="mt-1">
+<div class="form-check icon-check">
+<input class="form-check-input" id="radio2_9" name="metode_bayar" type="radio" value="20"/>
+<label class="form-check-label font-14 font-900 ms-2 line-height-xs" for="radio2_9">CIMB Virtual Account <br/><p class="font-10 font-500 text-info">Biaya Layanan: Rp. 8000</p></label>
+<i class="icon-check-1 fa fa-square color-gray-dark font-30"></i>
+<i class="icon-check-2 fa fa-check-square font-30 color-highlight"></i>
+</div>
+</div>
+<div class="ms-auto">
+<img src="https://ektm.my.id/ubsi/assets/ikonektm/bank/ikon_bayar_cimbniaga.png" width="50"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="divider mt-4 mb-2"></div>
+<div class="row ms-1 me-1 mb-0">
+<input class="btn bg-red-dark btn-full btn-xl text-uppercase font-700 rounded-sm mt-3" name="submit" type="submit" value="Proses Bayar"/>
+<a class="close-menu btn border-blue-dark color-blue-dark bg-theme btn-full btn-m text-uppercase font-700 rounded-sm mt-2" href="#">Tutup</a>
+</div>
+<!-- <input type="submit" name="submit" value="Proses Bayar" class="btn bg-red-dark btn-full btn-xl text-uppercase font-700 rounded-sm mt-3"> -->
+<!-- <a href="#" class="close-menu btn bg-red-dark btn-full btn-xl text-uppercase font-700 rounded-sm mt-3">Piih Metode Bayar</a> -->
+</div>
+</div>
+</form> <div class="menu menu-box-bottom menu-box-detached" id="menu-settings">
+<div class="menu-title mt-0 pt-0"><h1>Info App</h1><p class="color-highlight">Kartu Identitas Civitas Akademika UBSI</p><a class="close-menu" href="#"><i class="fa fa-times"></i></a></div>
+<div class="divider divider-margins mb-n2"></div>
+<div class="content">
+<div class="list-group list-custom-small">
+<a class="pb-2 ms-n1" data-toggle-theme="" data-trigger-switch="switch-dark-mode" href="#">
+<i class="fa font-12 fa-moon rounded-s bg-highlight color-white me-3"></i>
+<span>Mode Layar Gelap</span>
+<div class="custom-control scale-switch ios-switch">
+<input class="ios-input" data-toggle-theme="" id="switch-dark-mode" type="checkbox"/>
+<label class="custom-control-label" for="switch-dark-mode"></label>
+</div>
+<i class="fa fa-angle-right"></i>
+</a>
+</div>
+<div class="list-group list-custom-large">
+<a class="border-0" href="#">
+<i class="fa font-14 fa-gear bg-green-dark rounded-s"></i>
+<span>Tentang BSI EKTM</span>
+<strong>About Us - Server #2</strong>
+<i class="fa fa-angle-right"></i>
+</a>
+<a class="border-0" href="https://ektm.my.id/ubsi/myktm/kebijakan_privasi">
+<i class="fa font-14 fa-eye-slash bg-blue-dark rounded-s"></i>
+<span>Kebijakan Privasi</span>
+<strong>Privacy Policy</strong>
+<i class="fa fa-angle-right"></i>
+</a>
+<a href="https://ektm.my.id/ubsi/pmb">
+<i class="fa font-14 fa-graduation-cap bg-green-dark rounded-s"></i>
+<span>INFO PMB UBSI</span>
+<strong>Info Penerimaan Mahasiswa Baru</strong>
+<span class="badge bg-highlight color-white">HOT</span>
+<i class="fa fa-angle-right"></i>
+</a>
+<a class="border-0" href="https://ektm.my.id/ubsi/xplore">
+<i class="fa font-14 fa-trophy bg-yellow-dark rounded-s"></i>
+<span>XPLORE</span>
+<strong>Pelatihan Online BSI</strong>
+<span class="badge bg-highlight color-white">HOT</span>
+<i class="fa fa-angle-right"></i>
+</a>
+<a class="border-0" href="#" onclick="exitApp()">
+<i class="fa font-14 fa-power-off bg-red-dark rounded-s"></i>
+<span>Exit App</span>
+<strong>Mengakhiri Aplikasi</strong>
+<i class="fa fa-angle-right"></i>
+</a>
+</div>
+<div class="divider mb-0"></div>
+<div class="list-group list-custom-small">
+<a class="btn btn-full bg-green-dark btn-m text-uppercase rounded-sm shadow-l mb-3 mt-4 font-900" href="https://ektm.my.id/ubsi/auth/logout">LOGOUT</a>
+</div>
+</div>
+</div>
+</div>
+<script src="https://ektm.my.id/ubsi/assets/themes/mobile/scripts/bootstrap.min.js" type="text/javascript"></script>
+<script src="https://ektm.my.id/ubsi/assets/themes/mobile/scripts/custom.js" type="text/javascript"></script>
+<script type="text/javascript">
+
+    $(document).ready(function() {
+        $("#btn_send_msg").click(function(e) {
+            e.preventDefault();
+            var user_id = $("#user_id").val();
+            var username = $("#username").val();
+            var mail_to_admin = $("#mail_to_admin").val();
+            var name = $("#name").val();
+            var email = $("#email").val();
+            var subject = $("#subject").val();
+            var message = $("#message").val();
+            if (!(name == '' || email == '' || subject == '' || message == '')) {
+                var url = 'https://ektm.my.id/ubsi/profile/send_contact_message';
+
+                $.post(url,
+                    {
+                        'csrf_test_name': '00000000000000000000000000000000',
+                        'user_id': user_id,
+                        'username' : username,
+                        'name': name,
+                        'email': email,
+                        'subject': subject,
+                        'message': message,
+                        'mail_to_admin': mail_to_admin
+                    }, function(json) {
+                        if(json.success == 1){
+                            alert('Message has been sent successfully!')
+                        } else {
+                            alert('Error while sending contact message');
+                        }
+                    },'json');
+                return false;
+
+            } else {
+                alert("Please Fill All Fields.");
+            }
+        });
+    });
+
+</script>
+</body>
+</html>

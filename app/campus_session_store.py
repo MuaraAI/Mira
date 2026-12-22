@@ -39,13 +39,15 @@ def _key(module: str, nim: str) -> str:
     return f"{_KEY_PREFIX}{module}:{nim}"
 
 
-def store_cookies(module: str, nim: str, cookies: dict[str, str]) -> None:
+def store_cookies(
+    module: str, nim: str, cookies: dict[str, str], ttl: int = CAMPUS_SESSION_TTL_SECONDS
+) -> None:
     """Simpan cookie sesi kampus (overwrite). Diam bila gagal: cooldown tetap jalan."""
     if not cookies:
         return
     try:
         blob = _encrypt_payload({"cookies": cookies}, settings.API_KEY)
-        _client().set(_key(module, nim), blob, ex=CAMPUS_SESSION_TTL_SECONDS)
+        _client().set(_key(module, nim), blob, ex=ttl)
     except Exception as err:
         logger.warning("Gagal menyimpan sesi kampus %s/%s: %s", module, nim, err)
 

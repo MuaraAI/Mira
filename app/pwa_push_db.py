@@ -58,7 +58,12 @@ CREATE TABLE IF NOT EXISTS pwa_push_migrations (
 """
 
 # Kategori yang ditambahkan setelah rilis awal: aktif otomatis untuk pelanggan lama (sekali saja).
-_DEFAULT_ON_MIGRATIONS = {"kelas-mulai-default-on": "kelas-mulai"}
+_DEFAULT_ON_MIGRATIONS = {
+    "kelas-mulai-default-on": "kelas-mulai",
+    "bsiid-tagihan-default-on": "bsiid-tagihan",
+    "bsiid-pembayaran-default-on": "bsiid-pembayaran",
+    "bsiid-biaya-default-on": "bsiid-biaya",
+}
 
 # Kategori PWA terikat akun (bukan per-device); default semua aktif saat subscribe.
 from app.channel_validation import ALLOWED_CATEGORIES  # noqa: E402

@@ -133,6 +133,7 @@ _UPSTREAM_LABEL = {
     "studentv2": "SIAKAD",
     "elibrary": "Perpustakaan",
     "news": "portal berita kampus",
+    "bsiid": "BSI.ID",
 }
 
 

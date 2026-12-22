@@ -401,7 +401,9 @@ async def test_existing_pwa_subscribers_get_new_kelas_mulai_category_once(tmp_pa
     conn.close()
 
     init_pwa_db()
-    assert set(await list_categories("1")) == {"berita-kampus", "kelas-mulai"}
+    assert set(await list_categories("1")) == {
+        "berita-kampus", "kelas-mulai", "bsiid-tagihan", "bsiid-pembayaran", "bsiid-biaya"
+    }
 
     # Pengguna mematikan kategori itu: migrasi tidak boleh menyalakannya lagi saat server restart.
     from app.pwa_push_db import set_categories

@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, ExternalLink, GraduationCap, Link2Off, School } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, ExternalLink, GraduationCap, Link2Off, School } from "lucide-react";
 import { apiFetch, ApiError, clearApiCache, notifyAuthChanged, useApi } from "@/lib/api";
 import { ghostButtonClass, inputClass } from "@/components/dashboard-ui";
 import { notifySecurityChanged } from "@/lib/security";
+import { BsiidLinkCard } from "@/components/BsiidLinkCard";
 
 /** Bentuk data dari `GET /v1/auth/me` (lihat docs/api.md). */
 export interface MeLinks {
@@ -15,6 +16,7 @@ export interface MeLinks {
   links?: {
     mybest?: { linked: boolean; required: boolean; linked_password: string | null };
     siakad?: { linked: boolean; required: boolean; linked_password: string | null };
+    bsiid?: { linked: boolean; required?: boolean; status?: string };
   };
 }
 
@@ -32,6 +34,13 @@ const MYBEST_FEATURES = [
   "Tugas, kuis, dan materi",
   "Presensi dan rekap kehadiran",
   "Nilai tugas yang sudah dinilai",
+];
+
+const BSIID_FEATURES = [
+  "Tagihan, angsuran, dan jatuh tempo",
+  "Riwayat pembayaran dan detailnya",
+  "Saldo BSI Pay dan inbox",
+  "Info kategori biaya (seminar, wisuda, cuti)",
 ];
 
 function formatRemaining(seconds: number) {
@@ -123,6 +132,7 @@ export function CampusSystemsCard({ me, onChanged }: { me: MeLinks | null; onCha
 
   const mybest = me?.links?.mybest;
   const siakad = me?.links?.siakad;
+  const bsiid = me?.links?.bsiid;
 
   const siakadPasswordLabel =
     siakad?.linked_password === "separate"
@@ -173,7 +183,24 @@ export function CampusSystemsCard({ me, onChanged }: { me: MeLinks | null; onCha
           note={mybest?.linked ? "Password wajib, dipakai untuk login Mira" : null}
           features={MYBEST_FEATURES}
         />
+        <SystemRow
+          icon={CreditCard}
+          name="BSI.ID (E-KTM)"
+          portal="https://ektm.my.id/ubsi/"
+          linked={Boolean(bsiid?.linked)}
+          required={false}
+          note={
+            bsiid?.linked
+              ? "Beta, mode baca saja"
+              : bsiid?.status === "needs_relink"
+                ? "Perlu tautkan ulang"
+                : null
+          }
+          features={BSIID_FEATURES}
+        />
       </div>
+
+      <BsiidLinkCard me={me} onChanged={onChanged} />
 
       {!siakad?.linked && (
         <div className="space-y-3 bg-[#FFF7ED] p-3 shadow-[inset_0_0_0_2px_#FCD34D]">

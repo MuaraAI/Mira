@@ -60,6 +60,8 @@ Respons error (`4xx`/`5xx`):
 | `400 CONFIG_MISSING` | Mode self-host memanggil endpoint privat tanpa kredensial `.env` | Isi kredensial atau pakai endpoint publik (`/v1/news`, `/v1/elibrary`, `/v1/repository`, `/v1/ejournal`, `/v1/academic/events`) |
 | `401 UNAUTHORIZED` | Bearer key/token salah atau kedaluwarsa | Perbarui Personal API Key di `/dashboard/keys` atau login ulang |
 | `409 SIAKAD_RELINK_REQUIRED` | Password SIAKAD belum ditautkan atau ditolak kampus | Arahkan user menautkan ulang di `/dashboard/sesi` (`POST /v1/auth/credentials`) |
+| `409 BSIID_LINK_REQUIRED` / `BSIID_RELINK_REQUIRED` | BSI.ID belum tertaut atau kredensialnya perlu ditautkan ulang | Arahkan user menautkan BSI.ID di `/dashboard/sesi` (`POST /v1/auth/credentials` dengan `system: "bsiid"`) |
+| `503 FEATURE_DISABLED` | Layanan BSI.ID beta sedang dimatikan (`BSIID_ENABLED=false`) | Sembunyikan fitur Biaya Kuliah, jangan retry |
 | `429 RATE_LIMITED` / `IP_BLACKLISTED` | Melebihi 60 req/menit atau spam `/v1/auth/login` | Baca header `Retry-After` atau `error.retry_after`, hentikan retry sementara |
 | `502 UPSTREAM_ERROR` | Server kampus down & belum ada cache LGG | Lakukan exponential backoff, jangan bombardir server kampus |
 | `503 MAINTENANCE` | Saklar maintenance aktif | Tampilkan status maintenance tanpa mengulang request |
