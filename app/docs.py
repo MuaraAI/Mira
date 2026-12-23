@@ -344,6 +344,19 @@ API_DOCS_DATA: dict[str, Any] = {
                 "description": "[WRITE] Kirim jawaban kuesioner persepsi mahasiswa lewat /store/kuisoner-mpd agar presensi bisa dilakukan. Field profil dan _token diambil ulang dari form MyBest.",
             },
             {
+                "path": "/v1/elearning/auto-attendance",
+                "method": "GET",
+                "auth": "Session (khusus NIM 15260225)",
+                "description": "Status saklar Auto Absen (presensi otomatis saat sesi presensi kelas terbuka). Hanya untuk sesi dashboard NIM 15260225; NIM lain ditolak dengan AUTO_ATTENDANCE_LOCKED.",
+            },
+            {
+                "path": "/v1/elearning/auto-attendance",
+                "method": "POST",
+                "auth": "Session (khusus NIM 15260225)",
+                "description": "[WRITE] Aktifkan atau matikan Auto Absen. Disimpan di SQLite sehingga bertahan lintas restart.",
+                "payload": {"enabled": "boolean"},
+            },
+            {
                 "path": "/v1/elearning/materials",
                 "method": "GET",
                 "auth": "Session / API Key",

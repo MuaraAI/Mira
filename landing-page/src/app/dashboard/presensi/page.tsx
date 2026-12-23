@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { apiFetch, useApi, clearApiCache } from "@/lib/api";
 import { PresenceQuestionnaireForm } from "@/components/PresenceQuestionnaireForm";
+import { AutoAbsenCard } from "@/components/AutoAbsenCard";
 import {
   EmptyState,
   ErrorState,
@@ -500,6 +501,8 @@ export default function PresensiPage() {
         title="Presensi Perkuliahan"
         description="Absen, riwayat kehadiran, dan rangkuman tiap pertemuan."
       />
+
+      <AutoAbsenCard />
 
       <CourseSelect
         options={courses.map((c) => {
