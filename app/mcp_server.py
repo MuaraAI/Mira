@@ -955,6 +955,53 @@ async def mira_get_elearning_guides(
     return _json_dumps(res)
 
 
+# Tools: BSI.ID E-KTM (read-only beta)
+
+@server.tool(
+    name="mira_get_bsiid_profile",
+    description="Ambil profil E-KTM BSI.ID (beta read-only): NIM, kelas, fakultas, prodi, kampus, pengumuman, dan status tagihan. Butuh tautan BSI.ID.",
+)
+async def mira_get_bsiid_profile(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
+    res = await _api_get("/v1/bsiid/profile", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_get_bsiid_billing",
+    description="Ambil tagihan biaya kuliah BSI.ID (beta read-only): saldo UBSI, semester, angsuran beserta status dan jatuh tempo, serta invoice KIP.",
+)
+async def mira_get_bsiid_billing(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
+    res = await _api_get("/v1/bsiid/billing", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_get_bsiid_payments",
+    description="Ambil riwayat pembayaran biaya kuliah BSI.ID (beta read-only): order id, nominal, tanggal, bank/merchant, VA, dan status.",
+)
+async def mira_get_bsiid_payments(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
+    res = await _api_get("/v1/bsiid/payments", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_get_bsiid_fees",
+    description="Ambil kategori biaya BSI.ID (beta read-only): status BUKA/DITUTUP, periode buka-tutup, nominal, dan deskripsi per kategori.",
+)
+async def mira_get_bsiid_fees(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
+    res = await _api_get("/v1/bsiid/fees", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
+@server.tool(
+    name="mira_get_bsiid_wallet",
+    description="Ambil dompet BSI.ID/MotionPay (beta read-only): saldo UBSI, status dan saldo MotionPay, serta inbox notifikasi.",
+)
+async def mira_get_bsiid_wallet(session_token: Optional[str] = None, api_key: Optional[str] = None) -> str:
+    res = await _api_get("/v1/bsiid/wallet", session_token=session_token, api_key=api_key)
+    return _json_dumps(res)
+
+
 @functools.lru_cache(maxsize=16)
 def _cached_api_docs_json(category: Optional[str]) -> str:
     from app.docs import get_api_docs

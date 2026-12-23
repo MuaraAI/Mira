@@ -13,7 +13,7 @@ Universal Model Context Protocol (MCP) Server untuk ekosistem akademik Universit
   https://api.muaraai.com/v1/mira/mcp
   ```
 - **Port Produksi Lokal (VPS)**: `127.0.0.1:8350/mcp`
-- **Total Tools Aktif**: **47 Tools** (semua akademik, satu namespace `mira_*`).
+- **Total Tools Aktif**: **52 Tools** (semua akademik, satu namespace `mira_*`).
 - **Keamanan & Isolasi**:
   - Multi-tenant berbasis **Personal API Key** (`muara_mira_<hex>` atau legacy `muara_ubsi_<hex>`) atau **Session Token** (Redis AES-256-GCM).
   - Setiap agent hanya memiliki akses ke akun mahasiswa yang sesuai dengan key-nya.
@@ -98,7 +98,7 @@ http_headers = { "Authorization" = "Bearer muara_mira_YOUR_KEY" }
 
 ### 6. Agent Skills (`skills.sh`)
 
-Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 47 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
+Pasang Agent Skills resmi Mira agar AI coding agent otomatis memahami alur 52 tools `mira_*`, chaining token `eyJ...`, dan gerbang keamanan `[WRITE]` (katalog: [skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)):
 
 ```bash
 # Pasang skill MCP & REST API (rekomendasi pengguna agent)
@@ -112,11 +112,11 @@ Detail referensi agent tersedia di [`skills/mira-mcp/SKILL.md`](../skills/mira-m
 
 ---
 
-## 4. Katalog 47 Tool Akademik
+## 4. Katalog 52 Tool Akademik
 
 Setiap tool akademik terdaftar sekali dengan nama `mira_*`. Alias lama sudah dihapus; klien yang masih memakai nama lama akan mendapat error tool tidak dikenal dan perlu mengganti namanya.
 
-### Kategori A: SIAKAD (students.bsi.ac.id) — 12 Fungsi
+### Kategori A: SIAKAD (students.bsi.ac.id) — 14 Fungsi
 
 > SIAKAD bersifat opsional: tool di kategori ini butuh akun SIAKAD yang sudah ditautkan lewat dashboard (Sesi & Keamanan) atau `session_token`/`api_key` milik user. Login Mira sendiri hanya memakai MyBest.
 
@@ -137,7 +137,7 @@ Setiap tool akademik terdaftar sekali dengan nama `mira_*`. Alias lama sudah dih
 
 ---
 
-### Kategori B: Elearning MyBest (elearning.bsi.ac.id) — 23 Fungsi
+### Kategori B: Elearning MyBest (elearning.bsi.ac.id) — 25 Fungsi
 
 Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkripsi Laravel** yang selalu diawali dengan `eyJ...`. Token ini didapatkan secara otomatis dari tool `mira_get_courses`.
 
@@ -173,7 +173,21 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 
 ---
 
-### Kategori C: Publikasi, Perpustakaan, & Berita — 3 Fungsi
+### Kategori C: BSI.ID E-KTM (ektm.my.id) — 5 Fungsi
+
+Semua tool di kategori ini **read-only** dan butuh akun BSI.ID yang sudah ditautkan di dashboard (Sesi & Keamanan), plus `BSIID_ENABLED=true` di server. Tidak ada tool pembayaran atau write.
+
+| Nama Tool | Parameter | Deskripsi & Kegunaan |
+|---|---|---|
+| `mira_get_bsiid_profile` | `session_token?`, `api_key?` | Profil E-KTM: NIM, kelas, fakultas, prodi, kampus, pengumuman, dan status tagihan belum terbayar. |
+| `mira_get_bsiid_billing` | `session_token?`, `api_key?` | Tagihan biaya kuliah: saldo UBSI, semester, angsuran beserta status dan jatuh tempo, serta invoice KIP. |
+| `mira_get_bsiid_payments` | `session_token?`, `api_key?` | Riwayat pembayaran biaya kuliah: order id, nominal, tanggal, bank/merchant, VA, dan status. |
+| `mira_get_bsiid_fees` | `session_token?`, `api_key?` | Kategori biaya BSI.ID: status BUKA/DITUTUP, periode buka-tutup, nominal, dan deskripsi. |
+| `mira_get_bsiid_wallet` | `session_token?`, `api_key?` | Dompet BSI.ID/MotionPay: saldo UBSI, status dan saldo MotionPay, serta inbox notifikasi. |
+
+---
+
+### Kategori D: Publikasi, Perpustakaan, & Berita — 4 Fungsi
 
 | Nama Tool | Parameter | Deskripsi & Kegunaan |
 |---|---|---|
@@ -184,7 +198,7 @@ Seluruh modul mata kuliah di MyBest diidentifikasi menggunakan **token terenkrip
 
 ---
 
-### Kategori D: Notifikasi & Sistem — 4 Fungsi
+### Kategori E: Notifikasi & Sistem — 4 Fungsi
 
 | Nama Tool | Parameter | Deskripsi & Kegunaan |
 |---|---|---|
@@ -203,7 +217,7 @@ Salin prompt siap pakai berikut (atau dari [mira.muaraai.com/developers](https:/
 Tolong hubungkan workspace ini ke Mira Academic MCP Server (UBSI) menggunakan detail resmi berikut.
 
 1. Pasang Agent Skill Resmi Mira (disarankan):
-Jalankan perintah berikut agar kamu memuat aturan 47 tools, token kursus, dan keamanan [WRITE]:
+Jalankan perintah berikut agar kamu memuat aturan 52 tools, token kursus, dan keamanan [WRITE]:
 npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api
 Katalog: https://skills.sh/muaraai/mira
 
@@ -213,7 +227,7 @@ Katalog: https://skills.sh/muaraai/mira
 - Endpoint URL: https://api.muaraai.com/v1/mira/mcp
 - Header HTTP: Authorization: Bearer muara_mira_YOUR_KEY
 
-3. Aturan Wajib 47 Tools `mira_*`:
+3. Aturan Wajib 52 Tools `mira_*`:
 - Gunakan namespace tunggal `mira_*` (alias lama `ubsi_*` sudah dihapus).
 - Untuk fitur MyBest (tugas, presensi, materi, diskusi), panggil `mira_get_courses` terlebih dahulu untuk memperoleh token terenkripsi Laravel (`eyJ...`).
 - 14 tool SIAKAD bersifat opsional. Jika muncul error `SIAKAD_RELINK_REQUIRED`, arahkan saya menautkan ulang SIAKAD di https://mira.muaraai.com/dashboard/sesi.

@@ -1023,6 +1023,7 @@ Sumber `https://ektm.my.id/ubsi/` dengan login otomatis dan cookie terenkripsi; 
 - `GET /v1/bsiid/payments`: `items[]` riwayat pembayaran + detail (order id, periode, nominal, tanggal, bank/merchant, virtual account, tipe, status).
 - `GET /v1/bsiid/fees`: `saldo_ubsi`, `kategori[]` (Biaya Kuliah, Cuti Akademik, Mutasi, Kegiatan, Seminar SWE, Ujian HER, Skripsi/TA, Skripsi/TA Perbaikan, Wisuda, Admin Jaket KIP) berisi `status` `BUKA`/`DITUTUP`, `tgl_buka`, `tgl_tutup`, `nominal`, `deskripsi`, `perhatian`.
 - `GET /v1/bsiid/wallet`: `saldo_ubsi`, `motionpay` (`registered`, `saldo`), `inbox[]` (atau `null` bila gagal).
+- MCP tools read-only: `mira_get_bsiid_profile`, `mira_get_bsiid_billing`, `mira_get_bsiid_payments`, `mira_get_bsiid_fees`, `mira_get_bsiid_wallet`.
 - Notifikasi PWA/webhook kategori baru: `bsiid-tagihan` (jatuh tempo H-7/H-3/H-1/H-0), `bsiid-pembayaran` (transaksi baru / angsuran lunas), `bsiid-biaya` (kategori DITUTUP ke BUKA). Worker berkala `BSIID_NOTIFY_INTERVAL` (default 6 jam); cek pertama hanya baseline.
 
 ### `GET /v1/news`
@@ -1321,7 +1322,7 @@ Tipe event: `message.created` (dengan flag `mentioned`), `message.updated` (fiel
 
 ## 10. Model Context Protocol (MCP) Server
 
-Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **47 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
+Mira menyediakan Model Context Protocol (MCP) Server resmi dengan **52 tool AI Agent** dalam satu namespace `mira_*` melalui Streamable HTTP:
 - Endpoint: `https://api.muaraai.com/v1/mira/mcp`
 - Authentication: `Authorization: Bearer muara_mira_<key>` (prefix lama `muara_ubsi_<key>` masih diterima agar key yang sudah beredar tetap berlaku)
 - Agent Skills (`skills.sh`): `npx skills add MuaraAI/Mira --skill mira-mcp --skill mira-api` ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira))

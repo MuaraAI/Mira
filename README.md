@@ -87,7 +87,7 @@ Layanan kuliah UBSI tersebar di tujuh portal berbeda. Mira menyatukannya dalam s
 - Personal API Key (`muara_mira_*`) untuk bot Discord, Telegram, atau skrip pribadi.
 - REST API dengan envelope JSON standar dan dokumentasi Swagger.
 - Cache Redis dua tingkat dengan fallback data terakhir saat kampus down.
-- MCP Server dengan 47 tool `mira_*` (satu namespace, tanpa alias lama) untuk AI agent.
+- MCP Server dengan 52 tool `mira_*` (satu namespace, tanpa alias lama) untuk AI agent.
 
 ## Keamanan
 
@@ -145,7 +145,7 @@ Konfigurasi Cursor, Codex, dan Hermes ada di [docs/mcp.md](docs/mcp.md).
 
 ## Agent Skills
 
-Pasang skill resmi Mira ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)) ke AI Coding Agent (**Claude Code**, **Codex**, **Cursor**, **Gemini CLI**, **Hermes**) agar agent langsung memahami arsitektur, aturan keamanan `[WRITE]`, 47 tools MCP, dan endpoint REST API:
+Pasang skill resmi Mira ([skills.sh/muaraai/mira](https://skills.sh/muaraai/mira)) ke AI Coding Agent (**Claude Code**, **Codex**, **Cursor**, **Gemini CLI**, **Hermes**) agar agent langsung memahami arsitektur, aturan keamanan `[WRITE]`, 52 tools MCP, dan endpoint REST API:
 
 ```bash
 # Pasang seluruh 5 skill Mira
@@ -161,7 +161,7 @@ npx skills add MuaraAI/Mira --skill mira-backend --skill mira-web
 | Skill | Cakupan |
 |---|---|
 | `mira` | Router utama & peta URL layanan Mira UBSI |
-| `mira-mcp` | Alur 47 tools MCP `mira_*`, chaining token `eyJ...`, dan gerbang `[WRITE]` |
+| `mira-mcp` | Alur 52 tools MCP `mira_*`, chaining token `eyJ...`, dan gerbang `[WRITE]` |
 | `mira-api` | Integrasi REST API (`/v1/*`), Personal API Key, JSON envelope, & error handling |
 | `mira-backend` | Playbook kontributor FastAPI, scraper BSI, dual-DB SQLite + Supabase, & offline pytest |
 | `mira-web` | Playbook kontributor Next.js 15, Semi Pixel-Art Light, font `.woff2`, & SEO |
