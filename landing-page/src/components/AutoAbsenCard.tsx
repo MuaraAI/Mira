@@ -68,6 +68,7 @@ export function AutoAbsenCard() {
     <section
       aria-labelledby="auto-absen-title"
       className="glass-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      style={enabled ? { borderColor: "#0F766E" } : undefined}
     >
       <div className="flex min-w-0 items-start gap-3">
         <span className="px-icon h-10 w-10 shrink-0">
@@ -108,18 +109,16 @@ export function AutoAbsenCard() {
           aria-label="Auto Absen"
           disabled={busy || statusApi.loading}
           onClick={toggle}
-          className={`relative inline-flex h-7 w-12 items-center rounded-full border-[1px] transition-colors disabled:opacity-60 ${
-            enabled
-              ? "border-[#0F766E] bg-[#0F766E]"
-              : "border-stroke bg-white"
+          className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-[999px] border transition-colors duration-200 disabled:opacity-60 ${
+            enabled ? "border-[#0F766E] bg-[#0F766E]" : "border-[#CFE2EE] bg-[#EAF3F9]"
           }`}
         >
           <span
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-sm transition-transform ${
-              enabled ? "translate-x-6" : "translate-x-1"
+            className={`inline-flex h-5 w-5 items-center justify-center rounded-[999px] bg-white shadow-sm transition-transform duration-200 ${
+              enabled ? "translate-x-[22px]" : "translate-x-1"
             }`}
           >
-            {busy && <Loader2 className="h-3 w-3 animate-spin text-[#0369A1]" aria-hidden="true" />}
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0369A1]" aria-hidden="true" />}
           </span>
         </button>
       </div>

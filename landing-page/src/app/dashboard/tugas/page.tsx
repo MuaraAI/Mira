@@ -35,6 +35,7 @@ import {
   type TaskSortKey,
 } from "@/lib/dashboard-sort";
 import { LinkCard } from "@/components/LinkCard";
+import { Dropdown } from "@/components/Dropdown";
 import { SideSheet } from "@/components/SideSheet";
 import { FilePreviewSheet } from "@/components/FilePreviewSheet";
 import { preloadPdfjs } from "@/lib/pdf";
@@ -486,41 +487,29 @@ export default function TugasPage() {
         {allRows.length > 0 && (
           <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
             {courseOptions.length > 1 && (
-              <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
-                <span className="sr-only">Filter mata kuliah</span>
-                <FilterIcon className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                <select
-                  value={courseFilter}
-                  onChange={(e) => setCourseFilter(e.target.value)}
-                  aria-label="Filter mata kuliah"
-                  className="min-h-11 w-full sm:min-h-10 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-52"
-                >
-                  <option value="all">Semua mata kuliah ({courseOptions.length})</option>
-                  {courseOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Dropdown
+                compact
+                icon={<FilterIcon className="h-3.5 w-3.5" />}
+                ariaLabel="Filter mata kuliah"
+                value={courseFilter}
+                onChange={setCourseFilter}
+                options={[
+                  { value: "all", label: `Semua mata kuliah (${courseOptions.length})` },
+                  ...courseOptions,
+                ]}
+                className="min-w-0 flex-1 sm:w-52 sm:flex-none"
+              />
             )}
 
-            <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
-              <span className="sr-only">Urutkan tugas</span>
-              <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as TaskSortKey)}
-                aria-label="Urutkan tugas"
-                className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-44"
-              >
-                {TASK_SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              compact
+              icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+              ariaLabel="Urutkan tugas"
+              value={sortBy}
+              onChange={(value) => setSortBy(value as TaskSortKey)}
+              options={TASK_SORT_OPTIONS}
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+            />
 
             {hasCustomFilter && (
               <button
