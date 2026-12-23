@@ -9,28 +9,29 @@ export function SupportSection() {
   return (
     <section
       id="donasi"
-      className="border-b-[1px] border-stroke bg-white py-14 sm:py-20 scroll-mt-24"
+      className="border-b-[1px] border-stroke bg-white py-14 scroll-mt-24 sm:py-20"
       aria-labelledby="donasi-title"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-14">
-          {/* Left: Cute Assistant Mura + Casual Copy */}
           <RevealOnScroll className="min-w-0">
             <div className="flex items-center gap-4 sm:gap-5">
-              <Image
-                src="/maskot/mura-assistant.png"
-                alt="Asisten Mura siap nemenin kuliah kamu di Mira"
-                width={120}
-                height={120}
-                className="h-24 w-24 shrink-0 object-contain sm:h-28 sm:w-28"
-              />
+              <div className="home-frame home-frame-soft home-frame-tint shrink-0 p-2">
+                <Image
+                  src="/maskot/mura-assistant.png"
+                  alt="Asisten Mura siap nemenin kuliah kamu di Mira"
+                  width={112}
+                  height={112}
+                  className="h-20 w-20 object-contain sm:h-24 sm:w-24"
+                />
+              </div>
               <div className="min-w-0">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0369A1]">
-                  TRAKTIR SERVER MIRA
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#0369A1]">
+                  Traktir server Mira
                 </p>
                 <h2
                   id="donasi-title"
-                  className="font-home-display mt-1.5 text-[clamp(1.55rem,3vw,2.15rem)] leading-[1.15] tracking-[-0.01em] text-foreground"
+                  className="font-home-display mt-1.5 text-[clamp(1.65rem,3vw,2.3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-foreground"
                 >
                   Bantu Mira biar tetap hidup dan gratis
                 </h2>
@@ -48,7 +49,7 @@ export function SupportSection() {
               Mira biar terus jalan.
             </p>
 
-            <dl className="mt-6 grid grid-cols-3 divide-x-[1px] divide-stroke rounded-[8px] border-[1px] border-stroke bg-surface-alt">
+            <dl className="home-frame home-frame-soft mt-6 grid grid-cols-3 divide-x-[1px] divide-stroke bg-surface-alt">
               <div className="px-3.5 py-3">
                 <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-secondary">
                   Status
@@ -80,7 +81,7 @@ export function SupportSection() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex min-h-[40px] items-center gap-2 rounded-[6px] border-[1px] border-stroke bg-white px-3.5 py-2 text-xs text-foreground transition-colors duration-200 hover:border-[#072033] hover:bg-[#072033] hover:text-white"
+                    className="group inline-flex min-h-[40px] items-center gap-2 border-[1px] border-stroke bg-white px-3.5 py-2 text-xs text-foreground shadow-[3px_3px_0_0_#CFE2EE] transition-all duration-200 hover:-translate-x-px hover:-translate-y-px hover:border-[#072033] hover:bg-[#072033] hover:text-white hover:shadow-[4px_4px_0_0_#0369A1]"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 text-[#0369A1] transition-colors group-hover:text-[#7DD3FC]" />
                     <span className="font-medium">{name}</span>
@@ -93,7 +94,6 @@ export function SupportSection() {
             </div>
           </RevealOnScroll>
 
-          {/* Right: QR + link SociaBuzz dan Saweria */}
           <RevealOnScroll delayMs={80} className="min-w-0">
             <DonateLinks />
           </RevealOnScroll>

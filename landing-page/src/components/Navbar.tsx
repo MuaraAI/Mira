@@ -166,7 +166,7 @@ export function Navbar({ starsCount }: { starsCount: number | null }) {
                   rel="noopener noreferrer"
                   aria-label={`Follow ${name} ${handle}`}
                   title={`${name} (${handle})`}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-[6px] transition-colors duration-200 ${
+                  className={`inline-flex h-8 w-8 items-center justify-center  transition-colors duration-200 ${
                     overDark
                       ? "text-white/80 hover:bg-white/15 hover:text-white"
                       : "text-secondary hover:bg-[#EAF3F9] hover:text-[#072033]"
@@ -210,7 +210,7 @@ export function Navbar({ starsCount }: { starsCount: number | null }) {
 
             <Link
               href="/login"
-              className={`inline-flex h-9 items-center justify-center rounded-[6px] border-[1px] px-3.5 text-xs font-medium tracking-[0.015em] transition-colors duration-200 sm:min-h-[38px] sm:px-4 sm:text-[12.5px] ${
+              className={`inline-flex h-9 items-center justify-center  border-[1px] px-3.5 text-xs font-medium tracking-[0.015em] transition-colors duration-200 sm:min-h-[38px] sm:px-4 sm:text-[12.5px] ${
                 overDark
                   ? "border-white bg-white text-[#072033] hover:bg-transparent hover:text-white"
                   : "border-[#072033] bg-[#072033] text-white hover:bg-transparent hover:text-[#072033]"
@@ -225,7 +225,7 @@ export function Navbar({ starsCount }: { starsCount: number | null }) {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-menu"
               aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-[8px] transition-colors duration-200 md:hidden ${
+              className={`inline-flex h-9 w-9 items-center justify-center  transition-colors duration-200 md:hidden ${
                 overDark
                   ? "bg-white/10 text-white hover:bg-white/20"
                   : "bg-[#F0F7FB] text-[#072033] hover:bg-[#DCEAF4]"
@@ -295,7 +295,7 @@ export function Navbar({ starsCount }: { starsCount: number | null }) {
                     rel="noopener noreferrer"
                     tabIndex={mobileMenuOpen ? 0 : -1}
                     aria-label={`Follow ${name} ${handle}`}
-                    className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-[6px] border-[1px] border-white/20 bg-white/5 px-2.5 text-xs text-white transition-colors hover:border-white hover:bg-white hover:text-[#072033]"
+                    className="flex min-h-[42px] items-center justify-center gap-1.5  border-[1px] border-white/20 bg-white/5 px-2.5 text-xs text-white transition-colors hover:border-white hover:bg-white hover:text-[#072033]"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{name}</span>
@@ -308,7 +308,7 @@ export function Navbar({ starsCount }: { starsCount: number | null }) {
               href="/login"
               onClick={closeMobileMenu}
               tabIndex={mobileMenuOpen ? 0 : -1}
-              className="flex min-h-[46px] w-full items-center justify-center rounded-[6px] border-[1px] border-white bg-white px-5 py-3 text-sm font-medium text-[#072033] transition-colors duration-200 hover:bg-transparent hover:text-white"
+              className="flex min-h-[46px] w-full items-center justify-center  border-[1px] border-white bg-white px-5 py-3 text-sm font-medium text-[#072033] transition-colors duration-200 hover:bg-transparent hover:text-white"
             >
               Masuk ke Dashboard
             </Link>
