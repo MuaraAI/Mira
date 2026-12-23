@@ -1,0 +1,130 @@
+# Mira Discord Auto Absen
+
+Auto absen MyBest UBSI lewat Mira API, dikontrol penuh dari Discord bot. Port dari
+[`Curzyori/auto-absen`](https://github.com/Curzyori/auto-absen) (versi Telegram) ke Discord:
+slash command + tombol + select menu, zero dependency (Node.js >= 22, native `fetch` dan
+`WebSocket`).
+
+## Fitur
+
+- Auto absen matkul saat dosen membuka sesi presensi.
+- On/off auto global dan per matkul lewat tombol/select menu Discord.
+- Otomatis isi kuesioner persepsi (gate presensi MyBest) lalu submit presensi.
+- Preset jawaban global atau per matkul: rentang (`4-5`), fixed (`all5`, `all4`), atau map per kode (`f31=5,f32=4,default=3`).
+- Komentar kuesioner global atau per matkul.
+- Cek presensi hanya di sekitar jadwal kuliah (WIB), tiap 15 detik selama jendela aktif.
+- Notifikasi hasil absen ke channel Discord (`DISCORD_NOTIFY_CHANNEL_ID`) atau DM owner.
+- Fail-closed: hanya `DISCORD_OWNER_ID` yang bisa memakai command dan tombol.
+
+## Environment
+
+| Variable | Wajib | Default | Keterangan |
+|---|---|---|---|
+| `MIRA_KEY` | ya | - | Personal API Key Mira (`muara_mira_...`) |
+| `DISCORD_BOT_TOKEN` | ya | - | Bot token dari Discord Developer Portal |
+| `DISCORD_OWNER_ID` | ya | - | User ID Discord owner (bisa dipisah koma) |
+| `DISCORD_GUILD_ID` | tidak | - | Daftarkan slash command langsung di server ini (instan; kosong = global) |
+| `DISCORD_NOTIFY_CHANNEL_ID` | tidak | - | Channel notifikasi; kosong = DM owner |
+| `DISCORD_APPLICATION_ID` | tidak | dari Gateway | Application ID bot |
+| `MIRA_BASE_URL` | tidak | `https://api.muaraai.com/v1/mira` | Base URL Mira |
+| `POLL_INTERVAL_SEC` | tidak | `15` | Interval cek presensi saat jendela jadwal aktif (detik) |
+| `CLASS_WINDOW_BEFORE_MIN` | tidak | `15` | Mulai cek berapa menit sebelum jam masuk |
+| `CLASS_WINDOW_AFTER_MIN` | tidak | `15` | Berhenti cek berapa menit setelah jam keluar |
+| `TIMEZONE` | tidak | `Asia/Jakarta` | Zona waktu untuk jadwal dan log |
+| `DATA_DIR` | tidak | `data` | Lokasi `state.json` dan `activity.log` |
+
+Untuk pemakaian produksi, disarankan `CLASS_WINDOW_BEFORE_MIN=30` dan
+`CLASS_WINDOW_AFTER_MIN=60`.
+
+## Setup
+
+1. Isi `.env` (salin dari `.env.example`). Jangan commit `.env`.
+2. Undang bot ke server Discord kamu:
+
+   ```
+   https://discord.com/oauth2/authorize?client_id=1585319192062861404&permissions=18432&scope=bot%20applications.commands
+   ```
+
+   `18432` = Send Messages + Embed Links.
+3. Jalankan:
+
+   ```bash
+   node src/index.js
+   ```
+
+   Untuk produksi di VPS (pm2):
+
+   ```bash
+   pm2 start src/index.js --name mira-discord-auto-absen --time
+   pm2 save
+   ```
+
+## Perintah Discord
+
+| Perintah | Fungsi |
+|---|---|
+| `/menu` | Buka menu tombol utama |
+| `/status` | Status auto + kehadiran live semua matkul |
+| `/on` / `/off` | Nyalakan / matikan auto absen global |
+| `/absen [target]` | Absen manual semua atau satu matkul (kode/nama) |
+| `/kuesioner [target]` | Isi kuesioner gate secara manual |
+| `/matkul` | Daftar matkul, jadwal, dan select menu per matkul |
+| `/preset` | Lihat preset |
+| `/preset 4-5` | Preset global rentang 4-5 |
+| `/preset all5` | Preset global semua 5 |
+| `/preset 104 4-5` | Preset khusus matkul kode 104 |
+| `/preset 104 f31=5,f32=4,default=3` | Preset map kode 104 |
+| `/preset 104 reset` | Hapus override preset matkul 104 |
+| `/komentar` | Lihat komentar |
+| `/komentar <teks>` | Set komentar global |
+| `/komentar 104 <teks>` | Set komentar khusus matkul 104 |
+| `/komentar 104 reset` | Hapus override komentar matkul 104 |
+| `/log` | Aktivitas terakhir (WIB) |
+| `/help` | Bantuan |
+
+Menu tombol: Nyalakan/Matikan Auto, Absen Sekarang, Status Lengkap, Matkul & Auto
+(select menu + tombol toggle/absen/kuesioner/preset per matkul), Preset Global, Log, Bantuan.
+
+## Cara kerja schedule-aware
+
+1. Daftar matkul diambil dari Mira (`/v1/elearning/courses`): `hari`, `jam`, dan `token_absen`.
+2. Waktu dihitung eksplisit di zona `Asia/Jakarta` (WIB), tidak tergantung timezone OS.
+3. Sebuah matkul dicek presensinya hanya jika hari cocok, waktu ada di jendela
+   `jam_masuk - CLASS_WINDOW_BEFORE_MIN` s/d `jam_keluar + CLASS_WINDOW_AFTER_MIN`,
+   auto matkul ON, dan belum tercatat absen hari ini.
+4. Di dalam jendela: cek `presence` tiap `POLL_INTERVAL_SEC`. Kalau `questionnaire_required`
+   isi kuesioner dulu, lalu kalau `can_submit` submit presensi.
+5. Begitu presensi sukses atau Mira mengembalikan `present_today: true`, matkul ditandai selesai
+   untuk hari itu dan tidak di-fetch lagi sampai jadwal berikutnya.
+6. Di luar jendela tidak ada fetch presensi. Daftar matkul di-refresh maks tiap 5 menit saat
+   jam kuliah dan tiap 6 jam saat idle.
+
+## Penyimpanan
+
+- `data/state.json`: auto global, preset/komentar global, override per matkul (`auto`, `preset`, `comment`).
+- `data/activity.log`: log aktivitas JSON lines ber-timestamp ISO UTC; UI menampilkan WIB.
+- Format file sama dengan bot Telegram `auto-absen`, jadi `data/state.json` lama bisa dipindah langsung.
+
+## Hosting: Vercel atau VPS?
+
+Bot ini butuh **proses yang hidup terus** untuk dua hal: koneksi Gateway Discord (WebSocket)
+dan scheduler polling tiap 15 detik di sekitar jadwal kuliah. Karena itu:
+
+- **Vercel Hobby**: cron maksimal sekali sehari, function tidak persistent; tidak cocok untuk
+  scheduler 15 detik. Bisa dipakai untuk slash command/button lewat Interactions webhook, tapi
+  auto absen tetap butuh cron eksternal atau Pro.
+- **Vercel Pro**: cron minimal tiap 1 menit; function bisa loop singkat di dalam invocation,
+  tapi tetap kurang pas dibanding proses persistent untuk interval 15 detik.
+- **VPS kecil (Kiwora) / pm2**: paling pas. Bot ini zero dependency dan ringan: saat di luar
+  jam kuliah hampir tidak ada fetch, RAM proses Node biasanya puluhan MB. Cukup jalankan
+  `node src/index.js` atau lewat pm2.
+
+Kesimpulan: untuk bot Discord yang sekaligus auto absen, **hosting di VPS Kiwora lebih
+sederhana dan hemat** selama VPS sudah nyala untuk Mira; Vercel bukan pilihan utama kecuali
+hanya butuh slash command manual (tanpa auto scheduler).
+
+## Test
+
+```bash
+node --test tests/*.test.js
+```
