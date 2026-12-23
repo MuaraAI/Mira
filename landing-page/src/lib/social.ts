@@ -168,6 +168,12 @@ function publishSocialProfile(profile: SocialProfile | null) {
   window.dispatchEvent(new CustomEvent<SocialProfile | null>(SOCIAL_PROFILE_EVENT, { detail: profile }));
 }
 
+/** Hapus cache profil sosial di tab ini supaya tidak sempat tampil setelah logout. */
+export function clearSocialProfileCache() {
+  if (typeof window === "undefined") return;
+  publishSocialProfile(null);
+}
+
 export function useMySocialProfile(enabled: boolean): SocialProfile | null {
   const [profile, setProfile] = useState<SocialProfile | null>(null);
 

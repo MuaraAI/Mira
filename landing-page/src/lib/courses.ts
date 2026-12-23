@@ -26,8 +26,9 @@ export function resolveDosen(course?: CourseLike | null, schedule?: ScheduleLike
   if (direct) return direct;
   if (!course || !schedule) return "-";
   const kode = norm(course.kode_mtk || course.kode);
+  const nama = norm(course.nama);
   const match =
     schedule.find((s) => kode && norm(s.kode) === kode && present(s.kode_dosen)) ||
-    schedule.find((s) => norm(s.nama) === norm(course.nama) && present(s.kode_dosen));
+    schedule.find((s) => nama && norm(s.nama) === nama && present(s.kode_dosen));
   return present(match?.kode_dosen) || "-";
 }

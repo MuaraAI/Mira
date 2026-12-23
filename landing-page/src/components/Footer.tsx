@@ -18,26 +18,26 @@ function ColumnTitle({ children }: { children: React.ReactNode }) {
 
 function OceanWaveDivider() {
   return (
-    <div className="relative h-14 w-full overflow-hidden bg-background sm:h-20" aria-hidden="true">
-      <ParallaxLayer speed={12} className="absolute inset-0">
+    <div className="relative h-12 w-full overflow-hidden bg-background sm:h-16" aria-hidden="true">
+      <ParallaxLayer speed={10} className="absolute inset-0">
         <svg
           className="block h-full w-full"
-          viewBox="0 0 1440 80"
+          viewBox="0 0 1440 64"
           preserveAspectRatio="none"
         >
           <path
-            d="M0,44 C260,12 520,68 780,38 C1040,8 1260,54 1440,28 L1440,80 L0,80 Z"
+            d="M0 20 H100 V12 H200 V20 H300 V14 H400 V22 H500 V12 H600 V20 H700 V14 H800 V22 H900 V12 H1000 V20 H1100 V14 H1200 V22 H1300 V12 H1400 V20 H1440 V64 H0 Z"
             fill="#DCEBF5"
           />
         </svg>
       </ParallaxLayer>
       <svg
         className="relative z-10 block h-full w-full"
-        viewBox="0 0 1440 80"
+        viewBox="0 0 1440 64"
         preserveAspectRatio="none"
       >
         <path
-          d="M0,58 C300,32 580,74 900,48 C1140,28 1310,60 1440,44 L1440,80 L0,80 Z"
+          d="M0 44 H100 V38 H200 V44 H300 V40 H400 V46 H500 V38 H600 V44 H700 V40 H800 V46 H900 V38 H1000 V44 H1100 V40 H1200 V46 H1300 V38 H1400 V44 H1440 V64 H0 Z"
           fill="#FFFFFF"
         />
       </svg>

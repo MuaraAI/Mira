@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpen, Download, ExternalLink, Library, Search, X } from "lucide-react";
 import { useApi, apiFetch } from "@/lib/api";
 import { Dropdown } from "@/components/Dropdown";
@@ -110,6 +110,7 @@ function Katalog() {
   const [selected, setSelected] = useState<LibItem | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const detailReq = useRef(0);
 
   const listApi = useApi<SearchResponse>(
     filter
@@ -125,9 +126,11 @@ function Katalog() {
   const itemKind = (it: LibItem) => it.kind || (filter || submitted.opsi === "semua" ? "buku" : submitted.opsi);
 
   function reset() {
+    detailReq.current += 1;
     setPage(1);
     setSelected(null);
     setDetail(null);
+    setDetailLoading(false);
   }
 
   function handleSearch(e: React.FormEvent) {
@@ -154,15 +157,17 @@ function Katalog() {
   }
 
   async function handleSelect(it: LibItem) {
+    const req = ++detailReq.current;
     setSelected(it);
     setDetail(null);
     setDetailLoading(true);
     try {
-      setDetail(await apiFetch<Detail>(`/v1/elibrary/item/${itemKind(it)}/${encodeURIComponent(it.id)}`));
+      const data = await apiFetch<Detail>(`/v1/elibrary/item/${itemKind(it)}/${encodeURIComponent(it.id)}`);
+      if (req === detailReq.current) setDetail(data);
     } catch {
       // detail tetap null: tampil pesan gagal
     } finally {
-      setDetailLoading(false);
+      if (req === detailReq.current) setDetailLoading(false);
     }
   }
 
@@ -350,7 +355,7 @@ function Katalog() {
                 </div>
               );
             })}
-            <Pager page={page} total={totalPages} onChange={(p) => { setPage(p); setSelected(null); }} />
+            <Pager page={page} total={totalPages} onChange={(p) => { detailReq.current += 1; setPage(p); setSelected(null); setDetail(null); setDetailLoading(false); }} />
           </div>
 
           <div className="hidden lg:col-span-1 lg:block">

@@ -55,12 +55,17 @@ interface EnvelopePayload {
 
 export function readSessionToken(): string | null {
   if (typeof window === "undefined") return null;
+  let local: string | null = null;
   try {
-    const local = localStorage.getItem("ubsi_session_token");
-    if (local) return local;
+    local = localStorage.getItem("ubsi_session_token");
+  } catch {}
+  if (local) return local;
+  try {
     const session = sessionStorage.getItem("ubsi_session_token");
     if (session) {
-      localStorage.setItem("ubsi_session_token", session);
+      try {
+        localStorage.setItem("ubsi_session_token", session);
+      } catch {}
       return session;
     }
   } catch {}
@@ -71,6 +76,8 @@ export function writeSessionToken(token: string): void {
   if (typeof window === "undefined" || !token) return;
   try {
     localStorage.setItem("ubsi_session_token", token);
+  } catch {}
+  try {
     sessionStorage.setItem("ubsi_session_token", token);
   } catch {}
 }
@@ -79,6 +86,8 @@ export function clearSessionToken(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem("ubsi_session_token");
+  } catch {}
+  try {
     sessionStorage.removeItem("ubsi_session_token");
   } catch {}
   clearApiCache();
@@ -260,7 +269,10 @@ const inflight = new Map<string, Promise<unknown>>();
 function sharedFetch<T>(path: string): Promise<T> {
   let pending = inflight.get(path) as Promise<T> | undefined;
   if (!pending) {
-    pending = apiFetch<T>(path).finally(() => inflight.delete(path));
+    pending = apiFetch<T>(path).finally(() => {
+      // clearApiCache bisa sudah membuat permintaan baru untuk path yang sama.
+      if (inflight.get(path) === pending) inflight.delete(path);
+    });
     inflight.set(path, pending);
   }
   return pending;
@@ -374,6 +386,7 @@ export function useApi<T>(
 
     if (!path) {
       setState({ data: null, loading: false, error: null, path });
+      setRevalidating(false);
       return;
     }
 
@@ -383,13 +396,14 @@ export function useApi<T>(
     // Jika sudah ada cache valid dan bukan dipicu reload() manual (tick === 0), pakai cache langsung
     if (!skipCache && isFresh && tick === 0) {
       setState((s) => (s.data === cached.data && s.path === path ? s : { data: cached.data, loading: false, error: null, path }));
+      setRevalidating(false);
       return;
     }
 
     // Data yang sudah tampil untuk path INI tetap tampil (tanpa layar loading); path baru tanpa cache = loading.
     setState((s) => {
       if (s.path === path && s.data !== null) return { ...s, error: null };
-      const fallback = cached ?? (skipCache ? null : readPersisted<T>(path, persistMs));
+      const fallback = (skipCache ? null : cached) ?? (skipCache ? null : readPersisted<T>(path, persistMs));
       return fallback ? { data: fallback.data, loading: false, error: null, path } : { data: null, loading: true, error: null, path };
     });
     setRevalidating(true);

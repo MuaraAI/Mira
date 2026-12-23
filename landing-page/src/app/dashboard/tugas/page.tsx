@@ -296,6 +296,11 @@ export default function TugasPage() {
       .sort((a, b) => a.label.localeCompare(b.label, "id", { sensitivity: "base" }));
   }, [allRows]);
 
+  useEffect(() => {
+    if (courseFilter === "all" || courseOptions.length === 0) return;
+    if (!courseOptions.some((o) => o.value === courseFilter)) setCourseFilter("all");
+  }, [courseFilter, courseOptions]);
+
   const visiblePending = useMemo(
     () => filterAndSortTaskRows(pendingRows, courseFilter, sortBy),
     [pendingRows, courseFilter, sortBy],

@@ -24,7 +24,12 @@ export default function PwaPushBanner() {
 
   useEffect(() => {
     let alive = true;
-    const dismissedAt = Number(window.localStorage.getItem(DISMISS_KEY) || 0);
+    let dismissedAt = 0;
+    try {
+      dismissedAt = Number(window.localStorage.getItem(DISMISS_KEY) || 0);
+    } catch {
+      // Penyimpanan diblokir (mode privat ketat): anggap belum pernah ditolak.
+    }
     if (Date.now() - dismissedAt < DISMISS_DAYS * 86400_000) return;
     if (isIosNotInstalled()) {
       setMode("install-ios");
@@ -43,7 +48,11 @@ export default function PwaPushBanner() {
   }, []);
 
   const dismiss = useCallback(() => {
-    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    try {
+      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    } catch {
+      // Tetap sembunyikan untuk sesi ini walaupun localStorage tidak bisa ditulis.
+    }
     setMode("hidden");
   }, []);
 

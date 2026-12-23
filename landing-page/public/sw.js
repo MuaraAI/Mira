@@ -1,5 +1,11 @@
-const CACHE_NAME = "ubsi-pwa-v4";
-const PRECACHE_URLS = ["/offline.html", "/manifest.webmanifest", "/pwa/icon-192.png", "/pwa/icon-512.png"];
+const CACHE_NAME = "ubsi-pwa-v5";
+const PRECACHE_URLS = [
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/pwa/icon-192.png",
+  "/pwa/icon-512.png",
+  "/maskot/mura-offline.png",
+];
 
 self.addEventListener("install", (event) => {
   // Precache best-effort: 1 URL 404 tidak boleh mematikan seluruh PWA
@@ -21,7 +27,9 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/dashboard") || url.pathname === "/login") return;
+  if (url.pathname.startsWith("/v1/") || url.pathname.startsWith("/api/")) return;
+  // Dashboard/login tetap kena fallback offline saat navigasi penuh, tapi request RSC/asetnya jangan di-cache.
+  if ((url.pathname.startsWith("/dashboard") || url.pathname === "/login") && request.mode !== "navigate") return;
 
   // Aset ber-hash (immutable): cache-first, tidak perlu fetch ulang tiap load.
   if (url.pathname.startsWith("/_next/static/")) {
@@ -45,13 +53,15 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/pwa/")) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        const fetched = fetch(request).then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        });
+        const fetched = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+          .catch(() => cached);
         return cached || fetched;
       }),
     );
@@ -59,7 +69,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/offline.html")));
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offline = await caches.match("/offline.html");
+        return offline || new Response("Mira sedang offline. Periksa koneksi internet lalu muat ulang.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      }),
+    );
   }
 });
 
@@ -67,7 +85,8 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
-    payload = event.data ? event.data.json() : {};
+    const parsed = event.data ? event.data.json() : {};
+    payload = parsed && typeof parsed === "object" ? parsed : {};
   } catch {
     payload = { title: "Mira", body: event.data ? event.data.text() : "Notifikasi baru" };
   }

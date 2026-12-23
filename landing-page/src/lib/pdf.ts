@@ -115,24 +115,27 @@ export function renderPage(
   let cancelled = false;
   const promise = (async () => {
     const page = await doc.getPage(pageNumber);
-    if (cancelled) return;
-    const base = page.getViewport({ scale: 1 });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pixelWidth = Math.min(cssWidth * dpr, MAX_BITMAP_WIDTH);
-    const viewport = page.getViewport({ scale: pixelWidth / base.width });
-    // Gambar di kanvas cadangan lalu salin, supaya halaman tidak berkedip kosong saat digambar ulang.
-    const buffer = document.createElement("canvas");
-    buffer.width = Math.floor(viewport.width);
-    buffer.height = Math.floor(viewport.height);
-    const ctx = buffer.getContext("2d");
-    if (!ctx) return;
-    task = page.render({ canvas: buffer, canvasContext: ctx, viewport });
-    await task.promise;
-    if (cancelled) return;
-    canvas.width = buffer.width;
-    canvas.height = buffer.height;
-    canvas.getContext("2d")?.drawImage(buffer, 0, 0);
-    page.cleanup();
+    try {
+      if (cancelled) return;
+      const base = page.getViewport({ scale: 1 });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.min(cssWidth * dpr, MAX_BITMAP_WIDTH);
+      const viewport = page.getViewport({ scale: pixelWidth / base.width });
+      // Gambar di kanvas cadangan lalu salin, supaya halaman tidak berkedip kosong saat digambar ulang.
+      const buffer = document.createElement("canvas");
+      buffer.width = Math.floor(viewport.width);
+      buffer.height = Math.floor(viewport.height);
+      const ctx = buffer.getContext("2d");
+      if (!ctx) return;
+      task = page.render({ canvas: buffer, canvasContext: ctx, viewport });
+      await task.promise;
+      if (cancelled) return;
+      canvas.width = buffer.width;
+      canvas.height = buffer.height;
+      canvas.getContext("2d")?.drawImage(buffer, 0, 0);
+    } finally {
+      page.cleanup();
+    }
   })();
   return {
     promise,

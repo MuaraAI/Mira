@@ -47,9 +47,10 @@ export function Dropdown({
   const listRef = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
-  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  const matchedIndex = options.findIndex((o) => o.value === value);
+  const selectedIndex = Math.max(0, matchedIndex);
   const [active, setActive] = useState(selectedIndex);
-  const current = options[selectedIndex];
+  const current = matchedIndex >= 0 ? options[matchedIndex] : undefined;
 
   const openMenu = useCallback(() => {
     const rect = rootRef.current?.getBoundingClientRect();

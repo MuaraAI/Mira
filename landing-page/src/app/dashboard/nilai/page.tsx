@@ -506,6 +506,11 @@ export default function NilaiPage() {
       .sort((a, b) => a.label.localeCompare(b.label, "id", { sensitivity: "base" }));
   }, [allGradeItems, courseNameByCode]);
 
+  useEffect(() => {
+    if (courseFilter === "all" || courseOptions.length === 0) return;
+    if (!courseOptions.some((o) => o.value === courseFilter)) setCourseFilter("all");
+  }, [courseFilter, courseOptions]);
+
   const filteredGradeItems = useMemo(
     () => filterAndSortGradeItems(allGradeItems, { course: courseFilter, status: statusFilter, sort: sortBy }),
     [allGradeItems, courseFilter, statusFilter, sortBy],

@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, apiFetch, clearApiCache, clearSessionToken } from "@/lib/api";
+import { clearSocialProfileCache } from "@/lib/social";
 import { useDialog } from "@/components/ConfirmDialog";
 
 type Scope = "device" | "all";
@@ -35,6 +36,7 @@ export function useLogout() {
         await apiFetch(scope === "all" ? "/v1/auth/logout_all" : "/v1/auth/logout", { method: "POST" });
         clearSessionToken();
         clearApiCache();
+        clearSocialProfileCache();
         router.replace("/login");
       } catch (err) {
         notify(err instanceof ApiError ? err.message : "Gagal mengakhiri sesi. Coba lagi.");

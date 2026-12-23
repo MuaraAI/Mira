@@ -221,10 +221,15 @@ export default function DemoDashboardPage() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setDrawerOpen(false);
     };
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setDrawerOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
     const unlock = lockScroll();
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
       unlock();
     };
   }, [drawerOpen]);
@@ -1008,6 +1013,7 @@ export default function DemoDashboardPage() {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Tutup"
+                autoFocus
                 className="flex h-10 w-10 items-center justify-center rounded-[6px] border-[1px] border-border text-foreground-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" aria-hidden="true" />

@@ -105,14 +105,11 @@ function StatItem({
   active?: boolean;
 }) {
   return (
-    <div
-      className="px-4 py-3.5 sm:px-5 sm:py-4"
-      style={{ backgroundColor: "rgba(7, 32, 51, 0.72)" }}
-    >
-      <dt className="font-mono text-[11px] uppercase tracking-[0.13em] text-[#CBE0EE]">
+    <div className="min-w-0 bg-[#081F32]/80 px-4 py-4 sm:px-5 sm:py-5">
+      <dt className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#9CC6E0]">
         {label}
       </dt>
-      <dd className="font-display mt-1.5 text-2xl font-semibold leading-none tracking-[-0.01em] text-white tabular-nums sm:mt-2 sm:text-[30px]">
+      <dd className="font-home-display mt-2 text-[28px] font-bold leading-none tracking-[-0.01em] text-white tabular-nums sm:text-[34px]">
         {typeof value === "number" ? (
           <LiveNumber value={value} active={active} />
         ) : typeof value === "string" ? (
@@ -144,10 +141,7 @@ function BreakdownPanel({
   const hasMore = items.length > INITIAL_BREAKDOWN_LIMIT;
 
   return (
-    <div
-      className="min-w-0 px-4 py-4 sm:px-5 sm:py-5"
-      style={{ backgroundColor: "rgba(7, 32, 51, 0.72)" }}
-    >
+    <div className="min-w-0 bg-[#081F32]/80 px-4 py-4 sm:px-5 sm:py-5">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="m-0 text-[11px] uppercase tracking-[0.13em] text-[#CBE0EE]">
           <span className="font-mono">{title}</span>
@@ -170,21 +164,20 @@ function BreakdownPanel({
                     <span className="min-w-0 break-words text-[13px] font-medium leading-snug text-white sm:text-[13.5px]">
                       {name}
                     </span>
-                    <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-white sm:text-[13.5px]">
+                    <span className="shrink-0 font-mono text-[13px] font-bold tabular-nums text-white sm:text-[13.5px]">
                       <LiveNumber value={count} active={active} />
                       <span className="sr-only"> pengguna</span>
                     </span>
                   </div>
                   <div
-                    className="mt-1.5 h-[3px] w-full overflow-hidden"
-                    style={{ backgroundColor: "rgba(255, 255, 255, 0.12)" }}
+                    className="mt-1.5 h-[6px] w-full overflow-hidden bg-white/10"
                     aria-hidden="true"
                   >
                     <div
-                      className="h-full bg-[#7DD3FC] motion-safe:transition-[width] motion-safe:duration-700"
+                      className="home-bar-seg h-full motion-safe:transition-[width] motion-safe:duration-700"
                       style={{
                         width: `${active ? pct : 0}%`,
-                        minWidth: active && pct > 0 ? "6px" : "0px",
+                        minWidth: active && pct > 0 ? "8px" : "0px",
                       }}
                     />
                   </div>
@@ -198,7 +191,7 @@ function BreakdownPanel({
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className="mt-3.5 inline-flex min-h-[44px] items-center rounded-[6px] border-[1px] border-white/25 px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#E2F1FA] transition-colors hover:border-[#7DD3FC] hover:bg-white/10 hover:text-white active:bg-white/15 focus-visible:outline-[#7DD3FC]"
+              className="mt-3.5 inline-flex min-h-[44px] items-center bg-transparent px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#E2F1FA] shadow-[0_0_0_2px_rgba(255,255,255,0.25)] transition-colors hover:bg-white/10 hover:text-white hover:shadow-[0_0_0_2px_#7DD3FC] focus-visible:outline-[#7DD3FC]"
             >
               {expanded
                 ? "Tampilkan lebih sedikit"
@@ -278,10 +271,13 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
   const branches = normalizeBreakdown(data?.branches);
   const programs = normalizeBreakdown(data?.programs);
 
+  const darkFrameShadow =
+    "0 -2px 0 0 #163A55, 0 2px 0 0 #163A55, -2px 0 0 0 #163A55, 2px 0 0 0 #163A55, 8px 8px 0 0 rgba(3, 105, 161, 0.55)";
+
   return (
     <section
       id="stats"
-      className="relative overflow-hidden bg-[#072033] py-10 text-white sm:py-14 scroll-mt-24"
+      className="relative overflow-hidden bg-[#072033] py-14 text-white scroll-mt-24 sm:py-20"
       aria-labelledby="stats-title"
     >
       <ParallaxLayer
@@ -301,32 +297,41 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(125deg, rgba(7, 32, 51, 0.90) 0%, rgba(7, 32, 51, 0.78) 50%, rgba(7, 32, 51, 0.92) 100%)",
+            "linear-gradient(125deg, rgba(7, 32, 51, 0.94) 0%, rgba(7, 32, 51, 0.86) 52%, rgba(7, 32, 51, 0.94) 100%)",
         }}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <RevealOnScroll>
-          <div className="max-w-xl">
-            <h2
-              id="stats-title"
-              className="text-[clamp(1.45rem,2.8vw,1.95rem)] leading-[1.18] tracking-[-0.005em] text-white"
-            >
-              Statistik
-            </h2>
-            <p className="mt-1.5 text-[13px] leading-[1.6] tracking-[0.012em] text-[#CBE0EE] sm:text-[14px]">
-              Angka langsung dari{" "}
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-white underline underline-offset-4 hover:text-[#7DD3FC] focus-visible:outline-[#7DD3FC]"
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#7DD3FC]">
+                <span className="stats-live-dot" aria-hidden="true" />
+                Statistik langsung
+              </p>
+              <h2
+                id="stats-title"
+                className="font-home-display mt-2 text-[clamp(1.8rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white"
               >
-                github.com/MuaraAI/Mira
-              </a>{" "}
-              dan server Mira.
-            </p>
+                Angka yang jalan bareng komunitas.
+              </h2>
+              <p className="mt-3 text-[13.5px] leading-[1.7] text-[#CBE0EE] sm:text-[14.5px]">
+                Diperbarui langsung dari{" "}
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white underline decoration-[#7DD3FC]/70 underline-offset-4 hover:text-[#7DD3FC] focus-visible:outline-[#7DD3FC]"
+                >
+                  github.com/MuaraAI/Mira
+                </a>{" "}
+                dan server Mira.
+              </p>
+            </div>
+            <span className="hidden shrink-0 bg-white/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#CBE0EE] lg:inline-flex">
+              Refresh otomatis 15 detik
+            </span>
           </div>
         </RevealOnScroll>
 
@@ -334,11 +339,11 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
           {githubStats || data ? (
             <div
               ref={gridRef}
-              className="mt-6 flex flex-col gap-[1px] overflow-hidden rounded-[10px] border-[1px] border-white/15"
-              style={{ backgroundColor: "rgba(255, 255, 255, 0.14)" }}
+              className="mt-7 flex flex-col gap-[2px] bg-white/15 p-[2px] sm:mt-9"
+              style={{ boxShadow: darkFrameShadow }}
             >
               <dl
-                className={`grid grid-cols-2 gap-[1px] ${
+                className={`grid grid-cols-2 gap-[2px] bg-white/15 ${
                   githubStats && !data ? "md:grid-cols-3" : "md:grid-cols-4"
                 }`}
               >
@@ -369,7 +374,7 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
               </dl>
 
               {data ? (
-                <div className="grid grid-cols-1 gap-[1px] sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-[2px] bg-white/15 md:grid-cols-2">
                   <BreakdownPanel
                     title="Cabang UBSI"
                     unitLabel="cabang"
@@ -389,22 +394,20 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
                 <div
                   role="status"
                   aria-live="polite"
-                  className="px-4 py-3.5 text-[13px] leading-[1.6] text-[#CBE0EE] sm:px-5 sm:py-4"
-                  style={{ backgroundColor: "rgba(7, 32, 51, 0.72)" }}
+                  className="bg-[#081F32]/80 px-4 py-3.5 text-[13px] leading-[1.6] text-[#CBE0EE] sm:px-5 sm:py-4"
                 >
                   Memuat statistik pengguna, cabang UBSI, dan program studi dari server Mira...
                 </div>
               ) : error ? (
                 <div
                   role="alert"
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-[13px] leading-[1.6] text-[#CBE0EE] sm:px-5 sm:py-4"
-                  style={{ backgroundColor: "rgba(7, 32, 51, 0.72)" }}
+                  className="flex flex-wrap items-center justify-between gap-3 bg-[#081F32]/80 px-4 py-3.5 text-[13px] leading-[1.6] text-[#CBE0EE] sm:px-5 sm:py-4"
                 >
                   <span>Statistik server Mira gagal dimuat.</span>
                   <button
                     type="button"
                     onClick={reload}
-                    className="inline-flex min-h-[44px] items-center rounded-[6px] border-[1px] border-[#38BDF8] bg-[#0369A1] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#075985] active:bg-[#0C4A6E] focus-visible:outline-[#7DD3FC]"
+                    className="inline-flex min-h-[44px] items-center bg-[#0369A1] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-white shadow-[3px_3px_0_0_#072033] transition-colors hover:bg-[#075985] active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-[#7DD3FC]"
                   >
                     Coba muat ulang
                   </button>
@@ -415,16 +418,16 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
             <div
               role="status"
               aria-live="polite"
-              className="mt-6 rounded-[10px] border-[1px] border-white/20 p-4 text-[13.5px] leading-[1.65] tracking-[0.012em] text-[#CBE0EE]"
-              style={{ backgroundColor: "rgba(7, 32, 51, 0.78)" }}
+              className="mt-7 bg-[#081F32]/80 p-4 text-[13.5px] leading-[1.65] tracking-[0.012em] text-[#CBE0EE] sm:mt-9"
+              style={{ boxShadow: darkFrameShadow }}
             >
               Memuat statistik dari GitHub dan server Mira...
             </div>
           ) : (
             <div
               role="alert"
-              className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-[1px] border-white/20 p-4 text-[13.5px] leading-[1.65] tracking-[0.012em] text-[#CBE0EE]"
-              style={{ backgroundColor: "rgba(7, 32, 51, 0.78)" }}
+              className="mt-7 flex flex-wrap items-center justify-between gap-3 bg-[#081F32]/80 p-4 text-[13.5px] leading-[1.65] tracking-[0.012em] text-[#CBE0EE] sm:mt-9"
+              style={{ boxShadow: darkFrameShadow }}
             >
               <span>
                 {error
@@ -434,7 +437,7 @@ export function StatsSection({ githubStats }: { githubStats?: RepositoryStats | 
               <button
                 type="button"
                 onClick={reload}
-                className="inline-flex min-h-[44px] items-center rounded-[6px] border-[1px] border-[#38BDF8] bg-[#0369A1] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#075985] active:bg-[#0C4A6E] focus-visible:outline-[#7DD3FC]"
+                className="inline-flex min-h-[44px] items-center bg-[#0369A1] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-white shadow-[3px_3px_0_0_#072033] transition-colors hover:bg-[#075985] active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-[#7DD3FC]"
               >
                 Coba muat ulang
               </button>

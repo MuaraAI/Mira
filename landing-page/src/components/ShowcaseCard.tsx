@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { gradeValue } from "@/lib/assignments";
 import { PixelBolt, PixelCrown, PixelShield } from "@/components/PixelIcons";
 
@@ -442,6 +443,13 @@ export function ShowcaseCard({
   const { width, height } = FORMATS[format];
   const scale = previewWidth / width;
   const badge = getVariantBadge(data, variant);
+  const [dateLabel, setDateLabel] = useState("");
+
+  useEffect(() => {
+    setDateLabel(
+      new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
+    );
+  }, []);
 
   const config =
     variant === "murni"
@@ -646,9 +654,7 @@ export function ShowcaseCard({
               <p className="flexcard-watermark-sub">Dibuat dengan Mira · Muara AI</p>
             </div>
           </div>
-          <p className="flexcard-date">
-            {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
-          </p>
+          <p className="flexcard-date">{dateLabel}</p>
         </footer>
       </div>
     </div>

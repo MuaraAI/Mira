@@ -88,7 +88,7 @@ const TYPE_CONFIG = {
 export default function NotifikasiPage() {
   const { confirm } = useDialog();
   const { data: capabilities } = useCapabilities();
-  const siakadEnabled = capabilities?.siakad.enabled ?? false;
+  const siakadEnabled = capabilities?.siakad?.enabled ?? false;
   const bsiidEnabled = capabilities?.bsiid?.enabled ?? false;
   const categories = withIcons(availableCategories(siakadEnabled, bsiidEnabled));
   const simulations = SIMULATIONS.filter(

@@ -41,7 +41,8 @@ export function isPushSupported(): boolean {
   return (
     typeof window !== "undefined" &&
     "serviceWorker" in navigator &&
-    "PushManager" in window
+    "PushManager" in window &&
+    "Notification" in window
   );
 }
 

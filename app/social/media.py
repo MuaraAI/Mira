@@ -9,6 +9,7 @@ dan isinya tidak pernah berubah untuk nama yang sama.
 import hashlib
 import os
 import re
+import tempfile
 import time
 from pathlib import Path
 from typing import Iterable, Optional
@@ -56,9 +57,18 @@ def save(data: bytes, kind: str) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / media_id
     if not target.exists():
-        tmp = target.with_suffix(".tmp")
-        tmp.write_bytes(data)
-        tmp.replace(target)
+        # Nama temp unik: dua upload isi sama yang bersamaan tidak boleh
+        # berebut satu berkas .tmp lalu salah satunya gagal replace.
+        fd, tmp_name = tempfile.mkstemp(dir=folder, prefix=f".{media_id}.", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp_name, target)
+        finally:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
     return media_id
 
 

@@ -227,7 +227,7 @@ export function useLinkChecks(urls: string[]) {
       if (hit && Date.now() - hit.at < CACHE_TTL_MS) fresh[url] = hit.value;
       else todo.push(url);
     }
-    if (Object.keys(fresh).length) setResults((prev) => ({ ...fresh, ...prev }));
+    if (Object.keys(fresh).length) setResults((prev) => ({ ...prev, ...fresh }));
     run(todo, false);
   }, [key, run]);
 

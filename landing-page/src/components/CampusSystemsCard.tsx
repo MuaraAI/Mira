@@ -63,7 +63,7 @@ function useCountdown(initialSeconds?: number | null) {
   useEffect(() => {
     if (seconds === null) return;
     const timer = window.setInterval(() => {
-      setSeconds((prev) => (prev === null || prev <= 1 ? prev : prev - 1));
+      setSeconds((prev) => (prev === null || prev <= 0 ? prev : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
   }, [seconds === null]); // eslint-disable-line react-hooks/exhaustive-deps

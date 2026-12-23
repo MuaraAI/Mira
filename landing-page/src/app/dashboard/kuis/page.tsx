@@ -499,8 +499,9 @@ export default function KuisPage() {
             type="button"
             onClick={() => setDownloadError(null)}
             className="text-rose-500 hover:text-rose-700 font-bold px-2 py-0.5"
+            aria-label="Tutup pesan error"
           >
-            ✕
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
