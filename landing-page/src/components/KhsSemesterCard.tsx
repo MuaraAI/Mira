@@ -6,6 +6,7 @@ import { ArrowUpDown, ExternalLink, GraduationCap, Link2 } from "lucide-react";
 import { useApi } from "@/lib/api";
 import { EmptyState, ErrorState, LoadingState, ghostButtonClass, primaryButtonClass } from "@/components/dashboard-ui";
 import { SiakadGateNotice, siakadGateIssue } from "@/components/SiakadGateNotice";
+import { Dropdown } from "@/components/Dropdown";
 import { KHS_SORT_OPTIONS, sortKhsItems, type KhsSortKey } from "@/lib/dashboard-sort";
 interface KhsItem {
   no: number;
@@ -101,39 +102,27 @@ export function KhsSemesterCard() {
 
         <div className="flex flex-wrap items-center gap-2">
           {options.length > 1 && (
-            <label className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-secondary">
-              Semester
-              <select
-                value={String(semester || data?.semester || options[0]?.semester || "")}
-                onChange={(e) => setSemester(e.target.value)}
-                className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white px-2.5 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
-              >
-                {options.map((opt) => (
-                  <option key={String(opt.semester)} value={String(opt.semester)}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              compact
+              caption="Semester"
+              ariaLabel="Pilih semester KHS"
+              value={String(semester || data?.semester || options[0]?.semester || "")}
+              onChange={setSemester}
+              options={options.map((opt) => ({ value: String(opt.semester), label: opt.label }))}
+              className="w-full max-w-full sm:w-44"
+            />
           )}
 
           {graded.length > 1 && (
-            <label className="relative flex items-center">
-              <span className="sr-only">Urutkan mata kuliah KHS</span>
-              <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as KhsSortKey)}
-                aria-label="Urutkan mata kuliah KHS"
-                className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
-              >
-                {KHS_SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              compact
+              icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+              ariaLabel="Urutkan mata kuliah KHS"
+              value={sortBy}
+              onChange={(value) => setSortBy(value as KhsSortKey)}
+              options={KHS_SORT_OPTIONS}
+              className="w-full max-w-full sm:w-44"
+            />
           )}
         </div>
       </div>

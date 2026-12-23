@@ -92,37 +92,22 @@ export function AutoAbsenCard() {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
-        <span
-          className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
-            enabled ? "text-[#0F766E]" : "text-secondary"
-          }`}
-          aria-live="polite"
-        >
-          {statusApi.loading && !statusApi.data ? "Memuat..." : enabled ? "Aktif" : "Mati"}
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label="Auto Absen"
-          disabled={busy || statusApi.loading}
-          onClick={toggle}
-          className={`relative inline-flex h-7 w-12 items-center rounded-full border-[1px] transition-colors disabled:opacity-60 ${
-            enabled
-              ? "border-[#0F766E] bg-[#0F766E]"
-              : "border-stroke bg-white"
-          }`}
-        >
-          <span
-            className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-sm transition-transform ${
-              enabled ? "translate-x-6" : "translate-x-1"
-            }`}
-          >
-            {busy && <Loader2 className="h-3 w-3 animate-spin text-[#0369A1]" aria-hidden="true" />}
-          </span>
-        </button>
-      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label="Auto Absen"
+        disabled={busy || statusApi.loading}
+        onClick={toggle}
+        className={`inline-flex min-h-[38px] min-w-[72px] shrink-0 self-end items-center justify-center gap-1.5 sm:self-auto rounded-[6px] border-[1px] px-3 font-mono text-xs transition-colors disabled:opacity-60 ${
+          enabled
+            ? "border-[#0F766E] bg-[#0F766E] text-white"
+            : "border-stroke bg-surface-alt text-secondary"
+        }`}
+      >
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+        {statusApi.loading && !statusApi.data ? "Memuat..." : enabled ? "Aktif" : "Mati"}
+      </button>
     </section>
   );
 }

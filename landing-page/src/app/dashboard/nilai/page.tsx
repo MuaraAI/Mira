@@ -35,6 +35,7 @@ import {
 } from "@/components/ShowcaseCard";
 import { PixelTrophy } from "@/components/PixelIcons";
 import { SideSheet } from "@/components/SideSheet";
+import { Dropdown } from "@/components/Dropdown";
 
 interface ElearningSubmissionItem {
   id: string;
@@ -796,57 +797,35 @@ export default function NilaiPage() {
 
               <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
                 {courseOptions.length > 1 && (
-                  <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
-                    <span className="sr-only">Filter mata kuliah</span>
-                    <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                    <select
-                      value={courseFilter}
-                      onChange={(e) => setCourseFilter(e.target.value)}
-                      aria-label="Filter mata kuliah"
-                      className="min-h-11 w-full sm:min-h-10 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
-                    >
-                      <option value="all">Semua mata kuliah</option>
-                      {courseOptions.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Dropdown
+                    compact
+                    icon={<Filter className="h-3.5 w-3.5" />}
+                    ariaLabel="Filter mata kuliah"
+                    value={courseFilter}
+                    onChange={setCourseFilter}
+                    options={[{ value: "all", label: "Semua mata kuliah" }, ...courseOptions]}
+                    className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                  />
                 )}
 
-                <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
-                  <span className="sr-only">Filter status nilai</span>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as GradeStatusFilter)}
-                    aria-label="Filter status nilai"
-                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white px-3 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-36"
-                  >
-                    {GRADE_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  compact
+                  ariaLabel="Filter status nilai"
+                  value={statusFilter}
+                  onChange={(value) => setStatusFilter(value as GradeStatusFilter)}
+                  options={GRADE_STATUS_OPTIONS}
+                  className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+                />
 
-                <label className="relative flex min-w-0 flex-1 items-center sm:flex-initial">
-                  <span className="sr-only">Urutkan nilai tugas</span>
-                  <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as GradeSortKey)}
-                    aria-label="Urutkan nilai tugas"
-                    className="min-h-11 w-full sm:min-h-10 rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1] sm:w-48"
-                  >
-                    {GRADE_SORT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Dropdown
+                  compact
+                  icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+                  ariaLabel="Urutkan nilai tugas"
+                  value={sortBy}
+                  onChange={(value) => setSortBy(value as GradeSortKey)}
+                  options={GRADE_SORT_OPTIONS}
+                  className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                />
 
                 {hasGradeControls && (
                   <button
@@ -856,7 +835,7 @@ export default function NilaiPage() {
                       setStatusFilter("all");
                       setSortBy("pertemuan_desc");
                     }}
-                    className="inline-flex min-h-11 items-center justify-center gap-1 sm:min-h-10 rounded-[8px] border border-stroke bg-[#F7FAFC] px-2.5 text-xs font-semibold text-secondary hover:bg-white hover:text-foreground"
+                    className="px-btn-ghost inline-flex min-h-11 items-center justify-center gap-1 px-3 text-xs font-semibold sm:min-h-10"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     Reset

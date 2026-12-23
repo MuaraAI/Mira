@@ -6,6 +6,7 @@ import { SiakadGateNotice, siakadGateIssue } from "@/components/SiakadGateNotice
 import { ArrowUpDown, ExternalLink, FileText, Link2, Printer } from "lucide-react";
 import { useApi } from "@/lib/api";
 import { KRS_SORT_OPTIONS, sortKrsItems, type KrsSortKey } from "@/lib/dashboard-sort";
+import { Dropdown } from "@/components/Dropdown";
 import {
   EmptyState,
   ErrorState,
@@ -123,22 +124,15 @@ export default function KrsPage() {
               </h3>
               <div className="flex flex-wrap items-center gap-2">
                 {krs.data.items.length > 1 && (
-                  <label className="relative flex items-center">
-                    <span className="sr-only">Urutkan mata kuliah KRS</span>
-                    <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as KrsSortKey)}
-                      aria-label="Urutkan mata kuliah KRS"
-                      className="min-h-11 max-w-full rounded-[8px] border border-stroke bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-[#0369A1]"
-                    >
-                      {KRS_SORT_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Dropdown
+                    compact
+                    icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+                    ariaLabel="Urutkan mata kuliah KRS"
+                    value={sortBy}
+                    onChange={(value) => setSortBy(value as KrsSortKey)}
+                    options={KRS_SORT_OPTIONS}
+                    className="w-full max-w-full sm:w-44"
+                  />
                 )}
                 {krs.data.can_print && (
                   <a

@@ -25,6 +25,8 @@ export function Dropdown({
   caption,
   className = "",
   menuClassName = "",
+  compact = false,
+  icon,
 }: {
   options: DropdownOption[];
   value: string | null;
@@ -33,6 +35,10 @@ export function Dropdown({
   ariaLabel: string;
   /** Judul kecil di dalam tombol (di atas nilai terpilih). */
   caption?: string;
+  /** Varian ringkas untuk toolbar filter/urutkan. */
+  compact?: boolean;
+  /** Ikon di kiri label, misalnya ikon filter atau urutkan. */
+  icon?: React.ReactNode;
   className?: string;
   menuClassName?: string;
 }) {
@@ -141,19 +147,31 @@ export function Dropdown({
         aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
         onClick={() => (open ? close() : openMenu())}
         onKeyDown={onKeyDown}
-        className="px-input flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left"
+        className={`px-input flex w-full items-center text-left ${
+          compact ? "min-h-11 gap-2 px-3 py-1.5 sm:min-h-10" : "min-h-12 gap-3 px-4 py-2"
+        }`}
       >
+        {icon && (
+          <span className="shrink-0 text-[#0369A1]" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         <span className="min-w-0 flex-1">
           {caption && (
             <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-secondary">{caption}</span>
           )}
-          <span className="block truncate text-sm font-bold text-foreground">{current?.label ?? "-"}</span>
+          <span className={`block truncate text-foreground ${compact ? "text-xs font-semibold" : "text-sm font-bold"}`}>
+            {current?.label ?? "-"}
+          </span>
+          {current?.sub && (
+            <span className="block truncate font-mono text-[10px] font-normal text-secondary">{current.sub}</span>
+          )}
         </span>
         {current?.badge && (
           <span className="shrink-0 bg-[#0F766E] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">{current.badge}</span>
         )}
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#0369A1] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 text-[#0369A1] transition-transform duration-200 ${compact ? "h-3.5 w-3.5" : "h-4 w-4"} ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
       </button>
@@ -164,7 +182,7 @@ export function Dropdown({
           id={`${id}-list`}
           role="listbox"
           aria-label={ariaLabel}
-          className={`px-frame page-in absolute inset-x-0 z-50 max-h-72 overflow-y-auto overscroll-contain bg-white p-1 [--px-line:#163A55] shadow-[4px_4px_0_0_#CFE2EE] ${
+          className={`px-frame page-in absolute inset-x-0 z-50 max-h-72 overflow-y-auto overscroll-contain bg-white p-1 [--px-line:#163A55] [--px-drop:#CFE2EE] [--px-off:4px] ${
             openUp ? "bottom-full mb-2" : "top-full mt-2"
           } ${menuClassName}`}
         >
@@ -179,9 +197,9 @@ export function Dropdown({
                 aria-selected={selected}
                 onPointerEnter={() => setActive(i)}
                 onClick={() => choose(i)}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm ${
-                  i === active ? "bg-px-highlight" : ""
-                } ${selected ? "font-bold text-[#0369A1]" : "text-foreground"}`}
+                className={`flex cursor-pointer items-center gap-3 ${
+                  compact ? "min-h-10 px-2.5 py-1.5 text-xs" : "min-h-11 px-3 py-2 text-sm"
+                } ${i === active ? "bg-px-highlight" : ""} ${selected ? "font-bold text-[#0369A1]" : "text-foreground"}`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block break-words">{o.label}</span>
