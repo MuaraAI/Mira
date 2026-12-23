@@ -1,4 +1,4 @@
-const bar = "animate-pulse rounded-full bg-[#EAF3F9]";
+const bar = "px-skeleton";
 
 /**
  * Kerangka halaman dashboard saat pindah route.
@@ -10,7 +10,7 @@ export default function DashboardLoading() {
     <div role="status" aria-live="polite" aria-busy="true" className="min-w-0">
       <span className="sr-only">Memuat halaman dashboard...</span>
 
-      <div className="mb-4 border-b-[1px] border-stroke pb-3.5 sm:mb-6 sm:pb-5">
+      <div className="mb-4 border-b-2 border-[#CFE2EE] pb-3.5 sm:mb-6 sm:pb-5">
         <div className={`${bar} h-3 w-20`} />
         <div className={`${bar} mt-3 h-7 w-52 max-w-[70%] sm:h-8`} />
         <div className={`${bar} mt-2.5 h-3 w-full max-w-md`} />
@@ -20,7 +20,7 @@ export default function DashboardLoading() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-[16px] border-[1px] border-stroke bg-white p-4"
+            className="home-frame home-frame-soft p-4"
           >
             <div className={`${bar} h-2.5 w-16`} />
             <div className={`${bar} mt-3 h-6 w-24`} />
@@ -29,7 +29,7 @@ export default function DashboardLoading() {
         ))}
       </div>
 
-      <div className="mt-4 rounded-[16px] border-[1px] border-stroke bg-white p-4 sm:p-5">
+      <div className="home-frame home-frame-soft mt-4 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className={`${bar} h-3.5 w-36`} />
           <div className={`${bar} h-7 w-20`} />
@@ -37,7 +37,7 @@ export default function DashboardLoading() {
         <div className="mt-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3">
-              <div className={`${bar} h-9 w-9 shrink-0 rounded-[10px]`} />
+              <div className={`${bar} h-9 w-9 shrink-0`} />
               <div className="min-w-0 flex-1 space-y-2">
                 <div className={`${bar} h-3`} style={{ width: `${72 - i * 7}%` }} />
                 <div className={`${bar} h-2.5 w-1/3`} />

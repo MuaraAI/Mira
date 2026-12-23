@@ -244,7 +244,7 @@ export default function DashboardOverviewPage() {
     <div className="min-w-0 space-y-5">
       {/* 1. Clean Editorial Workspace Header + Detached Metric Bar */}
       <section className="space-y-3" aria-label="Ringkasan hari ini">
-        <div className="relative overflow-hidden rounded-[12px] border-[1px] border-[#0E2F4A] bg-[#051828] px-5 py-5 text-white sm:px-7 sm:py-6">
+        <div className="home-frame home-frame-ink relative overflow-hidden px-5 py-5 text-white sm:px-7 sm:py-6">
           <Image
             src="/images/dashboard-banner-muara.webp"
             alt=""
@@ -308,15 +308,12 @@ export default function DashboardOverviewPage() {
               )}
 
               <div className="flex items-center gap-2">
-                <Link
-                  href="/dashboard/presensi"
-                  className="inline-flex min-h-[38px] items-center justify-center rounded-[6px] border-[1px] border-white bg-white px-4 text-xs font-medium text-[#072033] transition-colors duration-200 hover:bg-transparent hover:text-white"
-                >
+                <Link href="/dashboard/presensi" className="home-btn home-btn-light home-btn-sm">
                   Presensi
                 </Link>
                 <Link
                   href="/dashboard/komunitas"
-                  className="inline-flex min-h-[38px] items-center justify-center rounded-[6px] border-[1px] border-white/30 bg-transparent px-3.5 text-xs text-white transition-colors hover:border-white hover:bg-white hover:text-[#072033]"
+                  className="home-btn home-btn-outline-light home-btn-sm"
                 >
                   Komunitas
                 </Link>
@@ -326,7 +323,7 @@ export default function DashboardOverviewPage() {
         </div>
 
         {/* Grounded 4-Column Metric Strip on Light Surface */}
-        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-4 sm:divide-y-0">
+        <div className="home-frame home-frame-soft grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden sm:grid-cols-4 sm:divide-y-0">
           {[
             {
               href: khsSiaKadMissing ? "/dashboard/sesi" : "/dashboard/nilai",
@@ -383,12 +380,12 @@ export default function DashboardOverviewPage() {
             <Link
               key={cell.label}
               href={cell.href}
-              className="group flex flex-col justify-between px-4 py-3.5 text-left transition-colors hover:bg-[#FAFDFE]"
+              className="group flex flex-col justify-between px-4 py-3.5 text-left transition-colors hover:bg-[#EAF3F9]"
             >
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-secondary">
                 {cell.label}
               </span>
-              <span className="font-display mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.01em] text-foreground tabular-nums sm:text-2xl">
+              <span className="font-home-display mt-1.5 text-[22px] font-bold leading-none tracking-[-0.01em] text-foreground tabular-nums sm:text-2xl">
                 {cell.pending ? <Skeleton className="h-6 w-12" /> : cell.value}
               </span>
               <span className="mt-1 truncate text-[11.5px] text-secondary group-hover:text-foreground">
@@ -408,7 +405,7 @@ export default function DashboardOverviewPage() {
             <Clock className="h-5 w-5 shrink-0 text-[#0369A1]" aria-hidden="true" />
             <h2
               id="heading-kelas-hari-ini"
-              className="text-lg tracking-[-0.01em] text-foreground"
+              className="font-home-display text-[19px] font-bold tracking-[-0.015em] text-foreground"
             >
               Kelas Hari {DAY_NAMES[todayIdx]}
             </h2>
@@ -451,7 +448,7 @@ export default function DashboardOverviewPage() {
       {/* 4. Pengingat Tugas Terdekat */}
       {nextTask && (
         <section aria-labelledby="heading-tugas-mendesak">
-          <div className="flex flex-col gap-3 rounded-[10px] border-[1px] border-stroke border-l-[3px] border-l-[#9A3412] bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="home-frame home-frame-soft flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#9A3412]">
                 Tugas Terdekat
@@ -467,10 +464,7 @@ export default function DashboardOverviewPage() {
               </p>
             </div>
 
-            <Link
-              href="/dashboard/tugas"
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-[6px] border-[1px] border-[#072033] bg-[#072033] px-4 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#072033]"
-            >
+            <Link href="/dashboard/tugas" className="home-btn home-btn-solid home-btn-sm shrink-0">
               Buka Tugas
             </Link>
           </div>
@@ -480,7 +474,7 @@ export default function DashboardOverviewPage() {
       {/* 5. Jadwal Ujian UTS / UAS Aktif */}
       {upcomingUts.length > 0 && (
         <section aria-labelledby="heading-ujian-terdekat">
-          <div className="flex flex-col gap-3 rounded-[10px] border-[1px] border-stroke bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="home-frame home-frame-soft flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#0369A1]">
                 Ujian Online (UTS) · {upcomingUts.length} Mata Kuliah
@@ -495,10 +489,7 @@ export default function DashboardOverviewPage() {
               </p>
             </div>
 
-            <Link
-              href="/dashboard/ujian"
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-[6px] border-[1px] border-stroke bg-white px-4 text-xs font-medium text-foreground transition-colors hover:border-[#072033]"
-            >
+            <Link href="/dashboard/ujian" className="home-btn home-btn-ghost-dark home-btn-sm shrink-0">
               Lihat Jadwal Ujian
             </Link>
           </div>
@@ -510,16 +501,16 @@ export default function DashboardOverviewPage() {
         const tile = parseShortDateTile(nearestAgenda.tanggal_mulai_raw);
         return (
           <section aria-labelledby="heading-agenda-terdekat">
-            <div className="flex flex-col gap-3.5 rounded-[10px] border-[1px] border-stroke bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="home-frame home-frame-soft flex flex-col gap-3.5 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="flex min-w-0 items-start gap-3.5">
                 <div
-                  className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[8px] border-[1px] border-stroke bg-[#F7FAFC] text-center"
+                  className="flex h-12 w-12 shrink-0 flex-col items-center justify-center bg-[#F0F7FB] text-center shadow-[inset_0_0_0_2px_#CFE2EE]"
                   aria-hidden="true"
                 >
                   <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-secondary">
                     {tile.month}
                   </span>
-                  <span className="font-display text-base font-bold leading-none text-foreground tabular-nums">
+                  <span className="font-home-display text-base font-bold leading-none text-foreground tabular-nums">
                     {tile.day}
                   </span>
                 </div>
@@ -545,10 +536,7 @@ export default function DashboardOverviewPage() {
                 </div>
               </div>
 
-              <Link
-                href="/dashboard/agenda"
-                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-[6px] border-[1px] border-stroke bg-white px-4 text-xs font-medium text-foreground transition-colors hover:border-[#072033]"
-              >
+              <Link href="/dashboard/agenda" className="home-btn home-btn-ghost-dark home-btn-sm shrink-0">
                 Buka Info Kampus
               </Link>
             </div>
@@ -558,11 +546,11 @@ export default function DashboardOverviewPage() {
 
       {/* 7. Akses Cepat Layanan Kampus */}
       <section aria-labelledby="heading-layanan-cepat">
-        <h2 id="heading-layanan-cepat" className="mb-3 text-base font-medium tracking-[-0.01em] text-foreground sm:text-lg">
+        <h2 id="heading-layanan-cepat" className="font-home-display mb-3 text-[18px] font-bold tracking-[-0.015em] text-foreground sm:text-lg">
           Layanan Kampus
         </h2>
 
-        <div className="grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden rounded-[10px] border-[1px] border-stroke bg-white sm:grid-cols-4 xl:grid-cols-8 xl:divide-y-0">
+        <div className="home-frame home-frame-soft grid grid-cols-2 divide-x-[1px] divide-y-[1px] divide-stroke overflow-hidden sm:grid-cols-4 xl:grid-cols-8 xl:divide-y-0">
           {[
             { href: "/dashboard/materi", title: "Bahan Ajar", desc: "Slide & Modul", icon: BookOpen },
             { href: "/dashboard/kuis", title: "Kuis Online", desc: "Jadwal & Latihan", icon: HelpCircle },
@@ -577,7 +565,7 @@ export default function DashboardOverviewPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#FAFDFE]"
+              className="group flex flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-[#EAF3F9]"
             >
               <item.icon
                 className="h-4 w-4 text-secondary transition-colors group-hover:text-[#0369A1]"
