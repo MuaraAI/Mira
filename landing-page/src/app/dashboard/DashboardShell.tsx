@@ -137,14 +137,14 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
         }`}
       >
         {/* Desktop Sticky Subheader */}
-        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b-[1px] border-stroke bg-white/90 px-6 backdrop-blur-md lg:flex">
+        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between border-b-2 border-[#163A55] bg-white/95 px-6 shadow-[0_4px_0_0_#DCEBF5] backdrop-blur-md lg:flex">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarCollapsed((v) => !v)}
               aria-label={sidebarCollapsed ? "Buka sidebar menu" : "Perkecil sidebar menu"}
               title={sidebarCollapsed ? "Buka sidebar" : "Perkecil sidebar"}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border-[1px] border-stroke bg-white px-2.5 text-xs text-secondary transition-colors hover:border-[#072033] hover:text-foreground"
+              className="home-btn home-btn-ghost-dark home-btn-sm"
             >
               {sidebarCollapsed ? (
                 <>
@@ -181,7 +181,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
                   rel="noopener noreferrer"
                   aria-label={`Follow ${name} ${handle}`}
                   title={`Follow ${name} (${handle})`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-secondary transition-colors hover:bg-[#EAF3F9] hover:text-[#072033]"
+                  className="inline-flex h-9 w-9 items-center justify-center text-secondary transition-colors hover:bg-[#EAF3F9] hover:text-[#072033]"
                 >
                   <Icon className="h-[15px] w-[15px]" />
                 </a>
@@ -190,10 +190,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
 
             <span className="h-4 w-[1px] bg-stroke" aria-hidden="true" />
 
-            <Link
-              href="/"
-              className="flex h-9 items-center gap-1.5 rounded-[6px] border-[1px] border-stroke bg-white px-3 text-xs text-secondary transition-colors hover:border-[#072033] hover:text-foreground"
-            >
+            <Link href="/" className="home-btn home-btn-ghost-dark home-btn-sm">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Beranda</span>
             </Link>
@@ -202,7 +199,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => logout("device")}
               disabled={busy !== null}
-              className="flex h-9 items-center gap-2 rounded-[6px] border-[1px] border-[#FDA4AF] bg-white px-3.5 text-xs text-[#BE123C] transition-colors hover:bg-[#FFF1F2] disabled:opacity-60"
+              className="home-btn home-btn-ghost-danger home-btn-sm disabled:opacity-60"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{busy ? "Keluar..." : "Keluar"}</span>
@@ -237,7 +234,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
         </main>
 
         <footer
-          className={`hidden border-t-[1px] border-stroke px-6 py-4 text-center font-mono text-[11px] text-secondary ${
+          className={`hidden border-t-2 border-[#CFE2EE] bg-white px-6 py-4 text-center font-mono text-[11px] text-secondary ${
             chatRoute ? "" : "lg:block"
           }`}
         >

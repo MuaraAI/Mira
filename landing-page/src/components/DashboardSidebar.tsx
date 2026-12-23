@@ -138,13 +138,13 @@ function SidebarNavItem({
       aria-busy={pending || undefined}
       data-pending={pending ? "" : undefined}
       title={compact ? (isLocked ? `${label} (butuh SIAKAD)` : label) : undefined}
-      className={`flex min-h-[42px] items-center gap-2.5 text-[13px] transition-colors lg:min-h-[36px] ${
-        compact ? "justify-center rounded-[6px] px-0" : "px-2.5"
+      className={`flex min-h-[42px] items-center gap-2.5 text-[13px] transition-[transform,box-shadow,background-color,color] duration-200 lg:min-h-[38px] ${
+        compact ? "justify-center px-0" : "px-2.5"
       } ${
         active
-          ? "rounded-r-[6px] rounded-l-none border-l-[2px] border-[#0369A1] bg-[#F0F7FB]/80 text-foreground"
-          : "rounded-[6px] text-secondary hover:bg-[#F0F7FB] hover:text-foreground"
-      } ${pending ? "bg-[#F0F7FB] text-foreground" : ""}`}
+          ? "bg-[#072033] text-white shadow-[3px_3px_0_0_#0369A1]"
+          : "text-secondary hover:bg-[#EAF3F9] hover:text-foreground"
+      } ${pending ? "bg-[#EAF3F9] text-foreground" : ""}`}
     >
       {pending ? (
         <Loader2
@@ -154,7 +154,7 @@ function SidebarNavItem({
       ) : (
         <Icon
           className={`h-4 w-4 shrink-0 ${
-            active ? "text-[#0369A1]" : isLocked ? "text-amber-600" : "text-secondary"
+            active ? "text-[#7DD3FC]" : isLocked ? "text-amber-600" : "text-secondary"
           }`}
           aria-hidden="true"
         />
@@ -170,8 +170,8 @@ function SidebarNavItem({
         <span
           className={`ml-auto px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${
             badge.toLowerCase() === "beta"
-              ? "border border-amber-300 bg-amber-100 text-amber-800"
-              : "bg-[#F0F7FB] text-[#075985]"
+              ? "border-2 border-amber-300 bg-amber-100 text-amber-800"
+              : "bg-[#EAF3F9] text-[#075985] shadow-[inset_0_0_0_2px_#CFE2EE]"
           }`}
         >
           {badge}
@@ -219,10 +219,10 @@ export function DashboardSidebar({
   const avatarSeed = profile?.username || nim || "mira";
 
   return (
-    <aside className="flex h-full flex-col bg-white/95 backdrop-blur-md lg:border-r-[1px] lg:border-stroke">
+    <aside className="flex h-full flex-col bg-white lg:border-r-2 lg:border-[#163A55] lg:shadow-[4px_0_0_0_#DCEBF5]">
       {showBrand && (
         <div
-          className={`flex h-16 shrink-0 items-center border-b-[1px] border-stroke ${
+          className={`flex h-16 shrink-0 items-center border-b-2 border-[#CFE2EE] ${
             compact ? "justify-center px-2" : "justify-between px-4"
           }`}
         >
@@ -232,7 +232,7 @@ export function DashboardSidebar({
               onClick={onToggleCompact}
               title="Buka sidebar menu"
               aria-label="Buka sidebar menu"
-              className="group flex h-10 w-10 items-center justify-center rounded-[8px] transition-colors hover:bg-[#F0F7FB]"
+              className="home-btn home-btn-ghost-dark home-btn-icon"
             >
               <PanelLeftOpen className="h-4 w-4 text-[#0369A1]" aria-hidden="true" />
             </button>
@@ -287,12 +287,12 @@ export function DashboardSidebar({
         ))}
       </nav>
 
-      <div className={`shrink-0 space-y-2 border-t-[1px] border-stroke ${compact ? "p-2" : "p-3"}`}>
+      <div className={`shrink-0 space-y-2 border-t-2 border-[#CFE2EE] ${compact ? "p-2" : "p-3"}`}>
         {inDrawer && (
           <Link
             href="/"
             onClick={onItemClick}
-            className="flex min-h-[40px] items-center gap-2 rounded-[6px] border-[1px] border-stroke bg-white px-3 text-[12.5px] text-secondary transition-colors hover:border-[#072033] hover:text-foreground"
+            className="home-btn home-btn-ghost-dark home-btn-sm w-full"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">Kembali ke Beranda</span>
@@ -304,7 +304,7 @@ export function DashboardSidebar({
             href="/dashboard/sesi"
             onClick={onItemClick}
             title={compact ? `${displayName} (${subIdentity})` : "Profil & Sesi"}
-            className={`group flex min-h-11 min-w-0 items-center gap-2.5 rounded-[8px] py-1.5 transition-colors hover:bg-[#F0F7FB] ${
+            className={`group flex min-h-11 min-w-0 items-center gap-2.5 py-1.5 transition-colors hover:bg-[#EAF3F9] ${
               compact ? "justify-center px-0" : "flex-1 px-2"
             }`}
           >
@@ -331,7 +331,7 @@ export function DashboardSidebar({
               disabled={busy !== null}
               aria-label="Keluar dari Mira"
               title="Keluar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border-[1px] border-[#FDA4AF] bg-white text-[#BE123C] transition-colors hover:bg-[#FFF1F2] disabled:opacity-60"
+              className="home-btn home-btn-ghost-danger home-btn-icon shrink-0 disabled:opacity-60"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>

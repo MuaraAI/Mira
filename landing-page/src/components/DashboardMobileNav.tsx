@@ -95,7 +95,7 @@ export function DashboardMobileNav({
   return (
     <>
       {/* Mobile Topbar */}
-      <header className="sticky top-0 z-40 flex h-[52px] items-center justify-between border-b-[1px] border-stroke bg-white/95 px-3.5 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-40 flex h-[56px] items-center justify-between border-b-2 border-[#163A55] bg-white/95 px-3.5 shadow-[0_4px_0_0_#DCEBF5] backdrop-blur-md lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2">
           <Monogram className="h-7 w-7 shrink-0" />
           <span className="font-home-display text-sm tracking-[0.04em] text-foreground">Mira</span>
@@ -107,7 +107,7 @@ export function DashboardMobileNav({
             href="/dashboard/notifikasi"
             aria-label="Buka pengaturan notifikasi"
             aria-current={pathname.startsWith("/dashboard/notifikasi") ? "page" : undefined}
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-secondary transition-colors hover:bg-[#F0F7FB] hover:text-foreground"
+            className="home-btn home-btn-ghost-dark home-btn-icon"
           >
             <BellRing className="h-[18px] w-[18px]" aria-hidden="true" />
           </Link>
@@ -127,9 +127,9 @@ export function DashboardMobileNav({
             open={isOpen}
             onClose={() => setIsOpen(false)}
             labelledBy="drawer-title"
-            className="drawer-panel relative z-10 flex h-full w-[82%] max-w-[300px] flex-col overflow-hidden rounded-r-[12px] bg-white shadow-2xl"
+            className="drawer-panel relative z-10 flex h-full w-[82%] max-w-[300px] flex-col overflow-hidden border-r-2 border-[#163A55] bg-white shadow-[6px_6px_0_0_#0369A1]"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b-[1px] border-stroke pl-4 pr-2">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-[#CFE2EE] pl-4 pr-2">
               <Link
                 href="/dashboard"
                 onClick={() => setIsOpen(false)}
@@ -144,7 +144,7 @@ export function DashboardMobileNav({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Tutup menu"
-                className="flex h-11 w-11 items-center justify-center rounded-[6px] text-secondary transition-colors hover:bg-[#F0F7FB] hover:text-foreground"
+                className="home-btn home-btn-ghost-dark home-btn-icon shrink-0 !h-11 !w-11"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

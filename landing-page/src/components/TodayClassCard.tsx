@@ -126,12 +126,12 @@ export function TodayClassCard({
 
   return (
     <article
-      className={`relative flex flex-col rounded-[10px] border-[1px] bg-white p-4 sm:p-5 ${
+      className={`home-frame relative flex flex-col p-4 sm:p-5 ${
         live
-          ? "border-[#9A3412]/45"
+          ? "home-frame-warn"
           : present
-            ? "border-[#0F766E]/40"
-            : "border-stroke"
+            ? "home-frame-ok"
+            : "home-frame-soft"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -155,7 +155,9 @@ export function TodayClassCard({
               </span>
             )}
           </div>
-          <h3 className="mt-2 text-[15.5px] leading-snug text-foreground">{item.nama}</h3>
+          <h3 className="font-home-display mt-2 text-[16px] font-bold leading-snug text-foreground">
+            {item.nama}
+          </h3>
         </div>
       </div>
 
@@ -194,13 +196,13 @@ export function TodayClassCard({
           <button
             type="button"
             onClick={() => setGateOpen(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-[#9A3412] px-4 text-[13px] text-white transition-colors hover:bg-[#7C2D12]"
+            className="home-btn home-btn-warn w-full"
           >
             <ClipboardList className="h-4 w-4" aria-hidden="true" />
             Isi Kuesioner Dulu
           </button>
         ) : status === "present" ? (
-          <p className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] border-[1px] border-[#0F766E]/25 bg-[#0F766E]/5 text-[13px] text-[#0F766E]">
+          <p className="flex min-h-11 items-center justify-center gap-2 bg-[#F0FDFA] text-[13px] text-[#0F766E] shadow-[inset_0_0_0_2px_#99D5CC]">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Kamu sudah absen
           </p>
         ) : status === "open" ? (
@@ -208,7 +210,7 @@ export function TodayClassCard({
             type="button"
             onClick={absen}
             disabled={submitting}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-[#0F766E] px-4 text-[13px] text-white transition-colors hover:bg-[#0D625B] disabled:opacity-60"
+            className="home-btn home-btn-success w-full disabled:opacity-60"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -218,7 +220,7 @@ export function TodayClassCard({
             {submitting ? "Mengirim presensi..." : "Absen sekarang"}
           </button>
         ) : (
-          <p className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[6px] bg-surface-alt px-3 text-center text-xs text-secondary">
+          <p className="flex min-h-11 items-center justify-center gap-2 bg-surface-alt px-3 text-center text-xs text-secondary shadow-[inset_0_0_0_2px_#CFE2EE]">
             {status === "missed"
               ? "Sesi absen sudah ditutup"
               : status === "live"

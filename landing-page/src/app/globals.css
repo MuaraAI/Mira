@@ -388,18 +388,18 @@ section[id] { scroll-margin-top: 96px; }
   .rail > * { flex: 0 0 84%; scroll-snap-align: start; }
 }
 
-/* Bottom nav: bar bawah penuh dengan indikator garis atas 2px. */
+/* Bottom nav: bar bawah penuh dengan indikator garis atas 2px dan bayangan pixel. */
 .dashboard-bottom-nav {
   padding: 0 0 env(safe-area-inset-bottom);
   border-radius: 0;
-  border-top: 1px solid var(--stroke);
+  border-top: 2px solid #163A55;
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
-  background: rgba(255, 255, 255, .96);
+  background: rgba(255, 255, 255, .97);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: none;
+  box-shadow: 0 -4px 0 0 #DCEBF5;
 }
 .bottom-nav-item {
   display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -415,8 +415,8 @@ section[id] { scroll-margin-top: 96px; }
 .bottom-nav-label { font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-size: 10px; font-weight: 500; line-height: 1; letter-spacing: .02em; }
 .bottom-nav-item:hover { color: var(--text); }
 .bottom-nav-item:active .bottom-nav-icon { transform: scale(0.95); }
-.bottom-nav-item[data-active="true"] { border-top-color: #072033; color: #072033; }
-.bottom-nav-item[data-active="true"] .bottom-nav-icon { background: transparent; color: #072033; }
+.bottom-nav-item[data-active="true"] { border-top-color: #0369A1; color: #072033; }
+.bottom-nav-item[data-active="true"] .bottom-nav-icon { background: #EAF3F9; color: #0369A1; }
 .bottom-nav-item[data-active="true"] .bottom-nav-label { font-weight: 700; color: #072033; }
 
 .dashboard-main {
@@ -934,7 +934,7 @@ body::-webkit-scrollbar,
   }
 }
 
-/* Dashboard & Demo Portal: Inter + Space Grotesk modern estuary UI, menggantikan frame kotak pixel pada subhalaman. */
+/* Dashboard & Demo Portal: Inter body + Space Grotesk display, mewarisi frame pixel homepage. */
 .mira-portal {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-weight: 500;
@@ -957,10 +957,11 @@ body::-webkit-scrollbar,
   height: 0;
 }
 
-.mira-portal :is(h1, h2, h3, h4, h5, h6) {
-  font-family: var(--font-inter), system-ui, sans-serif;
+.mira-portal :is(h1, h2, h3, h4) {
+  font-family: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
   font-variant-numeric: lining-nums;
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .mira-portal .chat-ui {
@@ -970,6 +971,7 @@ body::-webkit-scrollbar,
 
 .mira-portal .chat-ui :is(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -978,93 +980,20 @@ body::-webkit-scrollbar,
   font-weight: 700;
 }
 
-.mira-portal .glass-card,
-.mira-portal .glass-card-3d,
-.mira-portal .px-card {
-  border-radius: 10px;
-  border: 1px solid var(--stroke);
-  background: #ffffff;
-  box-shadow: none;
-}
-
-.mira-portal .glass-card:hover,
-.mira-portal .glass-card-3d:hover,
-.mira-portal .px-card-hover:hover {
-  border-color: var(--px-water);
-  box-shadow: none;
-}
-
-.mira-portal .px-frame {
-  border-radius: 8px;
-  border: 1px solid var(--stroke);
-  box-shadow: none;
-}
-
-.mira-portal .px-chip {
-  border-radius: 4px;
-  border: 1px solid var(--stroke);
-  box-shadow: none;
-}
-
-.mira-portal .px-btn {
-  border-radius: 6px;
-  background: #072033;
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.mira-portal .px-btn:hover {
-  transform: none;
-  background: #0369A1;
-  box-shadow: none;
-}
-
-.mira-portal .px-btn-ghost {
-  border-radius: 6px;
-  border: 1px solid var(--stroke);
-  background: #ffffff;
-  color: var(--text);
-  box-shadow: none;
-}
-
-.mira-portal .px-btn-ghost:hover {
-  transform: none;
-  border-color: #072033;
-  color: #072033;
-  box-shadow: none;
-}
-
-.mira-portal .px-input {
-  border-radius: 6px;
-  border: 1px solid var(--stroke);
-  background: #ffffff;
-  box-shadow: none;
-}
-
-.mira-portal .px-input:hover {
-  border-color: var(--px-water);
-  box-shadow: none;
-}
-
-.mira-portal .px-input:focus,
-.mira-portal .px-input:focus-visible {
-  border-color: #0369A1;
-  box-shadow: 0 0 0 3px var(--accent-muted);
-}
-
-.mira-portal .px-seg {
-  border-radius: 8px;
-  border: 1px solid var(--stroke);
-  box-shadow: none;
-}
-
-.mira-portal .px-seg-btn {
-  border-radius: 5px;
-}
-
-.mira-portal .px-seg-btn.px-seg-on,
-.mira-portal .px-seg-btn.px-seg-on:hover {
-  box-shadow: none;
+/* Samakan sudut dashboard dengan homepage: kotak. Pil 9999px (avatar/titik) tetap bulat. */
+.mira-portal [class*="rounded-[4px]"],
+.mira-portal [class*="rounded-[5px]"],
+.mira-portal [class*="rounded-[6px]"],
+.mira-portal [class*="rounded-[8px]"],
+.mira-portal [class*="rounded-[10px]"],
+.mira-portal [class*="rounded-[12px]"],
+.mira-portal [class*="rounded-[14px]"],
+.mira-portal [class*="rounded-[16px]"],
+.mira-portal [class*="rounded-t-"],
+.mira-portal [class*="rounded-b-"],
+.mira-portal [class*="rounded-l-"],
+.mira-portal [class*="rounded-r-"] {
+  border-radius: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1113,6 +1042,18 @@ body::-webkit-scrollbar,
 }
 .home-frame-tint {
   background: #F0F7FB;
+}
+.home-frame-warn {
+  --frame: #D97706;
+  --frame-drop: #FED7AA;
+}
+.home-frame-ok {
+  --frame: #0F766E;
+  --frame-drop: #99F6E4;
+}
+.home-frame-danger {
+  --frame: #FDA4AF;
+  --frame-drop: #FFE4E6;
 }
 .home-lift:hover,
 .home-lift:focus-within {
@@ -1231,6 +1172,74 @@ body::-webkit-scrollbar,
   transform: translate(2px, 2px);
   box-shadow:
     0 0 0 2px #163A55,
+    0 0 0 0 transparent;
+}
+.home-btn-sm {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+.home-btn-icon {
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+}
+.home-btn-success {
+  background: #0F766E;
+  color: #fff;
+  box-shadow:
+    0 0 0 2px #0F766E,
+    4px 4px 0 0 #072033;
+}
+.home-btn-success:hover {
+  transform: translate(-2px, -2px);
+  box-shadow:
+    0 0 0 2px #0F766E,
+    6px 6px 0 0 #072033;
+}
+.home-btn-success:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    0 0 0 2px #0F766E,
+    0 0 0 0 transparent;
+}
+.home-btn-warn {
+  background: #9A3412;
+  color: #fff;
+  box-shadow:
+    0 0 0 2px #9A3412,
+    4px 4px 0 0 #072033;
+}
+.home-btn-warn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow:
+    0 0 0 2px #9A3412,
+    6px 6px 0 0 #072033;
+}
+.home-btn-warn:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    0 0 0 2px #9A3412,
+    0 0 0 0 transparent;
+}
+.home-btn-ghost-danger {
+  background: #fff;
+  color: #BE123C;
+  box-shadow:
+    0 0 0 2px #FDA4AF,
+    4px 4px 0 0 #FFE4E6;
+}
+.home-btn-ghost-danger:hover {
+  transform: translate(-2px, -2px);
+  background: #FFF1F2;
+  box-shadow:
+    0 0 0 2px #BE123C,
+    6px 6px 0 0 #FDA4AF;
+}
+.home-btn-ghost-danger:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    0 0 0 2px #BE123C,
     0 0 0 0 transparent;
 }
 
