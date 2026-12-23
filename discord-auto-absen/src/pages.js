@@ -301,22 +301,18 @@ export async function viewPresensi() {
   const fields = sorted.slice(0, 25).map(({ course, presence, error }) => {
     let status;
     if (error) status = `Error: ${error}`;
-    else if (presence?.present_today) status = 'Sudah absen hari ini';
-    else if (presence?.questionnaire_required) status = 'Wajib isi kuesioner dulu';
-    else if (presence?.can_submit) status = 'Sesi absen sedang dibuka';
-    else status = presence?.status_sesi || 'Belum mulai';
+    else if (presence?.present_today) status = 'Sudah absen';
+    else if (presence?.questionnaire_required) status = 'Wajib kuesioner';
+    else if (presence?.can_submit) status = 'Sesi absen dibuka';
+    else status = cap(presence?.status_sesi || 'Belum mulai');
 
     const schedule = `${cap(course.hari || '-')} ${course.jam || ''}`.trim();
-    const meta = [schedule, course.ruang || '', course.sks ? `${course.sks} SKS` : ''].filter(Boolean).join(' · ');
-    const lines = [meta || 'Jadwal belum tersedia', `Status: ${status}`];
-    if (presence?.total_kehadiran != null) lines.push(`Total hadir: ${presence.total_kehadiran} pertemuan`);
-    if (!error && presence?.questionnaire_required && !presence?.present_today) {
-      lines.push('Klik Isi Kuesioner supaya tombol absen terbuka.');
-    }
+    const meta = [schedule, course.ruang || ''].filter(Boolean).join(' · ');
+    const lines = [meta || 'Jadwal belum tersedia', `${status}${presence?.total_kehadiran != null ? ` · Hadir ${presence.total_kehadiran}` : ''}`];
     return {
       name: `${course.kode || '-'} · ${course.nama || '-'}`.slice(0, 256),
       value: lines.join('\n').slice(0, 1024),
-      inline: false,
+      inline: true,
     };
   });
 
@@ -486,6 +482,99 @@ export async function viewMateri() {
   return withNav({
     embeds: textEmbeds('Bahan Ajar', lines.join('\n'), COLORS.accent),
   }, 'materi', 'refresh:materi');
+}
+
+export function viewAbsenResults(payload, activePage = 'presensi') {
+  if (payload?.error) {
+    return withNav({ embeds: [{ title: 'Hasil Auto Absen', description: payload.error, color: COLORS.danger }] }, activePage, `refresh:${activePage}`);
+  }
+  const results = Array.isArray(payload?.results) ? payload.results : [];
+  let submitted = 0;
+  let already = 0;
+  let noSession = 0;
+  let failed = 0;
+  const fields = results.slice(0, 25).map((result) => {
+    let value;
+    if (result.error) {
+      value = `Gagal: ${result.error.message || result.error}`;
+      failed += 1;
+    } else if (result.outcome === 'no_token') {
+      value = 'Token absen tidak tersedia';
+      failed += 1;
+    } else if (result.already) {
+      value = 'Sudah absen hari ini';
+      already += 1;
+    } else {
+      const presenceStep = (result.steps || []).find((step) => step.type === 'presence');
+      if (presenceStep?.ok) {
+        value = `Baru diabsen · ${presenceStep.status || 'Hadir'}`;
+        submitted += 1;
+      } else if (presenceStep && !presenceStep.ok) {
+        value = `Gagal absen: ${presenceStep.message}`;
+        failed += 1;
+      } else {
+        const qStep = (result.steps || []).find((step) => step.type === 'questionnaire');
+        if (qStep?.ok) value = 'Kuesioner terkirim · menunggu sesi absen';
+        else if (qStep && !qStep.ok) value = `Kuesioner gagal: ${qStep.message}`;
+        else value = `Belum ada sesi${result.presence?.status_sesi ? ` · ${cap(result.presence.status_sesi)}` : ''}`;
+        noSession += 1;
+      }
+    }
+    return {
+      name: `${result.code || '-'} · ${result.name || '-'}`.slice(0, 256),
+      value: value.slice(0, 1024),
+      inline: results.length > 1,
+    };
+  });
+  const description = `**${submitted}** baru diabsen · **${already}** sudah absen · **${noSession}** belum ada sesi${failed ? ` · **${failed}** gagal` : ''}`;
+  return withNav({
+    embeds: [{
+      title: 'Hasil Auto Absen',
+      description,
+      color: failed ? COLORS.warning : submitted ? COLORS.success : COLORS.accent,
+      fields,
+    }],
+  }, activePage, `refresh:${activePage}`);
+}
+
+export function viewKuesionerResults(payload, activePage = 'presensi') {
+  if (payload?.error) {
+    return withNav({ embeds: [{ title: 'Hasil Isi Kuesioner', description: payload.error, color: COLORS.danger }] }, activePage, `refresh:${activePage}`);
+  }
+  const results = Array.isArray(payload?.results) ? payload.results : [];
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+  const fields = results.slice(0, 25).map((result) => {
+    let value;
+    if (result.error) {
+      value = `Gagal: ${result.error}`;
+      failed += 1;
+    } else if (result.skipped) {
+      value = `Tidak wajib · ${result.status}`;
+      skipped += 1;
+    } else if (result.qr?.ok) {
+      value = `Terkirim (${result.qr.count}/${result.qr.total} jawaban)`;
+      sent += 1;
+    } else {
+      value = `Gagal: ${result.qr?.message || 'kuesioner ditolak'}`;
+      failed += 1;
+    }
+    return {
+      name: `${result.code || '-'} · ${result.name || '-'}`.slice(0, 256),
+      value: value.slice(0, 1024),
+      inline: results.length > 1,
+    };
+  });
+  const description = `**${sent}** kuesioner terkirim · **${skipped}** tidak wajib${failed ? ` · **${failed}** gagal` : ''}`;
+  return withNav({
+    embeds: [{
+      title: 'Hasil Isi Kuesioner',
+      description,
+      color: failed ? COLORS.warning : COLORS.success,
+      fields,
+    }],
+  }, activePage, `refresh:${activePage}`);
 }
 
 export async function viewStatus() {

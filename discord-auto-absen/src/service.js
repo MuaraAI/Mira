@@ -338,31 +338,26 @@ export async function runAutoCycle({ notify } = {}) {
 }
 
 function formatManualResult(result) {
-  const label = `${result.name} (${result.code})`;
-  if (result.error) return `❌ ${label}: ${result.error.message || result.error}`;
-  if (result.outcome === 'no_token') return `❌ ${label}: token absen tidak tersedia.`;
-  if (result.already) return `ℹ️ ${label}: sudah absen hari ini.`;
-  if (!result.steps.length) {
-    return `⏸️ ${label}: belum ada sesi (${result.presence?.status_sesi || 'tidak diketahui'}).`;
-  }
-  const lines = result.steps.map((step) => describeStep(result, step)).filter(Boolean);
-  if (!result.steps.some((step) => step.type === 'presence')) {
-    lines.push(`⏸️ ${label}: form presensi belum terbuka (${result.presence?.status_sesi || '-'}).`);
-  }
-  return lines.join('\n');
+  const label = `${result.code || '-'} ${result.name || '-'}`;
+  if (result.error) return `Gagal - ${label}: ${result.error.message || result.error}`;
+  if (result.outcome === 'no_token') return `Gagal - ${label}: token absen tidak tersedia`;
+  if (result.already) return `Sudah absen - ${label}`;
+  const presenceStep = (result.steps || []).find((step) => step.type === 'presence');
+  if (presenceStep?.ok) return `Baru diabsen - ${label} (${presenceStep.status || 'Hadir'})`;
+  if (presenceStep && !presenceStep.ok) return `Gagal - ${label}: ${presenceStep.message}`;
+  return `Belum ada sesi - ${label}${result.presence?.status_sesi ? ` (${result.presence.status_sesi})` : ''}`;
 }
 
-export async function manualAbsen({ target } = {}) {
+export async function manualAbsenDetailed({ target } = {}) {
   return runExclusive(async () => {
     let courses;
     try {
       courses = await fetchCoursesCached();
     } catch (error) {
-      return `❌ Gagal ambil daftar matkul: ${error.message}`;
+      return { error: `Gagal ambil daftar matkul: ${error.message}`, results: [] };
     }
     const selected = selectCourses(courses, target);
-    if (!selected.length) return `Matkul tidak ditemukan: ${target || '(kosong)'}. Cek /matkul.`;
-
+    if (!selected.length) return { error: `Matkul tidak ditemukan: ${target || '(kosong)'}`, results: [] };
     const results = await mapLimit(selected, 3, async (course) => {
       try {
         return await processCourse(course);
@@ -371,21 +366,35 @@ export async function manualAbsen({ target } = {}) {
       }
     });
     logActivity(`MANUAL ABSEN | target ${target || 'semua'} | ${selected.length} matkul dicek`);
-    return results.map(formatManualResult).join('\n');
+    return { results };
   });
 }
 
-export async function manualKuesioner({ target } = {}) {
+export async function manualAbsen({ target } = {}) {
+  const payload = await manualAbsenDetailed({ target });
+  if (payload.error) return payload.error;
+  return payload.results.map(formatManualResult).join('\n');
+}
+
+function formatKuesionerResult(result) {
+  const label = `${result.code || '-'} ${result.name || '-'}`;
+  if (result.error) return `Gagal - ${label}: ${result.error}`;
+  if (result.skipped) return `Tidak wajib - ${label} (${result.status})`;
+  return result.qr?.ok
+    ? `Terkirim - ${label} (${result.qr.count}/${result.qr.total})`
+    : `Gagal - ${label}: ${result.qr?.message || 'kuesioner ditolak'}`;
+}
+
+export async function manualKuesionerDetailed({ target } = {}) {
   return runExclusive(async () => {
     let courses;
     try {
       courses = await fetchCoursesCached();
     } catch (error) {
-      return `❌ Gagal ambil daftar matkul: ${error.message}`;
+      return { error: `Gagal ambil daftar matkul: ${error.message}`, results: [] };
     }
     const selected = selectCourses(courses, target);
-    if (!selected.length) return `Matkul tidak ditemukan: ${target || '(kosong)'}. Cek /matkul.`;
-
+    if (!selected.length) return { error: `Matkul tidak ditemukan: ${target || '(kosong)'}`, results: [] };
     const results = await mapLimit(selected, 2, async (course) => {
       const code = String(course.kode || '');
       const name = course.nama || code;
@@ -406,17 +415,15 @@ export async function manualKuesioner({ target } = {}) {
         return { course, code, name, error: error.message };
       }
     });
-
     logActivity(`MANUAL KUESIONER | target ${target || 'semua'} | ${selected.length} matkul dicek`);
-    return results.map((result) => {
-      const label = `${result.name} (${result.code})`;
-      if (result.error) return `❌ ${label}: ${result.error}`;
-      if (result.skipped) return `ℹ️ ${label}: kuesioner tidak wajib (${result.status}).`;
-      return result.qr.ok
-        ? `✅ ${label}: ${result.qr.message}`
-        : `❌ ${label}: ${result.qr.message}`;
-    }).join('\n');
+    return { results };
   });
+}
+
+export async function manualKuesioner({ target } = {}) {
+  const payload = await manualKuesionerDetailed({ target });
+  if (payload.error) return payload.error;
+  return payload.results.map(formatKuesionerResult).join('\n');
 }
 
 export async function statusReport() {
