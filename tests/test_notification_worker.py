@@ -16,6 +16,16 @@ def _tomorrow_name() -> str:
     return days[(datetime.now(ZoneInfo("Asia/Jakarta")) + timedelta(days=1)).weekday()]
 
 
+def _future_exam_date(days_ahead: int = 10) -> str:
+    """Tanggal ujian > besok (WIB) agar test selalu menguji cabang rilis jadwal."""
+    months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    ]
+    target = (datetime.now(ZoneInfo("Asia/Jakarta")) + timedelta(days=days_ahead)).date()
+    return f"{target.day} {months[target.month - 1]} {target.year}"
+
+
 @pytest.fixture(autouse=True)
 def temp_channel_db(monkeypatch, tmp_path):
     monkeypatch.setattr("app.config.settings.SQLITE_DB_PATH", str(tmp_path / "notifications.db"))
@@ -669,6 +679,7 @@ async def test_produce_user_category_dispatches_ujiankampusa_release():
         "categories": ["jadwal-ujian"],
         "config": {"url": "https://example.com/webhook"},
     }
+    exam_date = _future_exam_date()
     dashboard_html = (
         '<html><body>'
         '<a href="https://ujiankampusa.bsi.ac.id/jadwal/tok_uts">Jadwal UTS</a>'
@@ -680,7 +691,7 @@ async def test_produce_user_category_dispatches_ujiankampusa_release():
         '<div class="pricing-plan">'
         '<div class="pricing-title">BAHASA INGGRIS I</div>'
         '<div class="pricing-save">Selasa - 09:10-10:10</div>'
-        '<h5>Tanggal Ujian: 25 Desember 2026 - 25 Desember 2026</h5>'
+        f'<h5>Tanggal Ujian: {exam_date} - {exam_date}</h5>'
         '<h5>No Ruang: EN2-P1</h5>'
         '<h5>SKS: 2</h5>'
         '<h5>Kode MTK: 039</h5>'

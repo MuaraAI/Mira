@@ -273,6 +273,38 @@ API_DOCS_DATA: dict[str, Any] = {
                 "description": "Agregasi paralel cepat: jadwal + nilai murni + berita + pengumuman.",
             },
         ],
+        "bsiid": [
+            {
+                "path": "/v1/bsiid/profile",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Profil E-KTM BSI.ID (beta read-only): NIM, nama, tahun masuk, kelas, fakultas, prodi, kampus, tagihan_belum_terbayar, dan pengumuman. Butuh tautan BSI.ID dan BSIID_ENABLED=true.",
+            },
+            {
+                "path": "/v1/bsiid/billing",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Tagihan biaya kuliah BSI.ID: saldo_ubsi, semester, bayar_lunas, angsuran[] (status, nominal, jatuh tempo), dan invoice KIP.",
+            },
+            {
+                "path": "/v1/bsiid/payments",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Riwayat pembayaran biaya kuliah BSI.ID: order id, periode, nominal, tanggal, bank/merchant, virtual account, tipe, status.",
+            },
+            {
+                "path": "/v1/bsiid/fees",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Info kategori biaya BSI.ID: status BUKA/DITUTUP, tgl_buka, tgl_tutup, nominal, deskripsi, perhatian.",
+            },
+            {
+                "path": "/v1/bsiid/wallet",
+                "method": "GET",
+                "auth": "Session / API Key",
+                "description": "Dompet BSI.ID/MotionPay: saldo_ubsi, motionpay (registered, saldo), dan inbox[] notifikasi.",
+            },
+        ],
         "elearning": [
             {
                 "path": "/v1/elearning/courses",
@@ -1121,8 +1153,8 @@ API_DOCS_DATA: dict[str, Any] = {
     "mcp": {
         "server_url": "https://api.muaraai.com/v1/mira/mcp",
         "transport": "streamable-http",
-        "total_tools": 47,
-        "tools_note": "Tersedia 46 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
+        "total_tools": 52,
+        "tools_note": "Tersedia 52 fungsi akademik dengan satu namespace: mira_*. Alias lama sudah dihapus.",
         "tools": [
             # SIAKAD
             {"name": "mira_get_profile", "category": "siakad", "description": "Biodata lengkap mahasiswa, kelas, prodi, dan status akademik."},
@@ -1170,6 +1202,12 @@ API_DOCS_DATA: dict[str, Any] = {
             {"name": "mira_get_news", "category": "news", "description": "Berita resmi kampus, kategori/tag, pagination, dan filter WordPress REST API."},
             {"name": "mira_get_repository", "category": "repository", "description": "Publikasi karya ilmiah dan skripsi EPrints UBSI."},
             {"name": "mira_get_ejournal", "category": "ejournal", "description": "Daftar 23 jurnal UBSI, artikel per jurnal dengan pencarian, dan detail artikel."},
+            # BSI.ID E-KTM (READ-ONLY)
+            {"name": "mira_get_bsiid_profile", "category": "bsiid", "description": "Profil E-KTM BSI.ID: NIM, kelas, fakultas, prodi, kampus, pengumuman, status tagihan."},
+            {"name": "mira_get_bsiid_billing", "category": "bsiid", "description": "Tagihan biaya kuliah BSI.ID: saldo UBSI, angsuran, jatuh tempo, invoice KIP."},
+            {"name": "mira_get_bsiid_payments", "category": "bsiid", "description": "Riwayat pembayaran biaya kuliah BSI.ID."},
+            {"name": "mira_get_bsiid_fees", "category": "bsiid", "description": "Kategori biaya BSI.ID dan status buka/tutup."},
+            {"name": "mira_get_bsiid_wallet", "category": "bsiid", "description": "Dompet BSI.ID/MotionPay: saldo dan inbox."},
             # NOTIFIKASI & SISTEM
             {"name": "mira_list_channels", "category": "channels", "description": "Daftar channel webhook notifikasi Discord/Telegram."},
             {"name": "mira_trigger_reminder", "category": "channels", "description": "Trigger pengingat jadwal kuliah atau tugas instan."},

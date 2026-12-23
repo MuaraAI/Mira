@@ -14,8 +14,8 @@ from app.mcp_server import (
 async def test_mcp_tool_listing():
     tools = await server.list_tools()
     tool_names = {t.name for t in tools}
-    # Satu namespace: 47 tool akademik tanpa alias lama
-    assert len(tool_names) == 47
+    # Satu namespace: 52 tool akademik tanpa alias lama
+    assert len(tool_names) == 52
     assert not any(n.startswith("ubsi_") for n in tool_names)
 
     # Pastikan seluruh tool mira_* terdaftar lengkap
@@ -31,6 +31,7 @@ async def test_mcp_tool_listing():
         "get_presence_questionnaire", "submit_presence_questionnaire",
         "get_assignments", "search_library", "get_news",
         "get_repository", "get_ejournal", "get_dashboard", "get_grades_recap", "get_exams", "get_exam_schedule",
+        "get_bsiid_profile", "get_bsiid_billing", "get_bsiid_payments", "get_bsiid_fees", "get_bsiid_wallet",
     ]
     for s in core_suffixes:
         assert f"mira_{s}" in tool_names, f"mira_{s} harus terdaftar di MCP server"
@@ -389,7 +390,7 @@ async def test_mcp_presence_and_quiz_write_tools():
     assert parsed_docs["success"] is True
     assert "endpoints" in parsed_docs["data"]
     assert "mcp" in parsed_docs["data"]
-    assert parsed_docs["data"]["mcp"]["total_tools"] == 47
+    assert parsed_docs["data"]["mcp"]["total_tools"] == 52
 
     res_docs_cat = await mira_get_api_docs(category="elearning")
     parsed_docs_cat = json.loads(res_docs_cat)
@@ -399,7 +400,7 @@ async def test_mcp_presence_and_quiz_write_tools():
 
 @pytest.mark.asyncio
 async def test_mcp_dual_execution_all_80_tools():
-    """Memverifikasi seluruh 47 tool `mira_*` dapat dieksekusi tanpa error."""
+    """Memverifikasi seluruh 52 tool `mira_*` dapat dieksekusi tanpa error."""
     dummy_args = {
         "upload_assignment": {"token_tugas": "tok", "filename": "tugas.pdf", "file_base64": "YQ=="},
         "submit_assignment": {"token_send": "tok", "link_tugas": "https://github.com/test"},
@@ -427,7 +428,7 @@ async def test_mcp_dual_execution_all_80_tools():
     with patch("httpx.AsyncClient.get", return_value=mock_resp), \
          patch("httpx.AsyncClient.post", return_value=mock_resp):
         tools = await server.list_tools()
-        assert len(tools) == 47
+        assert len(tools) == 52
         for t in tools:
             args = {}
             for k, v in dummy_args.items():
@@ -438,6 +439,38 @@ async def test_mcp_dual_execution_all_80_tools():
             data = json.loads(res)
             assert data["success"] is True, f"Tool {t.name} gagal dieksekusi: {res}"
 
+
+
+@pytest.mark.asyncio
+async def test_mira_get_bsiid_tools_route_to_readonly_rest_endpoints():
+    from app.mcp_server import (
+        mira_get_bsiid_billing,
+        mira_get_bsiid_fees,
+        mira_get_bsiid_payments,
+        mira_get_bsiid_profile,
+        mira_get_bsiid_wallet,
+    )
+
+    calls = []
+
+    async def fake_get(path, params=None, **kwargs):
+        calls.append(path)
+        return {"success": True, "data": {}}
+
+    with patch("app.mcp_server._api_get", side_effect=fake_get):
+        await mira_get_bsiid_profile(session_token="tok")
+        await mira_get_bsiid_billing(api_key="key")
+        await mira_get_bsiid_payments()
+        await mira_get_bsiid_fees()
+        await mira_get_bsiid_wallet()
+
+    assert calls == [
+        "/v1/bsiid/profile",
+        "/v1/bsiid/billing",
+        "/v1/bsiid/payments",
+        "/v1/bsiid/fees",
+        "/v1/bsiid/wallet",
+    ]
 
 
 @pytest.mark.asyncio

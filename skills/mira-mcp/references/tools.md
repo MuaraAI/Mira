@@ -1,4 +1,4 @@
-# Katalog 47 Tools MCP Mira & Konfigurasi Klien
+# Katalog 52 Tools MCP Mira & Konfigurasi Klien
 
 Endpoint resmi: `https://api.muaraai.com/v1/mira/mcp`
 Autentikasi: `Authorization: Bearer muara_mira_YOUR_KEY`
@@ -64,9 +64,9 @@ mcp_servers:
 
 ---
 
-## Katalog 47 Tool Akademik (`mira_*`)
+## Katalog 52 Tool Akademik (`mira_*`)
 
-### Kategori A: SIAKAD (`students.bsi.ac.id`) — 12 Tools
+### Kategori A: SIAKAD (`students.bsi.ac.id`) — 14 Tools
 Membutuhkan tautan SIAKAD aktif di dashboard (`/dashboard/sesi`).
 
 | Nama Tool | Parameter | Kegunaan |
@@ -84,7 +84,7 @@ Membutuhkan tautan SIAKAD aktif di dashboard (`/dashboard/sesi`).
 | `mira_get_lecturers` | `search?`, `session_token?`, `api_key?` | Cari direktori 1.350+ dosen UBSI berdasarkan inisial kode atau nama |
 | `mira_get_dashboard` | `session_token?`, `api_key?` | Agregasi paralel jadwal, nilai, berita, dan pengumuman SIAKAD |
 
-### Kategori B: Elearning MyBest (`elearning.bsi.ac.id`) — 23 Tools
+### Kategori B: Elearning MyBest (`elearning.bsi.ac.id`) — 25 Tools
 Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 
 | Nama Tool | Parameter | Kegunaan |
@@ -117,7 +117,18 @@ Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 | `mira_get_makeup_classes` | `session_token?`, `api_key?` | Jadwal kuliah pengganti terdaftar di MyBest |
 | `mira_get_elearning_guides` | `session_token?`, `api_key?` | Tautan PDF buku panduan resmi MyBest, Ujian Online, & Kuis |
 
-### Kategori C: Publikasi, Perpustakaan & Berita — 3 Tools
+### Kategori C: BSI.ID E-KTM (`ektm.my.id`) — 5 Tools (read-only)
+Butuh tautan BSI.ID aktif di dashboard dan `BSIID_ENABLED=true`. Tidak ada tool pembayaran/write.
+
+| Nama Tool | Parameter | Kegunaan |
+|---|---|---|
+| `mira_get_bsiid_profile` | `session_token?`, `api_key?` | Profil E-KTM: NIM, kelas, fakultas, prodi, kampus, pengumuman, status tagihan |
+| `mira_get_bsiid_billing` | `session_token?`, `api_key?` | Saldo UBSI, semester, angsuran + jatuh tempo, invoice KIP |
+| `mira_get_bsiid_payments` | `session_token?`, `api_key?` | Riwayat pembayaran biaya kuliah |
+| `mira_get_bsiid_fees` | `session_token?`, `api_key?` | Kategori biaya dan status BUKA/DITUTUP |
+| `mira_get_bsiid_wallet` | `session_token?`, `api_key?` | Saldo BSI Pay/MotionPay dan inbox notifikasi |
+
+### Kategori D: Publikasi, Perpustakaan & Berita — 4 Tools
 
 | Nama Tool | Parameter | Kegunaan |
 |---|---|---|
@@ -126,7 +137,7 @@ Token `eyJ...` diambil otomatis dari `mira_get_courses`.
 | `mira_get_repository` | `query?`, `page?` | Riset, skripsi, dan publikasi ilmiah EPrints `repository.bsi.ac.id` |
 | `mira_get_ejournal` | `journal?`, `article_id?`, `search?`, `page?`, `per_page?` | E-Journal UBSI: daftar 23 jurnal, artikel per jurnal (filter `search`), detail artikel (abstrak, DOI, PDF) |
 
-### Kategori D: Notifikasi & Sistem — 4 Tools
+### Kategori E: Notifikasi & Sistem — 4 Tools
 
 | Nama Tool | Parameter | Kegunaan |
 |---|---|---|
