@@ -95,14 +95,46 @@ Lokal:
 node src/index.js
 ```
 
+## Channel Discord (menu sidebar)
+
+Bot bisa menyiapkan kategori **MIRA E-LEARNING** dengan channel teks lengkap, masing-masing
+berisi panel halaman yang di-fetch otomatis dari Mira dan di-refresh berkala:
+
+```text
+MIRA E-LEARNING
+├── #ringkasan
+├── #jadwal
+├── #tugas
+├── #presensi
+├── #nilai
+├── #kuis
+├── #ujian
+├── #bahan-ajar
+├── #auto-absen
+└── #log
+```
+
+Butuh izin **Manage Channels** (invite ulang):
+`https://discord.com/oauth2/authorize?client_id=1585319192062861404&permissions=93200&scope=bot%20applications.commands`
+
+Lalu jalankan:
+
+```bash
+npm run setup-channels
+```
+
+Isi `DISCORD_GUILD_ID` dan opsional `PANEL_REFRESH_SEC` (default 60 detik) di `.env`.
+Panel akan dibuat/di-pin otomatis dan diperbarui berkala; state message ID disimpan di
+`data/panels.json`.
+
 ## Halaman & Interaksi
 
 Setiap fitur punya halaman sendiri dan datanya diambil live dari Mira tiap halaman dibuka/di-refresh.
-Navigasi ada di dua baris tombol paling bawah di setiap halaman (Ringkasan, Jadwal, Tugas,
-Presensi, Nilai, Auto Absen, Log, Refresh), jadi tidak perlu memanggil `/menu` terus.
+Navigasi ada di select menu "Pindah halaman..." + tombol Refresh di bagian bawah setiap halaman
+(Ringkasan, Jadwal, Tugas, Presensi, Nilai, Kuis, Ujian, Bahan Ajar, Auto Absen, Log).
 
 - `/panel` mengirim satu pesan panel publik yang bisa dipakai berulang kali (pin di channel).
-- Halaman Ringkasan, Jadwal, Tugas, Presensi, Nilai, Auto Absen, Log bisa dibuka langsung lewat slash command atau tombol navigasi.
+- Halaman Ringkasan, Jadwal, Tugas, Presensi, Nilai, Kuis, Ujian, Bahan Ajar, Auto Absen, Log bisa dibuka langsung lewat slash command atau select menu navigasi.
 - Jadwal punya select menu hari; Tugas punya select menu filter mata kuliah.
 - Tombol aksi (absen, kuesioner, toggle auto, preset) langsung mengubah pesan di tempat.
 
@@ -116,6 +148,9 @@ Presensi, Nilai, Auto Absen, Log, Refresh), jadi tidak perlu memanggil `/menu` t
 | `/tugas` | Halaman Tugas & Deadline (select menu filter matkul) |
 | `/presensi` | Halaman Presensi Kehadiran live |
 | `/nilai` | Halaman Nilai & Rekap Tugas |
+| `/kuis` | Halaman Kuis Perkuliahan |
+| `/ujian` | Halaman Ujian Online |
+| `/materi` | Halaman Bahan Ajar |
 | `/autoabsen` | Halaman Auto Absen & select menu matkul |
 | `/status` | Status auto + kehadiran live semua matkul |
 | `/on` / `/off` | Nyalakan / matikan auto absen global |

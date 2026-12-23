@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { config } from './config.js';
 import { SLASH_COMMANDS } from './commands.js';
 import {
@@ -37,11 +39,14 @@ import {
 } from './views.js';
 import {
   viewJadwal,
+  viewKuis,
+  viewMateri,
   viewNilai,
   viewPresensi,
   viewRingkasan,
   viewStatus,
   viewTugas,
+  viewUjian,
 } from './pages.js';
 
 const API_BASE = 'https://discord.com/api/v10';
@@ -112,6 +117,115 @@ async function syncCommands(applicationId) {
 
 function ownerIdOf(interaction) {
   return String(interaction.member?.user?.id || interaction.user?.id || '');
+}
+
+
+const PANEL_CHANNELS = [
+  ['ringkasan', 'ringkasan'],
+  ['jadwal', 'jadwal'],
+  ['tugas', 'tugas'],
+  ['presensi', 'presensi'],
+  ['nilai', 'nilai'],
+  ['kuis', 'kuis'],
+  ['ujian', 'ujian'],
+  ['materi', 'bahan-ajar'],
+  ['auto', 'auto-absen'],
+  ['log', 'log'],
+];
+
+const PANELS_PATH = path.join(config.dataDir, 'panels.json');
+let panelState = loadPanelState();
+let panelRefreshRunning = false;
+let panelChannelsCache = null;
+let panelChannelsCacheAt = 0;
+let panelInterval = null;
+let panelsStarted = false;
+
+function loadPanelState() {
+  try {
+    if (!fs.existsSync(PANELS_PATH)) return {};
+    const parsed = JSON.parse(fs.readFileSync(PANELS_PATH, 'utf8'));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePanelState() {
+  try {
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    const tmp = `${PANELS_PATH}.tmp`;
+    fs.writeFileSync(tmp, `${JSON.stringify(panelState, null, 2)}\n`);
+    fs.renameSync(tmp, PANELS_PATH);
+  } catch (error) {
+    logActivity(`PANEL | gagal simpan state | ${error.message}`);
+  }
+}
+
+async function panelChannels() {
+  if (!config.discordGuildId) return new Map();
+  if (panelChannelsCache && Date.now() - panelChannelsCacheAt < 60_000) return panelChannelsCache;
+  const channels = await api('GET', `/guilds/${config.discordGuildId}/channels`);
+  const map = new Map();
+  for (const channel of channels || []) {
+    if (channel.type === 0) map.set(String(channel.name || '').toLowerCase(), channel.id);
+  }
+  panelChannelsCache = map;
+  panelChannelsCacheAt = Date.now();
+  return map;
+}
+
+async function syncPanel(page, channelId) {
+  const view = await handlePage(page);
+  const payload = { embeds: view.embeds, components: view.components };
+  let messageId = panelState[channelId];
+  if (messageId) {
+    try {
+      await api('PATCH', `/channels/${channelId}/messages/${messageId}`, payload);
+      return;
+    } catch (error) {
+      if (!/Unknown Message|10008|404/.test(error.message)) throw error;
+      messageId = null;
+    }
+  }
+  const message = await api('POST', `/channels/${channelId}/messages`, payload);
+  panelState[channelId] = message.id;
+  savePanelState();
+  try {
+    await api('PUT', `/channels/${channelId}/pins/${message.id}`);
+  } catch {
+    // Pin butuh Manage Messages; panel tetap jalan walau gagal di-pin.
+  }
+}
+
+async function refreshPanels() {
+  if (!config.discordGuildId || panelRefreshRunning) return;
+  panelRefreshRunning = true;
+  try {
+    const channels = await panelChannels();
+    for (const [page, channelName] of PANEL_CHANNELS) {
+      const channelId = channels.get(channelName);
+      if (!channelId) continue;
+      try {
+        await syncPanel(page, channelId);
+      } catch (error) {
+        logActivity(`PANEL | ${channelName} gagal | ${error.message}`);
+      }
+    }
+  } catch (error) {
+    logActivity(`PANEL | refresh gagal | ${error.message}`);
+  } finally {
+    panelRefreshRunning = false;
+  }
+}
+
+function startPanels() {
+  if (panelsStarted || !config.discordGuildId) return;
+  panelsStarted = true;
+  void refreshPanels();
+  panelInterval = setInterval(() => {
+    void refreshPanels();
+  }, config.panelRefreshSec * 1000);
 }
 
 function isOwner(userId) {
@@ -392,6 +506,13 @@ async function handlePage(page, arg = '') {
       return viewPresensi();
     case 'nilai':
       return viewNilai();
+    case 'kuis':
+      return viewKuis();
+    case 'ujian':
+      return viewUjian();
+    case 'materi':
+    case 'bahan-ajar':
+      return viewMateri();
     case 'auto':
     case 'autoabsen':
       return buildMainMenu();
@@ -426,6 +547,12 @@ async function handleCommand(interaction) {
       return viewPresensi();
     case 'nilai':
       return viewNilai();
+    case 'kuis':
+      return viewKuis();
+    case 'ujian':
+      return viewUjian();
+    case 'materi':
+      return viewMateri();
     case 'autoabsen':
       return buildMainMenu();
     case 'log':
@@ -463,6 +590,7 @@ async function handleComponent(interaction) {
   const customId = String(interaction.data?.custom_id || '');
   const values = interaction.data?.values || [];
 
+  if (customId === 'page:nav') return handlePage(values[0] || 'ringkasan');
   if (customId.startsWith('page:')) {
     const parts = customId.split(':');
     if (customId === 'page:jadwal:day') return viewJadwal(values[0] || '');
@@ -763,6 +891,7 @@ export async function startDiscordBot() {
           reconnectAttempts = 0;
           logActivity(`DISCORD | READY sebagai ${d.user?.username || 'bot'} (app ${appId})`);
           void syncCommands(appId).catch((error) => logActivity(`DISCORD | register command GAGAL | ${error.message}`));
+          startPanels();
         } else if (payload.t === 'RESUMED') {
           reconnectAttempts = 0;
           logActivity('DISCORD | session RESUMED');
@@ -790,6 +919,10 @@ export async function startDiscordBot() {
     stop() {
       stopped = true;
       clearHeartbeat();
+      if (panelInterval) {
+        clearInterval(panelInterval);
+        panelInterval = null;
+      }
       try { ws?.close(); } catch {}
     },
   };

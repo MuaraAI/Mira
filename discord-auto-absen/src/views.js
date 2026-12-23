@@ -241,24 +241,38 @@ export function buildMessageView(title, text, color = COLORS.accent) {
   };
 }
 
-const NAV_PAGES = [
+export const NAV_PAGES = [
   ['ringkasan', 'Ringkasan'],
   ['jadwal', 'Jadwal'],
   ['tugas', 'Tugas'],
   ['presensi', 'Presensi'],
   ['nilai', 'Nilai'],
+  ['kuis', 'Kuis'],
+  ['ujian', 'Ujian'],
+  ['materi', 'Bahan Ajar'],
   ['auto', 'Auto Absen'],
   ['log', 'Log'],
 ];
 
 export function navRows(activePage = '', refreshId = '') {
-  const buttonsFor = (keys) => keys.map(([id, label]) =>
-    button(label, `page:${id}`, id === activePage ? 1 : 2)
-  );
   return [
-    actionRow(buttonsFor(NAV_PAGES.slice(0, 5))),
+    {
+      type: 1,
+      components: [{
+        type: 3,
+        custom_id: 'page:nav',
+        placeholder: 'Pindah halaman...',
+        min_values: 1,
+        max_values: 1,
+        options: NAV_PAGES.map(([id, label]) => ({
+          label,
+          value: id,
+          description: `Buka halaman ${label}`,
+          default: id === activePage,
+        })),
+      }],
+    },
     actionRow([
-      ...buttonsFor(NAV_PAGES.slice(5)),
       button('Refresh', refreshId || (activePage ? `refresh:${activePage}` : 'refresh:ringkasan'), 1),
     ]),
   ];

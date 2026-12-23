@@ -41,6 +41,7 @@ export const config = {
   discordGuildId: (process.env.DISCORD_GUILD_ID || '').trim(),
   discordNotifyChannelId: (process.env.DISCORD_NOTIFY_CHANNEL_ID || '').trim(),
   discordApplicationId: (process.env.DISCORD_APPLICATION_ID || '').trim(),
+  panelRefreshSec: Math.max(30, Number(process.env.PANEL_REFRESH_SEC) || 60),
   pollIntervalSec: Math.max(5, Number(process.env.POLL_INTERVAL_SEC) || 15),
   classWindowBeforeMin: Math.max(0, Number(process.env.CLASS_WINDOW_BEFORE_MIN ?? 15)),
   classWindowAfterMin: Math.max(0, Number(process.env.CLASS_WINDOW_AFTER_MIN ?? 15)),

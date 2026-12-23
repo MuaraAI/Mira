@@ -140,17 +140,17 @@ test('textEmbeds memecah teks panjang menjadi beberapa embed', () => {
   }
 });
 
-test('navigasi halaman punya tombol semua section dan refresh', () => {
+test('navigasi halaman punya select semua section dan tombol refresh', () => {
   const rows = navRows('tugas', 'refresh:tugas:all');
   assert.equal(rows.length, 2);
-  const buttons = rows.flatMap((row) => row.components);
-  const ids = buttons.map((item) => item.custom_id);
-  for (const page of ['page:ringkasan', 'page:jadwal', 'page:tugas', 'page:presensi', 'page:nilai', 'page:auto', 'page:log']) {
-    assert.ok(ids.includes(page), `missing ${page}`);
+  const select = rows[0].components[0];
+  assert.equal(select.custom_id, 'page:nav');
+  const values = select.options.map((item) => item.value);
+  for (const page of ['ringkasan', 'jadwal', 'tugas', 'presensi', 'nilai', 'kuis', 'ujian', 'materi', 'auto', 'log']) {
+    assert.ok(values.includes(page), `missing ${page}`);
   }
-  assert.ok(ids.includes('refresh:tugas:all'));
-  const active = buttons.find((item) => item.custom_id === 'page:tugas');
-  assert.equal(active.style, 1);
+  assert.equal(rows[1].components[0].custom_id, 'refresh:tugas:all');
+  assert.ok(select.options.find((item) => item.value === 'tugas').default);
 });
 
 test('withNav menambahkan navigasi tanpa melebihi 5 baris komponen', () => {

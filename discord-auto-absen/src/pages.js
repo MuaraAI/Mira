@@ -367,6 +367,104 @@ export async function viewNilai() {
   }, 'nilai', 'refresh:nilai');
 }
 
+export async function viewKuis() {
+  const data = await mira.get('/v1/elearning/quiz');
+  const items = Array.isArray(data) ? data : [];
+  const lines = [];
+  if (!items.length) {
+    lines.push('Tidak ada jadwal kuis aktif saat ini.');
+  } else {
+    lines.push(`Kuis aktif: ${items.length}`);
+    for (const item of items.slice(0, 15)) {
+      lines.push(`• ${item.kode_mtk || '-'} ${item.paket || 'Kuis'}${item.dosen ? ` · ${item.dosen}` : ''}`);
+      const periode = [item.ujian_mulai, item.ujian_selesai].filter(Boolean).join(' s/d ');
+      if (periode) lines.push(`  Periode: ${periode}`);
+      if (item.waktu) lines.push(`  Waktu: ${item.waktu}`);
+      if (item.status || item.status_aksi) lines.push(`  Status: ${item.status || item.status_aksi}`);
+    }
+  }
+  return withNav({
+    embeds: textEmbeds('Kuis Perkuliahan', lines.join('\n'), COLORS.accent),
+  }, 'kuis', 'refresh:kuis');
+}
+
+export async function viewUjian() {
+  const [dashRes, utsRes] = await Promise.allSettled([
+    mira.get('/v1/elearning/exams/dashboard'),
+    mira.get('/v1/elearning/exams/uts'),
+  ]);
+  const dash = dashRes.status === 'fulfilled' ? dashRes.value : null;
+  const uts = utsRes.status === 'fulfilled' ? utsRes.value : null;
+  const lines = [];
+
+  const today = Array.isArray(dash?.today_exams) ? dash.today_exams : [];
+  lines.push(`Ujian hari ini: ${today.length}`);
+  for (const exam of today.slice(0, 8)) {
+    lines.push(`• ${exam.mata_kuliah || exam.kode_mtk || '-'}${exam.jam_mulai ? ` · ${exam.jam_mulai}${exam.jam_selesai ? `-${exam.jam_selesai}` : ''}` : ''}${exam.no_ruang ? ` · ${exam.no_ruang}` : ''}`);
+  }
+
+  const types = Array.isArray(dash?.types) ? dash.types : [];
+  if (types.length) {
+    lines.push('', 'Jenis ujian tersedia:');
+    lines.push(types.map((type) => `• ${type.label || type.key}${type.description ? ` - ${type.description}` : ''}`).join('\n'));
+  }
+
+  const exams = Array.isArray(uts?.exams) ? uts.exams : [];
+  if (exams.length) {
+    lines.push('', `Jadwal UTS (${exams.length} ujian):`);
+    for (const exam of exams.slice(0, 12)) {
+      lines.push(`• ${exam.mata_kuliah || exam.kode_mtk || '-'}`);
+      const when = [exam.hari || exam.tanggal_ujian, exam.jam_mulai ? `${exam.jam_mulai}${exam.jam_selesai ? `-${exam.jam_selesai}` : ''}` : exam.waktu]
+        .filter(Boolean)
+        .join(' · ');
+      if (when) lines.push(`  ${when}`);
+      const meta = [exam.no_ruang ? `Ruang ${exam.no_ruang}` : '', exam.status || ''].filter(Boolean).join(' · ');
+      if (meta) lines.push(`  ${meta}`);
+    }
+  } else if (dashRes.status === 'rejected' && utsRes.status === 'rejected') {
+    lines.push('', `Gagal ambil data ujian: ${dashRes.reason?.message || utsRes.reason?.message || '-'}`);
+  }
+
+  return withNav({
+    embeds: textEmbeds('Ujian Online', lines.join('\n'), COLORS.accent),
+  }, 'ujian', 'refresh:ujian');
+}
+
+export async function viewMateri() {
+  const courses = await fetchCourses();
+  const results = await mapLimit(courses, 3, async (course) => {
+    const token = course?.tokens?.learning || course?.token_learning || null;
+    if (!token) return { course, items: [], missing: true };
+    try {
+      const items = await mira.get('/v1/elearning/materials', { token });
+      return { course, items: Array.isArray(items) ? items : [] };
+    } catch (error) {
+      return { course, error: error.message };
+    }
+  });
+  const lines = [];
+  for (const result of results) {
+    const { course, items, error, missing } = result;
+    lines.push(`• ${course.kode || '-'} - ${course.nama || '-'}`);
+    if (missing) {
+      lines.push('  Token bahan ajar tidak tersedia.');
+    } else if (error) {
+      lines.push(`  Gagal ambil bahan ajar: ${error}`);
+    } else if (!items.length) {
+      lines.push('  Belum ada bahan ajar.');
+    } else {
+      lines.push(`  ${items.length} berkas tersedia:`);
+      for (const item of items.slice(0, 4)) {
+        lines.push(`  - ${item.judul || item.file_name || 'Berkas'}${item.kategori ? ` (${item.kategori})` : ''}`);
+      }
+    }
+  }
+  if (!results.length) lines.push('Daftar matkul kosong.');
+  return withNav({
+    embeds: textEmbeds('Bahan Ajar', lines.join('\n'), COLORS.accent),
+  }, 'materi', 'refresh:materi');
+}
+
 export async function viewStatus() {
   const { statusReport } = await import('./service.js');
   const text = await statusReport();
