@@ -130,7 +130,7 @@ def _sync_add(nim: str, endpoint: str, p256dh: str, auth: str, device_name: str)
             "VALUES (?, ?, ?, ?, ?) "
             "ON CONFLICT(endpoint) DO UPDATE SET nim = excluded.nim, p256dh = excluded.p256dh, "
             "auth = excluded.auth, device_name = excluded.device_name, is_active = 1, last_used_at = datetime('now')",
-            (nim, endpoint, _encrypt_push_key(p256dh), _encrypt_push_key(auth), device_name),
+            (nim, endpoint, _encrypt_push_key(p256dh), _encrypt_push_key(auth), clean_device),
         )
         row = conn.execute(
             "SELECT id FROM pwa_push_subscriptions WHERE endpoint = ?",

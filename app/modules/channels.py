@@ -210,6 +210,15 @@ async def trigger_reminder(request: Request, body: ReminderRequest):
     """Kirim manual pengingat event ke semua channel aktif milik user."""
     nim = _require_session_nim(request)
     category = body.category.strip()
+    if category not in ALLOWED_CATEGORIES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_response(
+                code="VALIDATION_ERROR",
+                message=f"Kategori tidak dikenal: {category}",
+                module="channels",
+            ),
+        )
 
     from app.channels_db import list_channels
 

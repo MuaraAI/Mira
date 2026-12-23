@@ -95,7 +95,7 @@ const TOOL_GROUPS = [
     ],
   },
   {
-    name: "Kategori C: Perpustakaan, Berita & Repository (3 Tools)",
+    name: "Kategori C: Perpustakaan, Berita & Repository (4 Tools)",
     note: "Akses katalog publik perpustakaan OPAC, berita resmi, dan repositori skripsi.",
     tools: [
       { id: "mira_search_library", desc: "Cari stok buku fisik dan nomor rak di katalog OPAC perpustakaan UBSI." },

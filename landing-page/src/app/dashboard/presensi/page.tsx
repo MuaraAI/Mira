@@ -376,6 +376,12 @@ export default function PresensiPage() {
     wasOpen.current = null;
     setLiveNote(null);
     setQuestionnaireMessage(null);
+    setSubmitMessage(null);
+    setSubmitError(null);
+    setFeedbackText("");
+    setFeedbackSesuai(true);
+    setFeedbackMessage(null);
+    setFeedbackError(null);
   }, [presenceKey]);
 
   async function handleSubmitPresence() {

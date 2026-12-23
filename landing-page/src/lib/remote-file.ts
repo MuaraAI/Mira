@@ -101,7 +101,11 @@ export function useRemoteFile(path: string | null, defaultFilename: string) {
       }
       const claimsPdf = (await isPdfBlob(blob)) || /\.pdf$/i.test(filename) || /pdf/i.test(blob.type);
       if (!claimsPdf) {
-        if (token === gen.current) setState({ phase: "other", blob, filename });
+        if (token === gen.current) {
+          swap({ doc: null, url: null });
+          setState({ phase: "other", blob, filename });
+          setSummary(null);
+        }
         return false;
       }
       let doc: PDFDocumentProxy;
@@ -109,7 +113,11 @@ export function useRemoteFile(path: string | null, defaultFilename: string) {
         doc = await openPdf(blob);
       } catch (err) {
         if (err instanceof Error && /password/i.test(err.message)) throw err;
-        if (token === gen.current) setState({ phase: "broken", blob, filename });
+        if (token === gen.current) {
+          swap({ doc: null, url: null });
+          setState({ phase: "broken", blob, filename });
+          setSummary(null);
+        }
         return false;
       }
       if (token !== gen.current) {
@@ -137,7 +145,12 @@ export function useRemoteFile(path: string | null, defaultFilename: string) {
   );
 
   useEffect(() => {
-    if (!path) return;
+    if (!path) {
+      setState({ phase: "loading" });
+      setSummary(null);
+      setUpdated(false);
+      return;
+    }
     const token = ++gen.current;
     let alive = true;
     let timer: number | null = null;

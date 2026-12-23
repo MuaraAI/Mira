@@ -144,7 +144,7 @@ export function ForgotPasswordView({
     e.preventDefault();
     if (busy) return;
     const missing = [
-      !/^\d{6,12}$/.test(nim.trim()) && "nim",
+      !/^\d{6,16}$/.test(nim.trim()) && "nim",
       !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) && "email",
     ].filter(Boolean) as string[];
     if (missing.length) {

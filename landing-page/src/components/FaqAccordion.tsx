@@ -54,6 +54,7 @@ export function FaqAccordion({ items }: { items: readonly FaqItem[] }) {
               id={panelId}
               role="region"
               aria-labelledby={buttonId}
+              aria-hidden={!open}
               className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
               }`}

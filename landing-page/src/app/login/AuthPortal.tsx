@@ -508,7 +508,8 @@ export function AuthPortal({ initialView = "login" }: { initialView?: AuthView }
     e.preventDefault();
     if (blockedUntil || submitting) return;
     const cleanNim = nim.trim();
-    const cleanPass = mybestPass.trim();
+    // Password tidak di-trim: spasi di awal/akhir bisa bagian sah dari password kampus.
+    const cleanPass = mybestPass;
     if (!/^\d{6,16}$/.test(cleanNim)) {
       setError(
         new ApiError(

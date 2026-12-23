@@ -105,10 +105,10 @@ export default function TermsPage() {
         </p>
 
         <div className="mt-8 space-y-8">
-          {SECTIONS.map((s) => (
-            <section key={s.title} aria-labelledby={`t-${s.title.slice(0, 8)}`}>
+          {SECTIONS.map((s, index) => (
+            <section key={s.title} aria-labelledby={`t-section-${index + 1}`}>
               <h2
-                id={`t-${s.title.slice(0, 8)}`}
+                id={`t-section-${index + 1}`}
                 className="text-lg font-display font-bold text-foreground tracking-tight"
               >
                 {s.title}

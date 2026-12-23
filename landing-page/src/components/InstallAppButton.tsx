@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isIosNotInstalled } from "@/lib/pwa-push";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 /**
  * Tombol "Download App": memicu prompt install PWA native di Android/Chrome.
- * Di iOS, mengarahkan ke panduan "Tambahkan ke Layar Utama" (sudah ada di pwa-push.ts).
+ * Di iOS, buka panduan "Tambahkan ke Layar Utama" di /panduan#notifikasi-pwa.
  * Di browser desktop tanpa dukungan install, fallback smooth-scroll ke #cara-pakai.
  */
 export function InstallAppButton({ className }: { className?: string }) {
@@ -24,15 +25,28 @@ export function InstallAppButton({ className }: { className?: string }) {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  const handleClick = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      await installPrompt.userChoice.catch(() => undefined);
-      setInstallPrompt(null);
+  const openManualGuide = () => {
+    if (isIosNotInstalled()) {
+      window.location.assign("/panduan#notifikasi-pwa");
       return;
     }
-    // iOS / desktop tanpa prompt: pandu user ke langkah pemasangan manual
     document.getElementById("cara-pakai")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleClick = async () => {
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+        await installPrompt.userChoice.catch(() => undefined);
+      } catch {
+        // Prompt native gagal (mis. sudah terpasang): pakai panduan manual.
+        openManualGuide();
+      } finally {
+        setInstallPrompt(null);
+      }
+      return;
+    }
+    openManualGuide();
   };
 
   return (

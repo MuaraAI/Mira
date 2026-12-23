@@ -18,10 +18,10 @@ export function SiaKadLockedCard({
   compact = false,
 }: SiaKadLockedCardProps) {
   const { data } = useCapabilities();
-  const ctaUrl = data?.siakad.cta_url || SIAKAD_CTA_FALLBACK;
+  const ctaUrl = data?.siakad?.cta_url || SIAKAD_CTA_FALLBACK;
 
   // Saklar hidup: tidak ada batas yang perlu diumumkan.
-  if (data?.siakad.enabled) return null;
+  if (data?.siakad?.enabled) return null;
 
   if (compact) {
     return (

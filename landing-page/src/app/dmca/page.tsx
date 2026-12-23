@@ -88,9 +88,9 @@ export default function DmcaPage() {
         <p className="mt-2 text-sm text-secondary">Prosedur pemberitahuan hak cipta, kekayaan intelektual, dan kebijakan institusi untuk Mira.</p>
 
         <div className="mt-8 space-y-8">
-          {SECTIONS.map((section) => (
-            <section key={section.title} aria-labelledby={section.title}>
-              <h2 id={section.title} className="font-display text-lg font-bold tracking-tight text-foreground">{section.title}</h2>
+          {SECTIONS.map((section, index) => (
+            <section key={section.title} aria-labelledby={`dmca-section-${index + 1}`}>
+              <h2 id={`dmca-section-${index + 1}`} className="font-display text-lg font-bold tracking-tight text-foreground">{section.title}</h2>
               <ul className="mt-3 space-y-2.5">
                 {section.body.map((paragraph) => (
                   <li key={paragraph} className="flex gap-2.5 text-sm leading-relaxed text-secondary">

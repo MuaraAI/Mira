@@ -487,7 +487,7 @@ async def logout(request: Request):
 @router.post("/logout_all")
 async def logout_all(request: Request):
     nim = getattr(request.state, "nim", None)
-    if not nim:
+    if not nim or getattr(request.state, "auth_type", None) != "session":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=error_response(

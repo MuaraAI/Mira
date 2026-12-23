@@ -42,7 +42,7 @@ def _endpoint_allowed(endpoint: str) -> bool:
 
 def _require_session_nim(request: Request) -> str:
     nim = getattr(request.state, "nim", None)
-    if not nim:
+    if not nim or getattr(request.state, "auth_type", None) != "session":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=error_response(
@@ -89,15 +89,6 @@ async def get_vapid_public_key():
 @router.post("/subscribe")
 async def subscribe_device(request: Request, body: SubscribeRequest):
     nim = _require_session_nim(request)
-    if getattr(request.state, "auth_type", None) != "session":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=error_response(
-                code="FORBIDDEN",
-                message="Daftar perangkat push hanya lewat session login dashboard",
-                module="pwa-push",
-            ),
-        )
     # Anti-SSRF: host wajib push service resmi (anti DNS-rebinding + anti internal host).
     # getaddrinfo blocking dijalankan di threadpool agar tidak membekukan event loop.
     if not _endpoint_allowed(body.endpoint) or not await asyncio.to_thread(

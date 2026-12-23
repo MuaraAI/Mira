@@ -114,6 +114,17 @@ export function PresenceQuestionnaireForm({
   }, [query, nonce]);
 
   useEffect(() => {
+    const draft = readDraft(draftKey);
+    setAnswers(draft.answers);
+    setComment(draft.comment);
+    setDone(false);
+    setMessage(null);
+    setError(null);
+    setMissing([]);
+    setPresetCodes([]);
+  }, [draftKey]);
+
+  useEffect(() => {
     writeDraft(draftKey, done ? null : { answers, comment });
   }, [answers, comment, done, draftKey]);
 

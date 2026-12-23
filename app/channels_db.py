@@ -61,6 +61,7 @@ def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(settings.SQLITE_DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -114,10 +115,14 @@ def _decode_config(raw: str) -> dict[str, Any]:
 def _sync_add(nim: str, channel_type: str, categories: list[str], config: dict) -> int:
     conn = _connect()
     try:
+        # BEGIN IMMEDIATE mengunci tulis lebih dulu agar dua create serentak
+        # tidak sama-sama lolos hitungan batas 5 channel.
+        conn.execute("BEGIN IMMEDIATE")
         count = conn.execute(
             "SELECT COUNT(*) AS c FROM webhook_channels WHERE nim = ?", (nim,)
         ).fetchone()["c"]
         if count >= _MAX_CHANNELS_PER_NIM:
+            conn.rollback()
             raise ValueError("Batas maksimal 5 channel per NIM")
         cursor = conn.execute(
             "INSERT INTO webhook_channels (nim, type, categories, config) VALUES (?, ?, ?, ?)",
