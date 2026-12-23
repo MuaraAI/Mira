@@ -281,35 +281,58 @@ export async function viewPresensi() {
     }
   });
 
-  const lines = [];
-  for (const item of results) {
-    const { course, presence, error } = item;
-    let status;
-    if (error) {
-      status = `error: ${error}`;
-    } else if (presence?.present_today) {
-      status = 'sudah absen hari ini';
-    } else if (presence?.questionnaire_required) {
-      status = 'wajib isi kuesioner';
-    } else if (presence?.can_submit) {
-      status = 'sesi absen dibuka';
-    } else {
-      status = presence?.status_sesi || 'belum ada sesi';
-    }
-    const schedule = `${course.hari || '-'} ${course.jam || ''}`.trim();
-    const meta = [schedule, course.ruang || ''].filter(Boolean).join(' · ');
-    lines.push(`• ${course.kode || '-'} - ${course.nama || '-'}`);
-    if (meta) lines.push(`  ${meta}`);
-    lines.push(`  Status: ${status}${presence?.total_kehadiran != null ? ` · Hadir ${presence.total_kehadiran}` : ''}`);
-  }
-  if (!results.length) lines.push('Daftar matkul kosong.');
+  const todayIdx = wibParts().dayIndex;
+  const relativeDay = (course) => {
+    const idx = DAY_NAMES.indexOf(norm(course.hari));
+    return idx === -1 ? 7 : (idx - todayIdx + 7) % 7;
+  };
+  const sorted = [...results].sort((a, b) => (
+    relativeDay(a.course) - relativeDay(b.course)
+    || (parseTimeMinutes(a.course.jam?.split(/[-–—]/)[0]) ?? 9999) - (parseTimeMinutes(b.course.jam?.split(/[-–—]/)[0]) ?? 9999)
+  ));
 
+  const presentCount = results.filter((item) => item.presence?.present_today).length;
+  const openCount = results.filter((item) => !item.presence?.present_today && item.presence?.can_submit).length;
+  const gateCount = results.filter((item) => !item.presence?.present_today && item.presence?.questionnaire_required).length;
+  const summary = results.length
+    ? `**${presentCount}/${results.length}** sudah absen hari ini · **${openCount}** sesi dibuka · **${gateCount}** wajib kuesioner`
+    : 'Daftar matkul kosong.';
+
+  const fields = sorted.slice(0, 25).map(({ course, presence, error }) => {
+    let status;
+    if (error) status = `Error: ${error}`;
+    else if (presence?.present_today) status = 'Sudah absen hari ini';
+    else if (presence?.questionnaire_required) status = 'Wajib isi kuesioner dulu';
+    else if (presence?.can_submit) status = 'Sesi absen sedang dibuka';
+    else status = presence?.status_sesi || 'Belum mulai';
+
+    const schedule = `${cap(course.hari || '-')} ${course.jam || ''}`.trim();
+    const meta = [schedule, course.ruang || '', course.sks ? `${course.sks} SKS` : ''].filter(Boolean).join(' · ');
+    const lines = [meta || 'Jadwal belum tersedia', `Status: ${status}`];
+    if (presence?.total_kehadiran != null) lines.push(`Total hadir: ${presence.total_kehadiran} pertemuan`);
+    if (!error && presence?.questionnaire_required && !presence?.present_today) {
+      lines.push('Klik Isi Kuesioner supaya tombol absen terbuka.');
+    }
+    return {
+      name: `${course.kode || '-'} · ${course.nama || '-'}`.slice(0, 256),
+      value: lines.join('\n').slice(0, 1024),
+      inline: false,
+    };
+  });
+
+  const embed = {
+    title: 'Presensi Kehadiran',
+    description: summary,
+    color: COLORS.accent,
+    fields,
+    footer: { text: `Diperbarui ${formatShortDate(new Date())} WIB · klik Refresh untuk ambil status terbaru` },
+  };
   const controls = actionRow([
     button('Absen Sekarang', 'presensi:absen', 1),
     button('Isi Kuesioner', 'presensi:kuesioner'),
   ]);
   return withNav({
-    embeds: textEmbeds('Presensi Kehadiran', lines.join('\n'), COLORS.accent),
+    embeds: [embed],
     components: [controls],
   }, 'presensi', 'refresh:presensi');
 }
