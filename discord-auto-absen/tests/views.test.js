@@ -5,7 +5,9 @@ import {
   buildCoursesView,
   buildMainMenuView,
   buildPresetView,
+  navRows,
   textEmbeds,
+  withNav,
 } from '../src/views.js';
 
 const formatPreset = (preset) => {
@@ -136,4 +138,27 @@ test('textEmbeds memecah teks panjang menjadi beberapa embed', () => {
   for (const embed of embeds) {
     assert.ok(embed.description.length <= 3900);
   }
+});
+
+test('navigasi halaman punya tombol semua section dan refresh', () => {
+  const rows = navRows('tugas', 'refresh:tugas:all');
+  assert.equal(rows.length, 2);
+  const buttons = rows.flatMap((row) => row.components);
+  const ids = buttons.map((item) => item.custom_id);
+  for (const page of ['page:ringkasan', 'page:jadwal', 'page:tugas', 'page:presensi', 'page:nilai', 'page:auto', 'page:log']) {
+    assert.ok(ids.includes(page), `missing ${page}`);
+  }
+  assert.ok(ids.includes('refresh:tugas:all'));
+  const active = buttons.find((item) => item.custom_id === 'page:tugas');
+  assert.equal(active.style, 1);
+});
+
+test('withNav menambahkan navigasi tanpa melebihi 5 baris komponen', () => {
+  const base = {
+    embeds: [],
+    components: Array.from({ length: 4 }, () => ({ type: 1, components: [] })),
+  };
+  const view = withNav(base, 'presensi', 'refresh:presensi');
+  assert.equal(view.components.length, 5);
+  assert.equal(view.components[4].components.at(-1).custom_id, 'refresh:presensi');
 });

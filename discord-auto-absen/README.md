@@ -95,11 +95,28 @@ Lokal:
 node src/index.js
 ```
 
+## Halaman & Interaksi
+
+Setiap fitur punya halaman sendiri dan datanya diambil live dari Mira tiap halaman dibuka/di-refresh.
+Navigasi ada di dua baris tombol paling bawah di setiap halaman (Ringkasan, Jadwal, Tugas,
+Presensi, Nilai, Auto Absen, Log, Refresh), jadi tidak perlu memanggil `/menu` terus.
+
+- `/panel` mengirim satu pesan panel publik yang bisa dipakai berulang kali (pin di channel).
+- Halaman Ringkasan, Jadwal, Tugas, Presensi, Nilai, Auto Absen, Log bisa dibuka langsung lewat slash command atau tombol navigasi.
+- Jadwal punya select menu hari; Tugas punya select menu filter mata kuliah.
+- Tombol aksi (absen, kuesioner, toggle auto, preset) langsung mengubah pesan di tempat.
+
 ## Perintah Discord
 
 | Perintah | Fungsi |
 |---|---|
-| `/menu` | Buka menu tombol utama |
+| `/panel` | Kirim panel dashboard publik dengan navigasi halaman |
+| `/ringkasan` | Halaman Ringkasan hari ini |
+| `/jadwal` | Halaman Jadwal Kuliah (select menu hari) |
+| `/tugas` | Halaman Tugas & Deadline (select menu filter matkul) |
+| `/presensi` | Halaman Presensi Kehadiran live |
+| `/nilai` | Halaman Nilai & Rekap Tugas |
+| `/autoabsen` | Halaman Auto Absen & select menu matkul |
 | `/status` | Status auto + kehadiran live semua matkul |
 | `/on` / `/off` | Nyalakan / matikan auto absen global |
 | `/absen [target]` | Absen manual semua atau satu matkul (kode/nama) |
@@ -117,9 +134,10 @@ node src/index.js
 | `/komentar 104 reset` | Hapus override komentar matkul 104 |
 | `/log` | Aktivitas terakhir (WIB) |
 | `/help` | Bantuan |
+| `/menu` | Alias `/panel` |
 
-Menu tombol: Nyalakan/Matikan Auto, Absen Sekarang, Status Lengkap, Matkul & Auto
-(select menu + tombol toggle/absen/kuesioner/preset per matkul), Preset Global, Log, Bantuan.
+Halaman Auto Absen: Nyalakan/Matikan Auto, Absen Sekarang, Status Lengkap, Matkul & Auto
+(select menu + tombol toggle/absen/kuesioner/preset per matkul), Preset Global.
 
 ## Cara kerja schedule-aware
 

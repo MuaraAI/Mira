@@ -13,7 +13,6 @@ import {
   recentLog,
   runAutoCycle,
   runtimeInfo,
-  statusReport,
 } from './service.js';
 import {
   getEffectiveConfig,
@@ -33,9 +32,17 @@ import {
   buildMessageView,
   buildPresetView,
   buildResultView,
-  buildStatusView,
   textEmbeds,
+  withNav,
 } from './views.js';
+import {
+  viewJadwal,
+  viewNilai,
+  viewPresensi,
+  viewRingkasan,
+  viewStatus,
+  viewTugas,
+} from './pages.js';
 
 const API_BASE = 'https://discord.com/api/v10';
 const GATEWAY_INTENTS = 1 << 0; // GUILDS: cukup untuk INTERACTION_CREATE via Gateway.
@@ -103,6 +110,10 @@ async function syncCommands(applicationId) {
   logActivity(`DISCORD | slash command terdaftar (${config.discordGuildId ? `guild ${config.discordGuildId}` : 'global'})`);
 }
 
+function ownerIdOf(interaction) {
+  return String(interaction.member?.user?.id || interaction.user?.id || '');
+}
+
 function isOwner(userId) {
   return OWNER_IDS.has(String(userId));
 }
@@ -114,7 +125,8 @@ function optionValue(interaction, name) {
 
 function helpText() {
   return [
-    'Semua kontrol bisa lewat tombol di /menu. Perintah slash:',
+    'Semua halaman punya tombol navigasi sendiri; /panel mengirim panel dashboard publik.',
+    '/ringkasan, /jadwal, /tugas, /presensi, /nilai, /autoabsen - buka halaman langsung',
     '/status - status auto + kehadiran semua matkul',
     '/on, /off - nyalakan / matikan auto global',
     '/absen [kode/nama] - absen manual',
@@ -165,7 +177,7 @@ async function buildMainMenu() {
   const courses = getLastCourses();
   const enabled = courses.filter((course) => isCourseEnabled(course.kode)).length;
   const info = runtimeInfo();
-  return buildMainMenuView({
+  return withNav(buildMainMenuView({
     auto: state.auto,
     loaded,
     enabled,
@@ -180,17 +192,17 @@ async function buildMainMenu() {
     nowMs: Date.now(),
     formatPreset,
     formatTime,
-  });
+  }), 'auto', 'refresh:auto');
 }
 
 async function buildCoursesMenu() {
   await ensureCourses();
-  return buildCoursesView({
+  return withNav(buildCoursesView({
     courses: getLastCourses(),
     isCourseEnabled,
     getEffectiveConfig,
     formatPreset,
-  });
+  }), 'auto', 'refresh:auto');
 }
 
 async function buildCourseDetail(code) {
@@ -200,7 +212,7 @@ async function buildCourseDetail(code) {
   const enabled = isCourseEnabled(key);
   const cfg = getEffectiveConfig(key);
   const override = state.courses[key] || {};
-  return buildCourseDetailView({
+  return withNav(buildCourseDetailView({
     course,
     enabled,
     cfg,
@@ -208,26 +220,26 @@ async function buildCourseDetail(code) {
     commentSource: override.comment !== undefined ? 'override' : 'global',
     formatPreset,
     courseCode: key,
-  });
+  }), 'auto', 'refresh:auto');
 }
 
 async function buildPresetMenu(scope, code = '') {
   await ensureCourses();
   if (scope === 'global') {
-    return buildPresetView({ scope: 'global', currentPreset: state.global.preset, formatPreset });
+    return withNav(buildPresetView({ scope: 'global', currentPreset: state.global.preset, formatPreset }), 'auto', 'refresh:auto');
   }
   const course = getLastCourses().find((item) => String(item.kode) === String(code));
-  return buildPresetView({
+  return withNav(buildPresetView({
     scope: 'course',
     code,
     courseName: course?.nama || '',
     currentPreset: getEffectiveConfig(code).preset,
     formatPreset,
-  });
+  }), 'auto', 'refresh:auto');
 }
 
 async function buildStatus() {
-  return buildStatusView(await statusReport());
+  return viewStatus();
 }
 
 function buildLog() {
@@ -238,7 +250,7 @@ function buildLog() {
       return Number.isNaN(date.getTime()) ? match : `[${formatTime(date)}] `;
     })).join('\n')
     : '(belum ada aktivitas)';
-  return buildLogView(text);
+  return withNav(buildLogView(text), 'log', 'refresh:log');
 }
 
 async function handleAuto(args) {
@@ -367,46 +379,99 @@ async function handleKomentar(args) {
   return `Komentar global diset: "${comment}"`;
 }
 
+async function handlePage(page, arg = '') {
+  switch (String(page || '').toLowerCase()) {
+    case 'panel':
+    case 'ringkasan':
+      return viewRingkasan();
+    case 'jadwal':
+      return viewJadwal(arg);
+    case 'tugas':
+      return viewTugas(arg || 'all');
+    case 'presensi':
+      return viewPresensi();
+    case 'nilai':
+      return viewNilai();
+    case 'auto':
+    case 'autoabsen':
+      return buildMainMenu();
+    case 'log':
+      return buildLog();
+    case 'status':
+      return viewStatus();
+    default:
+      return viewRingkasan();
+  }
+}
+
+async function handleRefresh(customId) {
+  const parts = customId.split(':');
+  const page = parts[1] || 'ringkasan';
+  const sub = parts.slice(2).join(':');
+  return handlePage(page, sub);
+}
+
 async function handleCommand(interaction) {
   const name = String(interaction.data?.name || '').toLowerCase();
   switch (name) {
-    case 'start':
+    case 'panel':
     case 'menu':
+    case 'ringkasan':
+      return viewRingkasan();
+    case 'jadwal':
+      return viewJadwal();
+    case 'tugas':
+      return viewTugas();
+    case 'presensi':
+      return viewPresensi();
+    case 'nilai':
+      return viewNilai();
+    case 'autoabsen':
       return buildMainMenu();
-    case 'help':
-      return buildHelpView(helpText());
+    case 'log':
+      return buildLog();
     case 'status':
-      return buildStatus();
+      return viewStatus();
+    case 'help':
+      return withNav(buildHelpView(helpText()), '');
     case 'on':
     case 'off':
-      return buildMessageView('Auto Absen', await handleAuto(name === 'on' ? 'on' : 'off'));
+      return withNav(buildMessageView('Auto Absen', await handleAuto(name === 'on' ? 'on' : 'off')), 'auto', 'refresh:auto');
     case 'auto':
-      return buildMessageView('Auto Absen', await handleAuto(optionValue(interaction, 'args')));
+      return withNav(buildMessageView('Auto Absen', await handleAuto(optionValue(interaction, 'args'))), 'auto', 'refresh:auto');
     case 'absen': {
       const target = optionValue(interaction, 'target');
-      return buildResultView(await manualAbsen({ target }), { target });
+      return withNav(buildResultView(await manualAbsen({ target }), { target }), 'auto', 'refresh:auto');
     }
     case 'kuesioner': {
       const target = optionValue(interaction, 'target');
-      return buildResultView(await manualKuesioner({ target }), { target });
+      return withNav(buildResultView(await manualKuesioner({ target }), { target }), 'auto', 'refresh:auto');
     }
     case 'matkul':
     case 'courses':
       return buildCoursesMenu();
     case 'preset':
-      return buildMessageView('Preset Kuesioner', await handlePreset(optionValue(interaction, 'args')));
+      return withNav(buildMessageView('Preset Kuesioner', await handlePreset(optionValue(interaction, 'args'))), 'auto', 'refresh:auto');
     case 'komentar':
-      return buildMessageView('Komentar Kuesioner', await handleKomentar(optionValue(interaction, 'args')));
-    case 'log':
-      return buildLog();
+      return withNav(buildMessageView('Komentar Kuesioner', await handleKomentar(optionValue(interaction, 'args'))), 'auto', 'refresh:auto');
     default:
-      return buildMessageView('Tidak dikenal', `Perintah /${name} tidak dikenal. Buka /menu atau /help.`);
+      return withNav(buildMessageView('Tidak dikenal', `Perintah /${name} tidak dikenal. Buka /panel atau /help.`), '');
   }
 }
 
 async function handleComponent(interaction) {
   const customId = String(interaction.data?.custom_id || '');
   const values = interaction.data?.values || [];
+
+  if (customId.startsWith('page:')) {
+    const parts = customId.split(':');
+    if (customId === 'page:jadwal:day') return viewJadwal(values[0] || '');
+    if (customId === 'page:tugas:filter') return viewTugas(values[0] || 'all');
+    return handlePage(parts[1], parts.slice(2).join(':'));
+  }
+  if (customId.startsWith('refresh:')) {
+    return handleRefresh(customId);
+  }
 
   if (customId === 'auto:toggle') {
     state.auto = !state.auto;
@@ -418,11 +483,11 @@ async function handleComponent(interaction) {
     }
     return view;
   }
-  if (customId === 'menu:main') return buildMainMenu();
-  if (customId === 'menu:status') return buildStatus();
+  if (customId === 'menu:main') return viewRingkasan();
+  if (customId === 'menu:status') return viewStatus();
   if (customId === 'menu:courses') return buildCoursesMenu();
   if (customId === 'menu:log') return buildLog();
-  if (customId === 'menu:help') return buildHelpView(helpText());
+  if (customId === 'menu:help') return withNav(buildHelpView(helpText()), '');
   if (customId === 'course:select') return buildCourseDetail(values[0] || '');
   if (customId.startsWith('course:')) return buildCourseDetail(customId.slice('course:'.length));
 
@@ -473,15 +538,23 @@ async function handleComponent(interaction) {
     return view;
   }
 
+  if (customId === 'presensi:absen') {
+    return withNav(buildResultView(await manualAbsen({}), {}), 'presensi', 'refresh:presensi');
+  }
+  if (customId === 'presensi:kuesioner') {
+    return withNav(buildResultView(await manualKuesioner({}), {}), 'presensi', 'refresh:presensi');
+  }
   if (customId === 'act:absen' || customId.startsWith('act:absen:')) {
     const target = customId.startsWith('act:absen:') ? customId.slice('act:absen:'.length) : '';
-    return buildResultView(await manualAbsen({ target: target || undefined }), { target });
+    const result = await manualAbsen({ target: target || undefined });
+    return withNav(buildResultView(result, { target }), 'auto', 'refresh:auto');
   }
   if (customId === 'act:kuesioner' || customId.startsWith('act:kuesioner:')) {
     const target = customId.startsWith('act:kuesioner:') ? customId.slice('act:kuesioner:'.length) : '';
-    return buildResultView(await manualKuesioner({ target: target || undefined }), { target });
+    const result = await manualKuesioner({ target: target || undefined });
+    return withNav(buildResultView(result, { target }), 'auto', 'refresh:auto');
   }
-  return buildMessageView('Tidak dikenal', `Aksi ${customId} tidak dikenal.`);
+  return withNav(buildMessageView('Tidak dikenal', `Aksi ${customId} tidak dikenal.`), '');
 }
 
 async function interactionCallback(interaction, payload) {
@@ -499,7 +572,7 @@ async function editOriginal(interaction, view) {
 
 async function handleInteraction(interaction) {
   try {
-    const owner = isOwner(interaction.user?.id);
+    const owner = isOwner(ownerIdOf(interaction));
     const isComponent = interaction.type === 3;
 
     if (!owner) {
@@ -512,19 +585,26 @@ async function handleInteraction(interaction) {
 
     if (isComponent) {
       await interactionCallback(interaction, { type: 6 });
-      const view = await handleComponent(interaction);
-      await editOriginal(interaction, view);
+      try {
+        const view = await handleComponent(interaction);
+        await editOriginal(interaction, view);
+      } catch (error) {
+        logActivity(`ERROR | komponen ${interaction.data?.custom_id || '?'} | ${error.stack || error.message}`);
+        await editOriginal(interaction, withNav(buildMessageView('Error', `Terjadi kesalahan: ${error.message}`, 0xbe123c), ''));
+      }
       return;
     }
 
     // Slash command: ack dalam 3 detik, kerja berat (Mira API) menyusul lalu edit original.
-    await interactionCallback(interaction, { type: 5, data: { flags: 64 } });
+    const commandName = String(interaction.data?.name || '').toLowerCase();
+    const publicPanel = commandName === 'panel' || commandName === 'menu';
+    await interactionCallback(interaction, { type: 5, data: { flags: publicPanel ? 0 : 64 } });
     try {
       const view = await handleCommand(interaction);
       await editOriginal(interaction, view);
     } catch (error) {
       logActivity(`ERROR | command /${interaction.data?.name || '?'} | ${error.stack || error.message}`);
-      await editOriginal(interaction, buildMessageView('Error', `Terjadi kesalahan: ${error.message}`, 0xbe123c));
+      await editOriginal(interaction, withNav(buildMessageView('Error', `Terjadi kesalahan: ${error.message}`, 0xbe123c), ''));
     }
   } catch (error) {
     logActivity(`DISCORD | interaction gagal | ${error.stack || error.message}`);

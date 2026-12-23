@@ -241,4 +241,33 @@ export function buildMessageView(title, text, color = COLORS.accent) {
   };
 }
 
+const NAV_PAGES = [
+  ['ringkasan', 'Ringkasan'],
+  ['jadwal', 'Jadwal'],
+  ['tugas', 'Tugas'],
+  ['presensi', 'Presensi'],
+  ['nilai', 'Nilai'],
+  ['auto', 'Auto Absen'],
+  ['log', 'Log'],
+];
+
+export function navRows(activePage = '', refreshId = '') {
+  const buttonsFor = (keys) => keys.map(([id, label]) =>
+    button(label, `page:${id}`, id === activePage ? 1 : 2)
+  );
+  return [
+    actionRow(buttonsFor(NAV_PAGES.slice(0, 5))),
+    actionRow([
+      ...buttonsFor(NAV_PAGES.slice(5)),
+      button('Refresh', refreshId || (activePage ? `refresh:${activePage}` : 'refresh:ringkasan'), 1),
+    ]),
+  ];
+}
+
+/** Tambahkan navigasi halaman umum di bagian bawah view; total baris komponen dibatasi 5. */
+export function withNav(view, activePage = '', refreshId = '') {
+  const components = [...(view.components || []).slice(0, 3), ...navRows(activePage, refreshId)];
+  return { ...view, components };
+}
+
 export { button, actionRow, COLORS };
