@@ -1,5 +1,4 @@
 """Regresi audit web 2026-12-23: auth_type, PWA, channel limit, media race. Offline, dummy."""
-import os
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
