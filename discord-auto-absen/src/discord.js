@@ -10,8 +10,8 @@ import {
 import {
   fetchCoursesCached,
   getLastCourses,
-  manualAbsen,
-  manualKuesioner,
+  manualAbsenDetailed,
+  manualKuesionerDetailed,
   recentLog,
   runAutoCycle,
   runtimeInfo,
@@ -33,12 +33,13 @@ import {
   buildMainMenuView,
   buildMessageView,
   buildPresetView,
-  buildResultView,
   textEmbeds,
   withNav,
 } from './views.js';
 import {
+  viewAbsenResults,
   viewJadwal,
+  viewKuesionerResults,
   viewKuis,
   viewMateri,
   viewNilai,
@@ -568,11 +569,11 @@ async function handleCommand(interaction) {
       return withNav(buildMessageView('Auto Absen', await handleAuto(optionValue(interaction, 'args'))), 'auto', 'refresh:auto');
     case 'absen': {
       const target = optionValue(interaction, 'target');
-      return withNav(buildResultView(await manualAbsen({ target }), { target }), 'auto', 'refresh:auto');
+      return viewAbsenResults(await manualAbsenDetailed({ target }), 'auto');
     }
     case 'kuesioner': {
       const target = optionValue(interaction, 'target');
-      return withNav(buildResultView(await manualKuesioner({ target }), { target }), 'auto', 'refresh:auto');
+      return viewKuesionerResults(await manualKuesionerDetailed({ target }), 'auto');
     }
     case 'matkul':
     case 'courses':
@@ -667,20 +668,18 @@ async function handleComponent(interaction) {
   }
 
   if (customId === 'presensi:absen') {
-    return withNav(buildResultView(await manualAbsen({}), {}), 'presensi', 'refresh:presensi');
+    return viewAbsenResults(await manualAbsenDetailed({}), 'presensi');
   }
   if (customId === 'presensi:kuesioner') {
-    return withNav(buildResultView(await manualKuesioner({}), {}), 'presensi', 'refresh:presensi');
+    return viewKuesionerResults(await manualKuesionerDetailed({}), 'presensi');
   }
   if (customId === 'act:absen' || customId.startsWith('act:absen:')) {
     const target = customId.startsWith('act:absen:') ? customId.slice('act:absen:'.length) : '';
-    const result = await manualAbsen({ target: target || undefined });
-    return withNav(buildResultView(result, { target }), 'auto', 'refresh:auto');
+    return viewAbsenResults(await manualAbsenDetailed({ target: target || undefined }), 'auto');
   }
   if (customId === 'act:kuesioner' || customId.startsWith('act:kuesioner:')) {
     const target = customId.startsWith('act:kuesioner:') ? customId.slice('act:kuesioner:'.length) : '';
-    const result = await manualKuesioner({ target: target || undefined });
-    return withNav(buildResultView(result, { target }), 'auto', 'refresh:auto');
+    return viewKuesionerResults(await manualKuesionerDetailed({ target: target || undefined }), 'auto');
   }
   return withNav(buildMessageView('Tidak dikenal', `Aksi ${customId} tidak dikenal.`), '');
 }
