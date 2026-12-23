@@ -36,28 +36,64 @@ slash command + tombol + select menu, zero dependency (Node.js >= 22, native `fe
 Untuk pemakaian produksi, disarankan `CLASS_WINDOW_BEFORE_MIN=30` dan
 `CLASS_WINDOW_AFTER_MIN=60`.
 
-## Setup
+## Struktur folder (mengikuti gaya `/root/noxai-discord`)
 
-1. Isi `.env` (salin dari `.env.example`). Jangan commit `.env`.
-2. Undang bot ke server Discord kamu:
+```text
+mira-auto-absen/
+├── .env                 # kredensial (jangan di-commit)
+├── .env.example
+├── README.md
+├── data/                # state.json + activity.log (dibuat otomatis)
+├── package.json
+├── package-lock.json
+├── mira-auto-absen.service
+├── setup.sh
+├── scripts/
+│   └── register-commands.js
+├── src/
+│   ├── commands.js
+│   ├── config.js
+│   ├── discord.js
+│   ├── index.js
+│   ├── mira.js
+│   ├── presets.js
+│   ├── schedule.js
+│   ├── service.js
+│   ├── store.js
+│   ├── util.js
+│   └── views.js
+└── tests/
+```
 
-   ```
-   https://discord.com/oauth2/authorize?client_id=1585319192062861404&permissions=18432&scope=bot%20applications.commands
-   ```
+## Setup di VPS
 
-   `18432` = Send Messages + Embed Links.
-3. Jalankan:
+```bash
+rsync -az --delete --exclude node_modules --exclude data ./ root@vps-kiwora:/root/mira-auto-absen/
+ssh vps-kiwora 'cd /root/mira-auto-absen && chmod +x setup.sh && ./setup.sh'
+```
 
-   ```bash
-   node src/index.js
-   ```
+Lalu isi `/root/mira-auto-absen/.env` (`MIRA_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_OWNER_ID`;
+opsional `DISCORD_GUILD_ID` / `DISCORD_NOTIFY_CHANNEL_ID`), jalankan:
 
-   Untuk produksi di VPS (pm2):
+```bash
+npm run register                      # daftarkan slash command manual (opsional)
+systemctl restart mira-auto-absen
+journalctl -u mira-auto-absen -n 50 --no-pager
+```
 
-   ```bash
-   pm2 start src/index.js --name mira-discord-auto-absen --time
-   pm2 save
-   ```
+Undang bot ke server Discord:
+
+```
+https://discord.com/oauth2/authorize?client_id=1585319192062861404&permissions=18432&scope=bot%20applications.commands
+```
+
+`18432` = Send Messages + Embed Links.
+
+Lokal:
+
+```bash
+node src/index.js
+```
 
 ## Perintah Discord
 
