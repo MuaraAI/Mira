@@ -475,6 +475,12 @@ async def run_realtime_cycle(current: Optional[datetime] = None) -> int:
     cycle = int(time.time()) // interval
     if not await _claim(f"ubsi:worker:realtime:{cycle}", interval * 2):
         return 0
+    try:
+        from app.auto_attendance import run_auto_attendance_cycle
+
+        await run_auto_attendance_cycle(current)
+    except Exception:
+        logger.exception("Auto absen cycle failed")
     targets = await collect_targets()
     if not targets:
         return 0

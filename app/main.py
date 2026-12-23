@@ -35,6 +35,7 @@ from app.modules.social import router as social_router
 from app.modules.lecturers import router as lecturers_router
 from app.modules.academic_events import router as academic_events_router
 from app.modules.bsiid import router as bsiid_router
+from app.auto_attendance import router as auto_attendance_router, init_auto_attendance_db
 from app.stats import record_request
 
 from app.account_links import import_legacy_siakad
@@ -126,6 +127,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         init_pwa_db()
         init_social_db()
         init_teaching_db()
+        init_auto_attendance_db()
     except Exception:
         # Jangan telan diam-diam: DB gagal init berarti tabel/kolom hilang dan
         # endpoint akan 500 saat dipakai. Tetap boot agar dev bisa melihat log.
@@ -247,6 +249,7 @@ app.include_router(lecturers_router)
 app.include_router(academic_events_router)
 app.include_router(bsiid_router)
 app.include_router(ujian_router)
+app.include_router(auto_attendance_router)
 
 async def _reject_auth_failure(
     request: Request,
