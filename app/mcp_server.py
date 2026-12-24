@@ -68,7 +68,7 @@ def _resolve_credentials(
 
 server = MCPServer(
     name="mira-mcp",
-    version="4.0.0",
+    version="5.0.1",
     description="Universal API aggregator dan otomasi akademik untuk 7 layanan digital Universitas Bina Sarana Informatika.",
 )
 
