@@ -39,7 +39,7 @@ export default async function Home() {
     description: SITE_DESCRIPTION,
     applicationCategory: "EducationalApplication",
     operatingSystem: "Web, Android, iOS (PWA)",
-    softwareVersion: "4.0.0",
+    softwareVersion: "5.0.1",
     screenshot: `${SITE_URL}/opengraph-image`,
     inLanguage: "id-ID",
     isAccessibleForFree: true,
